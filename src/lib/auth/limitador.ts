@@ -102,16 +102,25 @@ export async function cupoDeRecuperacion(cuenta: string, ip: string): Promise<bo
 }
 
 /**
- * Cupo para enviar una solicitud de aliado: por IP, y un techo global al día
- * que protege la cuota de correo aunque el abuso rote de IP. Falla hacia
- * «bloquear»: ver `AlFallar`.
+ * Qué tope frenó una solicitud de aliado, si alguno. Así el mensaje puede decir
+ * la causa real: el tope por conexión no es lo mismo que el del día entero.
  */
-export async function cupoDeSolicitudAliado(ip: string): Promise<boolean> {
+export type TopeSolicitudAliado = 'ip' | 'global'
+
+/**
+ * Cupo para enviar una solicitud de aliado: por IP, y un techo global al día
+ * que protege la cuota de correo aunque el abuso rote de IP. Devuelve `null`
+ * si sigue permitido, o el tope que se agotó (los dos contadores se gastan
+ * siempre, como en el login). Falla hacia «bloquear»: ver `AlFallar`.
+ */
+export async function cupoDeSolicitudAliado(ip: string): Promise<TopeSolicitudAliado | null> {
   const [porIp, global] = await Promise.all([
     hayCupo(claveCupo('aliados', 'ip', ip), LIMITES.aliadosPorIp, 'bloquear'),
     hayCupo(claveCupo('aliados', 'global', 'dia'), LIMITES.aliadosGlobalDia, 'bloquear'),
   ])
-  return porIp && global
+  if (!porIp) return 'ip'
+  if (!global) return 'global'
+  return null
 }
 
 /** Pone a cero el contador de `clave` (el login, al acertar). Nunca lanza. */

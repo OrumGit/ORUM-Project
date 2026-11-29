@@ -17,7 +17,9 @@ const DIA = 24 * HORA
  *
  * - `aliados`: el formulario envía un correo por solicitud. El tope por IP frena
  *   a un robot; el global del día es el techo de seguridad para la cuota de
- *   Google Workspace aunque el robot rote de IP.
+ *   envío de Gmail aunque el robot rote de IP. Ese techo se mide en solicitudes
+ *   de TODO el sitio, así que 200 deja margen para un día de mucho interés sin
+ *   pasar del límite diario de envío (500 mensajes en una cuenta de Gmail normal).
  * - `recuperar`: por correo (o número de membresía) evita inundar un buzón
  *   ajeno; por IP evita barrer muchas cuentas desde un mismo sitio.
  * - `login`: cuenta intentos y se reinicia al acertar, así que en la práctica
@@ -31,7 +33,7 @@ const DIA = 24 * HORA
  */
 export const LIMITES = {
   aliadosPorIp: { tope: 3, ventanaSegundos: HORA },
-  aliadosGlobalDia: { tope: 30, ventanaSegundos: DIA },
+  aliadosGlobalDia: { tope: 200, ventanaSegundos: DIA },
   recuperarPorCuenta: { tope: 3, ventanaSegundos: HORA },
   recuperarPorIp: { tope: 10, ventanaSegundos: HORA },
   loginPorCuentaYIp: { tope: 10, ventanaSegundos: 15 * 60 },

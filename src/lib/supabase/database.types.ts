@@ -760,6 +760,41 @@ export type Database = {
           },
         ]
       }
+      /** Copia temporal de las solicitudes de aliado (20261128120000, a mano). Solo `service_role`. */
+      solicitudes_aliado: {
+        Row: {
+          id: number
+          created_at: Timestamp
+          correo_enviado_at: Timestamp | null
+          nombre_comercio: string
+          nombre_contacto: string
+          cargo: string | null
+          telefono: string
+          correo: string
+          ciudad: string
+          direccion: string | null
+          categoria: string
+          descripcion: string
+          enlace: string | null
+        }
+        Insert: {
+          id?: number
+          created_at?: Timestamp
+          correo_enviado_at?: Timestamp | null
+          nombre_comercio: string
+          nombre_contacto: string
+          cargo?: string | null
+          telefono: string
+          correo: string
+          ciudad: string
+          direccion?: string | null
+          categoria: string
+          descripcion: string
+          enlace?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['solicitudes_aliado']['Insert']>
+        Relationships: []
+      }
       configuracion: {
         Row: {
           id: number
@@ -843,6 +878,11 @@ export type Database = {
       consumir_cupo: {
         Args: { p_clave: string; p_tope: number; p_ventana_segundos: number }
         Returns: boolean
+      }
+      /** Borra las solicitudes de aliado con más de `p_dias` días. Devuelve cuántas. Solo `service_role`. */
+      purgar_solicitudes_aliado: {
+        Args: { p_dias?: number }
+        Returns: number
       }
       /** Borra el contador de una clave (el login lo usa al acertar). Solo `service_role`. */
       reiniciar_cupo: {
