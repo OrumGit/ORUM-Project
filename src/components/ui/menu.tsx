@@ -244,7 +244,7 @@ export function DropdownMenu({
 
   return (
     <>
-      <span ref={anclarDisparador} className={styles.disparador}>
+      <span ref={anclarDisparador} className={styles.disparador} data-contenido-suelto="">
         {trigger}
       </span>
 

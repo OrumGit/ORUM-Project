@@ -13,6 +13,38 @@
   flex-wrap: wrap;
 }
 
+/*
+  SIN `gap` EN FLEXBOX (antes de Chrome 84 y Safari 14.1; 01/12/2026). Los
+  demás los adapta solo `lib/compat/css.ts`; este va a mano porque su
+  dirección llega por variable. `--hueco` la pone CADA PADRE en sus hijos: con
+  `--gap`, un `Stack` dentro de otro usaría la suya y no la del padre.
+*/
+html[data-sin-gap] .stack[data-gap='1'] > * { --hueco: var(--space-1); }
+html[data-sin-gap] .stack[data-gap='2'] > * { --hueco: var(--space-2); }
+html[data-sin-gap] .stack[data-gap='3'] > * { --hueco: var(--space-3); }
+html[data-sin-gap] .stack[data-gap='4'] > * { --hueco: var(--space-4); }
+html[data-sin-gap] .stack[data-gap='5'] > * { --hueco: var(--space-5); }
+html[data-sin-gap] .stack[data-gap='6'] > * { --hueco: var(--space-6); }
+html[data-sin-gap] .stack[data-gap='7'] > * { --hueco: var(--space-7); }
+html[data-sin-gap] .stack[data-gap='8'] > * { --hueco: var(--space-8); }
+html[data-sin-gap] .stack[data-gap='9'] > * { --hueco: var(--space-9); }
+html[data-sin-gap] .stack[data-gap='10'] > * { --hueco: var(--space-10); }
+html[data-sin-gap] .stack[data-gap='11'] > * { --hueco: var(--space-11); }
+html[data-sin-gap] .stack[data-gap='12'] > * { --hueco: var(--space-12); }
+
+html[data-sin-gap] .stack[data-direccion='column'] > * + * {
+  margin-top: var(--hueco);
+}
+
+html[data-sin-gap] .stack[data-direccion='row']:not(.wrap) > * + * {
+  margin-left: var(--hueco);
+}
+
+html[data-sin-gap] .wrap[data-direccion='row'] > * {
+  margin-right: var(--hueco);
+  margin-bottom: var(--hueco);
+}
+
 /* --- Grid ----------------------------------------------------------------- */
 
 /*

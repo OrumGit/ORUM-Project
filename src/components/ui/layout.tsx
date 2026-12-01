@@ -60,6 +60,9 @@ export function Stack({
           ...style,
         } as CSSProperties
       }
+      // Lo leen las reglas de los navegadores sin `gap` (`layout.module.css`).
+      data-direccion={direction}
+      data-gap={gap}
       {...props}
     >
       {children}

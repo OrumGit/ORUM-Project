@@ -13,6 +13,14 @@
     "lint": "eslint",
     "test": "vitest run"
   },
+  "browserslist": [
+    "chrome 59",
+    "samsung 7.2",
+    "edge 79",
+    "firefox 78",
+    "safari 12",
+    "ios_saf 12"
+  ],
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",
     "@supabase/ssr": "^0.12.3",

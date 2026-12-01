@@ -64,7 +64,11 @@ export function SegmentedControl<T extends string>({
       <span className={styles.indicator} aria-hidden="true" />
 
       {options.map((opcion) => (
-        <label key={opcion.value} className={styles.option}>
+        <label
+          key={opcion.value}
+          className={styles.option}
+          data-elegida={value === opcion.value || undefined}
+        >
           <input
             className={styles.radio}
             type="radio"

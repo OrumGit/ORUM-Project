@@ -2558,6 +2558,83 @@ El ancho útil del contenido no es el del viewport — cambia según la barra la
 abierta o en rail. Un `@media` se equivoca en ~200px justo donde importa. Un `@container`
 sin contenedor ancestro **nunca casa**: si escribes uno, comprueba que hay contenedor.
 
+### Navegadores antiguos: desde Chromium 59 (2017)
+
+Un cliente mandó la foto de la fachada rota en un Samsung de 2017 (01/12/2026:
+«todas las interfaces fallarían en este tipo de dispositivos; hagamos los
+arreglos y validaciones»): el logotipo gigante, sin márgenes, la letra
+finísima. Reproducido idéntico en **Chromium 59**, el motor de Samsung
+Internet 7. Había algo peor que la foto no enseñaba: **el JavaScript no
+arrancaba** (Next compila por defecto para Chrome 111) y no respondía ni un
+botón. Cuatro piezas, en `src/lib/compat` (puras y probadas):
+
+- **El mínimo está en `browserslist`** (`package.json`): baja la sintaxis.
+- **`runAfterProductionCompile`** (`next.config.ts` → `compilacion.ts`)
+  adapta el CSS y el JS YA COMPILADOS de los cuatro portales y **hace FALLAR
+  la compilación** si un archivo quedara en una sintaxis posterior a ES2017
+  (salvo Mediabunny, el motor del editor de video). Si falla tras actualizar
+  una librería, no lo silencies: arregla ese archivo.
+- **LO MODERNO NO SE TOCA.** Cada reserva de CSS (`css.ts`) va detrás de su
+  regla, dentro de `@supports not (…)` o colgada de `html[data-sin-gap]`.
+  Cubre `clamp`/`min`/`max`, `color-mix`, `env`, `dvh`, `cqi`, `@container`
+  (→ `@media`), `gap` en flexbox (→ márgenes), `aspect-ratio`,
+  `translate`/`scale`/`rotate`, `inset` y las lógicas, `overflow: clip`,
+  `:focus-visible`, `:is()` y los botones en rejilla. **Si no sabe cómo se
+  reparte un contenedor (su `display` está en otro archivo o su dirección
+  llega por variable), no adivina.** `Stack` es ese caso: sus márgenes van a
+  mano en `layout.module.css`. Lo que no sale de una regla, en
+  `src/styles/compat.css`.
+- **Las funciones que faltan se cargan solo donde faltan** (`js.ts`, al
+  principio del archivo que arranca la página y con una petición SÍNCRONA:
+  los archivos de Next son `async`). `public/compat/core-js-3.51.0.min.js`
+  (el lenguaje; MIT) y `public/compat/antiguo.js` (menús `popover`, que
+  faltan hasta en Chrome 113, Safari 16 y Firefox 124; ventanas `<dialog>`;
+  `ResizeObserver`; precios…). Un navegador moderno no pide nada.
+  `antiguo.js` y `public/sw.js` **no pasan por el compilador**: ES5 y ES2017
+  a mano, y una prueba lo comprueba.
+
+⚠️ Lo que no se ve y rompe el sitio si se quita:
+
+- **`w.setImmediate` con temporizador** (`antiguo.js`). Sin él LA PÁGINA SE
+  CONGELA: si a React le falta un archivo por llegar, reintenta sin pausa
+  (34.382 veces en 14 s) y en Chromium 59 ese archivo no entra nunca. Era
+  intermitente: no se ve probando una vez. Prueba VARIAS y con red lenta.
+- **`outputHashSalt: huellaCompat()`**. Vercel comparte
+  `/_next/static/immutable/*` entre despliegues, y la app instalada los
+  guarda por su nombre, que se calcula ANTES de adaptarlos. Mismo nombre =
+  mismo contenido: por eso **cada archivo se adapta solo**, con los tokens de
+  `HOJAS_DE_TOKENS`, y la huella incluye todo lo que decide el resultado. Un
+  archivo nuevo en `lib/compat` se añade a `FUENTES`.
+- **Las marcas de `<html>` se reponen** (`MutationObserver`). Un texto
+  distinto entre servidor y navegador (una fecha que el antiguo escribe de
+  otra forma) hace que React rehaga la página y las borre: sin espacios y
+  sin menús.
+- **Los precios**: `maximumFractionDigits: 0` con una moneda LANZA un error
+  (visto en Chromium 72), y sin los datos de Colombia sale «120.000 COP».
+  `antiguo.js` corrige `Intl.NumberFormat`.
+- **La hora de Colombia se calcula restando 5 horas, nunca con
+  `hourCycle`** (se ignora antes de Chrome 73: las 15 se leían como las 3).
+
+Y al escribir código: **un estado (marcado, elegido) no depende de
+`:has()`** —falta en Chrome 104, Firefox 120 e iOS 15.3, y la casilla se
+marcaba sin verse—: va con el selector `+` desde el `<input>`
+(`toggle.module.css`) o con un `data-*` (`segmented`). `:has()` queda para
+adornos. Un aviso («Tu navegador es muy antiguo…») sale solo sin `clamp()`
+(antes de Chrome 79) y se cierra por sesión.
+
+**Comprobado** con Chromium 59, 63 y 72 de verdad, a 360 px y sin internet:
+22 pantallas en cada uno (públicas, accesos y las vistas previas de los
+portales), todas dentro de los 360 px y sin errores, salvo una diferencia de
+fecha en el formulario de novedad que React resuelve; el menú, el filtro de
+ciudad, abrir un comercio, el formulario de aliados, la hoja «Más», el
+calendario y las casillas; las ventanas sin `<dialog>` nativo (simulado en
+Chromium 72); 32 de 32 cargas seguidas sin congelarse en el 59 y 18 de 18
+con red lenta en los tres. En un Chromium moderno, 66 capturas antes y
+después: 55 idénticas, 8 que varían solas (carruseles y tiempos de carga) y
+3 accesos con ~250 px de la foto distintos, con las medidas y los degradados
+iguales a producción. Cuesta unos 23–28 KB más por página (comprimido).
+**Sin probar**: ver «Deuda conocida» #18.
+
 ### Nada se sale de su caja en un teléfono de 320 px
 
 Auditoría del 29/10/2026 («hay componentes que están mal en este portal»: el
@@ -2810,6 +2887,15 @@ existe antes. Con Node 20 el instalador falla con `No such built-in module`.
     datos falsos; falta aplicar la migración `20261028120000`, guardar una
     promoción con franjas desde el panel, verla en la ficha del socio y
     cobrarla en la caja dentro y fuera de su franja.
+18. **Los navegadores antiguos no se han probado en un teléfono real**
+    (01/12/2026), ni con sesión: entrar, vender en la caja, guardar en el
+    panel y escanear con la cámara. Tampoco en un iPhone antiguo (Safari 12
+    a 15): sus ventanas se simularon en Chromium. ⚠️ **La verificación
+    anti-robots de los accesos (Cloudflare Turnstile) no se pudo comprobar**
+    en un navegador de 2017: la carga Cloudflare y las pruebas iban sin
+    internet. Si no lo admite, ahí NO SE PUEDE iniciar sesión aunque la
+    pantalla se vea bien; por eso el aviso nombra el inicio de sesión. No se
+    quita la verificación para arreglarlo.
 16. **La visibilidad por portal no se ha probado con sesión real**
     (07/11/2026). Se miró en `/dev/panel-movil?f=visibilidad` y el
     formulario de alta con datos falsos; falta aplicar la migración

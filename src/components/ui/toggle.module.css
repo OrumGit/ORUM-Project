@@ -27,6 +27,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+  EL ESTADO SE LEE DEL INPUT, QUE VA JUSTO ANTES DE SU DIBUJO (`+`), no con
+  `:has()` desde la fila (01/12/2026): sin `:has` —Chrome hasta 104, Firefox
+  hasta 120, iPhone hasta iOS 15.3— la casilla se marcaba y NO SE VEÍA. Si
+  se mueve el `<input>` en `toggle.tsx`, estas reglas dejan de casar. Aquí
+  abajo queda el único `:has`, que solo apaga la fila desactivada.
+*/
 .fila:has(.entrada:disabled) {
   opacity: 0.55;
   cursor: not-allowed;
@@ -68,11 +75,11 @@
     scale var(--dur-rebote) var(--ease-rebote);
 }
 
-.fila:has(.entrada:checked) .pista {
+.fila .entrada:checked + .pista {
   background: var(--success);
 }
 
-.fila:has(.entrada:focus-visible) .pista {
+.fila .entrada:focus-visible + .pista {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -109,7 +116,7 @@
     scale var(--dur-fast) var(--ease-out);
 }
 
-.fila:has(.entrada:checked) .pulgar {
+.fila .entrada:checked + * .pulgar {
   translate: 18px 0;
   /* Encendido está pegado al filo derecho: si se estirase hacia la derecha,
      se saldría de la pista. Crece hacia dentro. */
@@ -199,12 +206,12 @@
   scale: 0.92;
 }
 
-.fila:has(.entrada:checked) .caja {
+.fila .entrada:checked + .caja {
   background: var(--action);
   border-color: var(--action);
 }
 
-.fila:has(.entrada:focus-visible) .caja {
+.fila .entrada:focus-visible + .caja {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -222,7 +229,7 @@
     scale var(--dur-rebote) var(--ease-rebote);
 }
 
-.fila:has(.entrada:checked) .marca {
+.fila .entrada:checked + * .marca {
   stroke-dashoffset: 0;
 }
 
@@ -251,7 +258,7 @@
     scale var(--dur-rebote) var(--ease-rebote);
 }
 
-.fila:has(.entrada:checked) .punto {
+.fila .entrada:checked + * .punto {
   opacity: 1;
   scale: 1;
 }

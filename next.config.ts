@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { adaptarCompilacion, huellaCompat } from './src/lib/compat/compilacion'
 
 /*
   Cabeceras de seguridad.
@@ -53,6 +54,25 @@ const cabecerasSeguridad = [
 ]
 
 const nextConfig: NextConfig = {
+  /*
+    NAVEGADORES ANTIGUOS (01/12/2026, reporte de un cliente con un teléfono de
+    2017: la fachada salía rota y los botones no respondían). El mínimo está
+    en `browserslist` (package.json) y el resto, en `src/lib/compat`:
+      · `runAfterProductionCompile` adapta el CSS y el JavaScript compilados
+        y hace FALLAR la compilación si algo no se entendería.
+      · `outputHashSalt` renueva el nombre de los archivos cuando cambia esa
+        adaptación: Vercel y la app instalada los guardan por su nombre.
+      · Las propiedades lógicas, `:is()` y `clamp()` las adapta `lib/compat`:
+        la versión de Lightning CSS cambia la especificidad para TODOS.
+  */
+  outputHashSalt: huellaCompat(),
+  compiler: { runAfterProductionCompile: adaptarCompilacion },
+  experimental: {
+    lightningCssFeatures: {
+      exclude: ['logical-properties', 'selectors', 'clamp-function', 'font-family-system-ui'],
+    },
+  },
+
   async headers() {
     return [{ source: '/:path*', headers: cabecerasSeguridad }]
   },

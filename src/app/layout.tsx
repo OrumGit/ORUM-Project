@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/components/theme/theme-provider'
 import { RegistrarSW } from '@/components/pwa/registrar-sw'
 import { URL_SITIO } from '@/lib/publico/sitio'
 import './globals.css'
+import '@/styles/compat.css'
 
 /**
  * DOS FAMILIAS — MONTSERRAT + PLAYFAIR DISPLAY (dirección de arte v6, §7).

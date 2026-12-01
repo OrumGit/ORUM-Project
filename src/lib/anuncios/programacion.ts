@@ -42,20 +42,10 @@ export function partesBogota(iso: string | null): { fecha: string; hora: string 
   if (!iso) return { fecha: '', hora: '' }
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return { fecha: '', hora: '' }
-  const partes = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: ZONA,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(d)
-      .map((p) => [p.type, p.value]),
-  )
-  return { fecha: `${partes.year}-${partes.month}-${partes.day}`, hora: `${partes.hour}:${partes.minute}` }
+  /* La cuenta y no `hourCycle`: antes de Chrome 73 se ignora, y una novedad
+     de las 15:00 volvía al formulario como las 03:00 y se guardaba así. */
+  const local = new Date(d.getTime() - 5 * 60 * 60 * 1000).toISOString()
+  return { fecha: local.slice(0, 10), hora: local.slice(11, 16) }
 }
 
 /** En qué punto de su vida está una novedad, ahora. */

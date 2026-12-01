@@ -72,7 +72,7 @@ self.addEventListener('fetch', (evento) => {
     evento.respondWith(
       caches.match(peticion).then(
         (enCache) =>
-          enCache ??
+          enCache ||
           fetch(peticion).then((respuesta) => {
             if (respuesta.ok) {
               const copia = respuesta.clone()
@@ -92,7 +92,7 @@ self.addEventListener('fetch', (evento) => {
       fetch(peticion).catch(() =>
         caches.match('/offline').then(
           (offline) =>
-            offline ??
+            offline ||
             new Response('Sin conexión', {
               status: 503,
               headers: { 'Content-Type': 'text/plain; charset=utf-8' },
