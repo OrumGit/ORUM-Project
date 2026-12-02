@@ -46,6 +46,23 @@ const MENSAJE_REVISA =
 
 const ERROR_GENERICO = 'No pudimos crear tu registro. Inténtalo de nuevo en un momento.'
 
+/**
+ * Cuenta que ya existe (correo, cédula o celular). Se dice claramente, sin pasar
+ * al paso del código: así nadie espera un correo que no llegará. Decisión del
+ * propietario (02/12/2026), por encima de la anti-enumeración del plan §3.3.
+ */
+const MENSAJE_CORREO_EXISTE = 'Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.'
+const MENSAJE_CEDULA_EXISTE = 'Ya existe un socio con esta cédula.'
+const MENSAJE_TELEFONO_EXISTE = 'Ya existe un socio con este celular.'
+
+function cuentaExistente(errores: ErroresRegistro): RegistroState {
+  return {
+    ok: false,
+    mensaje: 'Ya existe una cuenta con estos datos. Revisa los campos marcados o inicia sesión.',
+    errores,
+  }
+}
+
 function leerEntrada(formData: FormData): EntradaRegistro {
   const leer = (campo: string) => String(formData.get(campo) ?? '')
   return {
@@ -132,10 +149,10 @@ export async function iniciarRegistro(
   if (correoOcupado === null) return { ok: false, mensaje: ERROR_GENERICO }
   if (correoOcupado) {
     await avisarCuentaExistente(datos.correo)
-    return { ok: true, mensaje: MENSAJE_REVISA, correo: datos.correo }
+    return cuentaExistente({ correo: MENSAJE_CORREO_EXISTE })
   }
 
-  // Cédula de un socio ya existente: también se responde igual.
+  // Cédula de un socio ya existente: no se crea nada, y se dice por qué.
   const { data: miembro, error: errMiembro } = await admin
     .from('miembros')
     .select('id')
@@ -143,7 +160,30 @@ export async function iniciarRegistro(
     .is('deleted_at', null)
     .maybeSingle()
   if (errMiembro) return { ok: false, mensaje: ERROR_GENERICO }
-  if (miembro) return { ok: true, mensaje: MENSAJE_REVISA, correo: datos.correo }
+  if (miembro) return cuentaExistente({ cedula: MENSAJE_CEDULA_EXISTE })
+
+  // Celular de un socio o de un registro ya completado: mismo trato que la cédula.
+  // (Un registro pendiente con el mismo celular no bloquea: puede ser un intento
+  // a medias de la misma persona, y `reemplazarIntentosAnteriores` lo limpia.)
+  const { data: telefonoSocio, error: errTelefonoSocio } = await admin
+    .from('miembros')
+    .select('id')
+    .eq('telefono', datos.telefono ?? '')
+    .is('deleted_at', null)
+    .limit(1)
+    .maybeSingle()
+  if (errTelefonoSocio) return { ok: false, mensaje: ERROR_GENERICO }
+  if (telefonoSocio) return cuentaExistente({ telefono: MENSAJE_TELEFONO_EXISTE })
+
+  const { data: telefonoCompletado, error: errTelefonoRegistro } = await admin
+    .from('registros_pendientes')
+    .select('id')
+    .eq('telefono', datos.telefono ?? '')
+    .eq('estado', 'completado')
+    .limit(1)
+    .maybeSingle()
+  if (errTelefonoRegistro) return { ok: false, mensaje: ERROR_GENERICO }
+  if (telefonoCompletado) return cuentaExistente({ telefono: MENSAJE_TELEFONO_EXISTE })
 
   // Usuario de autenticación sin confirmar. generateLink NO envía correo.
   const { data: generado, error: errUsuario } = await admin.auth.admin.generateLink({
@@ -157,7 +197,7 @@ export async function iniciarRegistro(
     // Si ya existe la cuenta, se responde igual.
     if (errUsuario?.message?.toLowerCase().includes('already')) {
       await avisarCuentaExistente(datos.correo)
-      return { ok: true, mensaje: MENSAJE_REVISA, correo: datos.correo }
+      return cuentaExistente({ correo: MENSAJE_CORREO_EXISTE })
     }
     return { ok: false, mensaje: ERROR_GENERICO }
   }
@@ -180,7 +220,9 @@ export async function iniciarRegistro(
     // Sin registro pendiente no puede haber cuenta: se borra la del paso anterior.
     await admin.auth.admin.deleteUser(usuario.id)
     // Cédula o correo ya en otro registro pendiente: mismo mensaje neutro.
-    if (errRegistro.code === '23505') return { ok: true, mensaje: MENSAJE_REVISA, correo: datos.correo }
+    if (errRegistro.code === '23505') {
+      return cuentaExistente({ correo: MENSAJE_CORREO_EXISTE })
+    }
     return { ok: false, mensaje: ERROR_GENERICO }
   }
 
