@@ -49,9 +49,31 @@ export type DatosEstadoPago = {
   tienePago: boolean
   /** El último cobro de ese intento, si Mercado Pago ya tiene alguno. */
   ultimoCobro: CobroMP | null
+  /**
+   * Es una renovación del socio (su registro ya tiene `miembro_id`). Sin esto, la
+   * ficha con un registro pendiente se leería como alta concluida.
+   */
+  renovando?: boolean
 }
 
 export function estadoPagoRegistro(d: DatosEstadoPago): EstadoPagoRegistro {
+  // Renovación: el socio ya tiene ficha y su registro sigue «pendiente» mientras
+  // dura el intento. Ahí la ficha NO dice nada: manda el último cobro, o si no,
+  // un rechazo se vería como una bienvenida.
+  const renovando = d.renovando === true && d.tieneFicha && d.estadoRegistro === 'pendiente' && d.tienePago
+  if (renovando) {
+    switch (d.ultimoCobro) {
+      case 'aprobado':
+        return 'activa'
+      case 'rechazado':
+        return 'rechazado'
+      case 'pendiente':
+        return 'pendiente'
+      default:
+        return 'confirmando'
+    }
+  }
+
   if (d.tieneFicha || d.estadoRegistro === 'completado') return 'activa'
   if (!d.tienePago) return 'sin_pago'
   switch (d.ultimoCobro) {

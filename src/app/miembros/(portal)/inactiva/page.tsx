@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Stack } from '@/components/ui/layout'
 import { WhatsAppButton } from '@/components/ui/whatsapp-button'
 import { cerrarSesionMiembro } from '../../login/actions'
+import { RenovarMembresia } from '../_components/renovar-membresia'
 import styles from './inactiva.module.css'
 
 export const metadata = { title: 'Membresía en pausa · ORUM' }
@@ -107,7 +108,7 @@ export default async function MembresiaInactivaPage() {
     Independientes, así que van juntas. La membresía necesita el `id` del
     miembro, que sale de la primera: esa sí va después.
   */
-  const [{ data: config }, { data: miembro }] = await Promise.all([
+  const [{ data: config }, { data: miembro }, { data: planesActivos }] = await Promise.all([
     supabase.from('configuracion').select('valor').eq('clave', 'whatsapp_soporte').maybeSingle(),
     supabase
       .from('miembros')
@@ -115,21 +116,29 @@ export default async function MembresiaInactivaPage() {
       .eq('perfil_id', perfil.userId)
       .is('deleted_at', null)
       .maybeSingle(),
+    supabase
+      .from('planes_membresia')
+      .select('id, nombre, precio')
+      .eq('activo', true)
+      .is('deleted_at', null)
+      .order('precio'),
   ])
 
   let motivo: MotivoInactiva | null = null
   let fecha: string | null = null
+  let planActualId: number | null = null
 
   if (miembro) {
     const { data: membresias } = await supabase
       .from('membresias')
-      .select('id, estado, fecha_fin')
+      .select('id, estado, fecha_fin, plan_id')
       .eq('miembro_id', miembro.id)
       .order('fecha_fin', { ascending: false })
       .order('id', { ascending: false })
       .limit(1)
 
     const ultima = membresias?.[0]
+    planActualId = ultima?.plan_id ?? null
 
     if (ultima) {
       /*
@@ -189,6 +198,14 @@ export default async function MembresiaInactivaPage() {
               >
                 {copia.accion}
               </WhatsAppButton>
+            )}
+
+            {/* Un socio vencido renueva aquí mismo, sin escribir a nadie. */}
+            {motivo === 'vencida' && planesActivos && planesActivos.length > 0 && (
+              <RenovarMembresia
+                planes={planesActivos.map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) }))}
+                planActualId={planActualId}
+              />
             )}
 
             {/*

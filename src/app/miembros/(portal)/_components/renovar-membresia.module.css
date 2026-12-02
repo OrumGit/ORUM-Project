@@ -1,0 +1,77 @@
+/*
+  Caja de renovación del portal. Sin tintes al apuntar; la selección se dice con
+  el filo de la opción elegida (ver CLAUDE.md, «Blanco, luz y sombra»).
+*/
+
+.caja {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-title-3-size);
+  font-weight: 600;
+}
+
+.ayuda {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--t-footnote-size);
+}
+
+.planes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.leyenda {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--t-footnote-size);
+  font-weight: 600;
+}
+
+.opcion {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+
+.opcion:has(input:checked) {
+  box-shadow: 0 0 0 1px var(--brand-edge), var(--shadow-card);
+}
+
+.opcion:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.nombrePlan {
+  font-weight: 600;
+}
+
+.precioPlan {
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-dark);
+  font-size: var(--t-footnote-size);
+}

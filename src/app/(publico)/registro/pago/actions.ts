@@ -87,6 +87,7 @@ export async function consultarPagoRegistro(): Promise<RespuestaPago> {
     tieneFicha: Boolean(miembro),
     tienePago: Boolean(registro?.mp_preapproval_id || registro?.mp_preference_id),
     ultimoCobro,
+    renovando: Boolean(registro?.miembro_id) && registro?.estado === 'pendiente',
   })
 
   if (estado !== 'activa') return { estado }

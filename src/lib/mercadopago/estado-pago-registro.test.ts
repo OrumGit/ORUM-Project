@@ -50,3 +50,30 @@ describe('estadoPagoRegistro', () => {
     expect(estadoPagoRegistro(base({ ultimoCobro: 'aprobado' }))).toBe('confirmando')
   })
 })
+
+describe('estadoPagoRegistro · renovación (socio con ficha y registro pendiente)', () => {
+  const renovacion = (extra: Partial<DatosEstadoPago>): DatosEstadoPago =>
+    base({ tieneFicha: true, renovando: true, ...extra })
+
+  it('un cobro aprobado es una membresía renovada', () => {
+    expect(estadoPagoRegistro(renovacion({ ultimoCobro: 'aprobado' }))).toBe('activa')
+  })
+
+  it('un cobro rechazado NO se ve como bienvenida', () => {
+    expect(estadoPagoRegistro(renovacion({ ultimoCobro: 'rechazado' }))).toBe('rechazado')
+  })
+
+  it('un cobro en revisión queda pendiente', () => {
+    expect(estadoPagoRegistro(renovacion({ ultimoCobro: 'pendiente' }))).toBe('pendiente')
+  })
+
+  it('sin cobro todavía, se confirma', () => {
+    expect(estadoPagoRegistro(renovacion({ ultimoCobro: null }))).toBe('confirmando')
+  })
+
+  it('un registro completado con ficha sigue siendo activa', () => {
+    expect(
+      estadoPagoRegistro(renovacion({ estadoRegistro: 'completado', ultimoCobro: 'rechazado' })),
+    ).toBe('activa')
+  })
+})

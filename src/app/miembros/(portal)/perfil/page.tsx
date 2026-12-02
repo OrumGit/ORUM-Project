@@ -6,6 +6,8 @@ import { derivarEstadoMembresia } from '@/lib/miembros/membresias'
 import { hoyISO } from '@/lib/shared/fecha'
 import { WhatsAppButton } from '@/components/ui/whatsapp-button'
 import { TituloSeccion } from '@/components/ui/titulo-seccion'
+import { RenovarEnEspera, RenovarMembresia } from '../_components/renovar-membresia'
+import { ventanaRenovacion } from '@/lib/miembros/renovacion'
 import { Carnet } from './_components/carnet'
 import { BotonAmpliarCarnet, CarnetAmpliable } from './_components/carnet-ampliable'
 import styles from './perfil.module.css'
@@ -89,15 +91,25 @@ export default async function PerfilMiembroPage() {
     necesita: añadírsela cargaría una columna en cada navegación del portal
     para usarla en una sola pantalla.
   */
-  const [{ data: plan }, { data: config }, { data: ficha }] = await Promise.all([
-    supabase
-      .from('planes_membresia')
-      .select('nombre')
-      .eq('id', miembro.membresiaVigente.planId)
-      .maybeSingle(),
-    supabase.from('configuracion').select('valor').eq('clave', 'whatsapp_soporte').maybeSingle(),
-    supabase.from('miembros').select('foto_url').eq('id', miembro.id).maybeSingle(),
-  ])
+  const [{ data: plan }, { data: config }, { data: ficha }, { data: planesActivos }] =
+    await Promise.all([
+      supabase
+        .from('planes_membresia')
+        .select('nombre')
+        .eq('id', miembro.membresiaVigente.planId)
+        .maybeSingle(),
+      supabase.from('configuracion').select('valor').eq('clave', 'whatsapp_soporte').maybeSingle(),
+      supabase.from('miembros').select('foto_url').eq('id', miembro.id).maybeSingle(),
+      supabase
+        .from('planes_membresia')
+        .select('id, nombre, precio')
+        .eq('activo', true)
+        .is('deleted_at', null)
+        .order('precio'),
+    ])
+
+  // Renovar desde 5 días antes del vencimiento (ver `lib/miembros/renovacion.ts`).
+  const ventana = ventanaRenovacion(miembro.membresiaVigente.fechaFin, hoyISO())
 
   /*
     Aunque `requireMiembroVigente` ya garantiza que está vigente, el estado se
@@ -211,6 +223,17 @@ export default async function PerfilMiembroPage() {
           </div>
         )}
       </section>
+
+      {ventana.puedeRenovar ? (
+        planesActivos && planesActivos.length > 0 ? (
+          <RenovarMembresia
+            planes={planesActivos.map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) }))}
+            planActualId={miembro.membresiaVigente.planId}
+          />
+        ) : null
+      ) : (
+        <RenovarEnEspera abreEl={ventana.abreEl} />
+      )}
     </div>
   )
 }
