@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { CompletarMembresia } from '@/app/(publico)/registro/completar/_components/completar-membresia'
 import { EstadoPago, type Vista } from '@/app/(publico)/registro/pago/_components/estado-pago'
 import { FlujoRegistro, type PlanRegistro } from '@/app/(publico)/registro/_components/flujo-registro'
@@ -34,6 +35,8 @@ export function VistaPago({ caso }: { caso: string }) {
     pendiente: 'pendiente',
     bienvenida: 'activa',
   }
+  if (caso === 'bienvenida') return <BienvenidaRepetible />
+
   if (caso in vistas) {
     return (
       <EstadoPago
@@ -60,5 +63,25 @@ export function VistaPago({ caso }: { caso: string }) {
         </Overlay>
       )}
     />
+  )
+}
+
+/** La bienvenida con un botón para volver a ver su animación (solo vista previa). */
+function BienvenidaRepetible() {
+  const [vez, setVez] = useState(0)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setVez((n) => n + 1)}
+        style={{ position: 'fixed', top: 16, right: 16, zIndex: 10, padding: '8px 14px', borderRadius: 999, cursor: 'pointer' }}
+      >
+        Repetir la animación
+      </button>
+      <EstadoPago
+        key={vez}
+        vistaPrevia={{ vista: 'activa', respuesta: { estado: 'activa', socio: SOCIO } }}
+      />
+    </>
   )
 }

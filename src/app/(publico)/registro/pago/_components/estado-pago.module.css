@@ -6,6 +6,9 @@
   --action-gold: var(--gold-500);
   --action-gold-fg: var(--tinta-1);
   min-height: calc(100dvh - var(--topbar-h));
+  /* El confeti de la bienvenida vuela más allá de los lados: se recorta en
+     horizontal para que no aparezca una barra lateral. */
+  overflow-x: clip;
   box-sizing: border-box;
   padding: var(--space-10) var(--space-4);
   display: grid;
