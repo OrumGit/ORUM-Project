@@ -1533,6 +1533,19 @@ logotipo apaisado deja aire arriba y abajo, y eso es preferible a recortar la
 marca. Si alguien propone `cover` «para llenar el círculo», el porqué de que no
 está escrito en `comercio-logo.module.css`.
 
+**El carnet del socio en el ordenador: el nombre manda** (02/12/2026,
+reportado en la rama de pagos: «Ju / an / Se / ba / stián», una sílaba por
+línea). La fila tenía siete columnas con huecos de 40 px y el nombre era la
+única que cedía: le quedaban 45 px aun con el carnet a su ancho máximo, con
+CUALQUIER nombre. Ahora (`perfil.module.css`) la fila es una rejilla desde
+800 px de tarjeta: foto | nombre (mínimo 12rem, se lleva lo que sobra) |
+datos | QR, y «Ampliar» y la foto van DEBAJO del QR, no en una columna
+propia. Por debajo de 800, apilado, como en el teléfono. El nombre lleva
+`overflow-wrap: break-word`, nunca `anywhere`: `anywhere` deja que el
+mínimo de la columna sea una letra. Vista previa sin sesión: `/dev/carnet`
+(`?nombre=`, `?plan=`, `?foto=1`). Medido: a 1440 px el nombre ocupa
+332 px en una línea; a 1024, 293 px en dos.
+
 **`DataList` sustituye a toda tabla.** Es una tabla semántica que CSS convierte en
 una LISTA AGRUPADA bajo 768px. Nunca scroll horizontal en móvil. **Desde el
 25/11/2026 no es una tarjeta por fila** («el móvil no tiene un buen diseño»:
