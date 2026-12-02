@@ -146,7 +146,8 @@ describe('la página no se congela (`antiguo.js`)', () => {
       },
       clearTimeout: () => {},
     }
-    runInNewContext(todo.slice(ini, todo.indexOf('/* --- Piezas sueltas', ini)), { w })
+    // Solo ese bloque: hasta el siguiente `/* ---`, sea cual sea.
+    runInNewContext(todo.slice(ini, todo.indexOf('/* ---', ini)), { w })
     let recibido = 0
     expect(w.setImmediate((n) => (recibido = n), 5)).toBe(7)
     expect(recibido).toBe(5)

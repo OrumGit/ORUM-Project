@@ -351,6 +351,39 @@
     w.clearTimeout(n)
   }
 
+  /* --- El QR, cuadrado (sin `aspect-ratio`: antes de Chrome 88 y Safari 15) --
+     Ahí un <svg> con `height: auto` NO toma el alto de su ancho: toma el de
+     su atributo (256 px), y la placa del QR del carnet salía estirada y el
+     carnet, más alto. El QR mide un porcentaje de su caja, así que el CSS no
+     sabe cuánto: se iguala aquí su alto a su ancho, también al abrir el
+     carnet ampliado o al girar el teléfono (02/12/2026). ------------------ */
+  if (!(w.CSS && w.CSS.supports && w.CSS.supports('aspect-ratio', '1'))) {
+    var cuadrarQr = function () {
+      Array.prototype.forEach.call(d.querySelectorAll('[data-qr] svg'), function (s) {
+        // El ancho de maquetación, no el de pantalla: abriendo el carnet
+        // ampliado está a escala 0,96 y el QR salía 8 px más bajo que ancho.
+        var ancho = parseFloat(w.getComputedStyle(s).width)
+        if (ancho > 0) s.style.height = ancho + 'px'
+      })
+    }
+    var pendiente = 0
+    var pedir = function () {
+      if (pendiente) return
+      pendiente = w.requestAnimationFrame(function () {
+        pendiente = 0
+        cuadrarQr()
+      })
+    }
+    w.addEventListener('resize', pedir)
+    // Al acabar la entrada de una ventana su ancho final ya es otro.
+    d.addEventListener('animationend', pedir, true)
+    d.addEventListener('transitionend', pedir, true)
+    if (w.MutationObserver) {
+      new w.MutationObserver(pedir).observe(html, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'class'] })
+    }
+    pedir()
+  }
+
   /* --- Piezas sueltas ------------------------------------------------------- */
   var formulario = w.HTMLFormElement.prototype
   if (!formulario.requestSubmit) {

@@ -2625,8 +2625,19 @@ botón. Cuatro piezas, en `src/lib/compat` (puras y probadas):
 - **Los precios**: `maximumFractionDigits: 0` con una moneda LANZA un error
   (visto en Chromium 72), y sin los datos de Colombia sale «120.000 COP».
   `antiguo.js` corrige `Intl.NumberFormat`.
+- **El QR se cuadra** (`antiguo.js`, por `data-qr`): sin `aspect-ratio`
+  (antes de Chrome 88) un `<svg>` con `height: auto` toma el alto de su
+  atributo (256 px) y no el de su ancho; la placa del QR del carnet salía
+  estirada. Se mide con `getComputedStyle` y no con
+  `getBoundingClientRect`: el carnet ampliado entra a escala 0,96.
 - **La hora de Colombia se calcula restando 5 horas, nunca con
   `hourCycle`** (se ignora antes de Chrome 73: las 15 se leían como las 3).
+
+⚠️ **Un hijo de un flexbox que cambia de dirección o pasa a rejilla pierde su
+propio margen en ese lado** en un navegador sin `gap`: la reserva que deshace
+los márgenes del `gap` (`html[data-sin-gap] .x > * + *`) pesa más que
+`.x > .hijo`. Si ese margen importa, la clase va dos veces
+(`.fila > .acciones.acciones`, en el carnet).
 
 Y al escribir código: **un estado (marcado, elegido) no depende de
 `:has()`** —falta en Chrome 104, Firefox 120 e iOS 15.3, y la casilla se

@@ -21,6 +21,8 @@ export function QrCode({ value, size = 200, label, className }: QrCodeProps) {
       className={[styles.marco, className].filter(Boolean).join(' ')}
       role="img"
       aria-label={label ?? `Código de la membresía ${value}`}
+      // Lo busca `public/compat/antiguo.js` para cuadrarlo en un navegador antiguo.
+      data-qr=""
     >
       <QRCode value={value} size={size} />
     </div>
