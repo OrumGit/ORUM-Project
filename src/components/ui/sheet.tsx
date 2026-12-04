@@ -12,6 +12,7 @@ import {
   proyectarMomento,
   salidaDe,
 } from '@/lib/shared/motion'
+import { useDesvanecidoVivo } from './use-desvanecido'
 import styles from './sheet.module.css'
 
 /**
@@ -85,6 +86,7 @@ export function Sheet({
   children,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const refCuerpo = useDesvanecidoVivo()
   /** Vale hasta el primer cierre: ver `Modal sinEntrada`. */
   const saltarEntrada = useRef(sinEntrada)
   /** El fundido del contenido que sustituye a la carga, una sola vez. */
@@ -406,7 +408,7 @@ export function Sheet({
 
         {children && (
           <div className={styles.marcoCuerpo}>
-            <div className={styles.cuerpo} data-barra="" data-desvanece="">
+            <div ref={refCuerpo} className={styles.cuerpo} data-barra="" data-desvanece="">
               {children}
             </div>
           </div>

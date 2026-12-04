@@ -2526,6 +2526,15 @@ funde tras bajar 24px, abajo deja de fundirse al llegar al final. Lo llevan
 el cuerpo de `Modal` y de `Sheet`, la lista de `SelectMenu` y la de la
 paleta. **No en una ventana que desplaza entera** (se fundiría su fondo)
 **ni con algo `sticky` abajo.** No vuelvas a un degradado superpuesto.
+⚠️ **Y no se queda pegada** (04/12/2026, «Crear usuario»: tras crear, el
+primer aviso salía con el canto de arriba borrado). Cuando el contenido
+deja de desbordar —un formulario largo, bajado hasta el botón, que se
+cambia por un acuse corto—, la línea de tiempo pasa a inactiva y Chrome
+CONSERVA el último valor de la máscara. `useDesvanecidoVivo`
+(`components/ui/use-desvanecido.ts`, el `ref` del cuerpo de `Modal` y de
+`Sheet`) vuelve a crear las animaciones cuando el contenedor se queda sin
+recorrido. Un contenedor nuevo con `data-desvanece` cuyo contenido cambie
+lleva ese `ref`.
 
 **La X de los buscadores es la del navegador, VESTIDA** (`globals.css`,
 «La X de los buscadores», 29/10/2026: «no me gusta la X de color azul; un

@@ -8,7 +8,7 @@ export default async function NuevoUsuarioInterceptado() {
   return (
     <OverlayRuta
       title="Crear usuario"
-      description="Empleados y administradores del panel. La contraseña se genera automáticamente."
+      description="Empleados y administradores del panel. Recibirá un correo para elegir su contraseña."
       width="640px"
     >
       <UsuarioForm />
