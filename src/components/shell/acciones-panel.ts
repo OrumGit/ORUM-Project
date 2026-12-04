@@ -1,6 +1,8 @@
 import {
   BarChart3,
   CreditCard,
+  Receipt,
+  RefreshCw,
   Images,
   KeyRound,
   Megaphone,
@@ -33,6 +35,8 @@ export type AccionPanel = {
   icon: LucideIcon
   href: string
   soloSuperAdmin?: boolean
+  /** Solo el empleado («Mis ventas»: el administrador ve las de todos en Usuarios). */
+  soloEmpleado?: boolean
   /** Palabras que también la encuentran («vender», «socio»…). */
   claves?: string
 }
@@ -46,7 +50,32 @@ const ACCIONES: AccionPanel[] = [
     href: '/OrumAdminLogin/miembros/nuevo',
     claves: 'vender socio cliente nuevo alta',
   },
-  { id: 'miembros', label: 'Ver miembros', icon: Users, href: '/OrumAdminLogin/miembros', claves: 'socios' },
+  {
+    id: 'renovar',
+    label: 'Renovar membresía',
+    hint: 'Con el número del carnet',
+    icon: RefreshCw,
+    href: '/OrumAdminLogin/renovar',
+    claves: 'renovacion numero carnet pagar',
+  },
+  {
+    id: 'mis-ventas',
+    label: 'Mis ventas',
+    hint: 'Las membresías que has vendido',
+    icon: Receipt,
+    href: '/OrumAdminLogin/mis-ventas',
+    soloEmpleado: true,
+    claves: 'vendidas membresias cuantas',
+  },
+  // Los miembros, solo el administrador (04/12/2026).
+  {
+    id: 'miembros',
+    label: 'Ver miembros',
+    icon: Users,
+    href: '/OrumAdminLogin/miembros',
+    soloSuperAdmin: true,
+    claves: 'socios',
+  },
   {
     id: 'comercios',
     label: 'Ver comercios',
@@ -147,7 +176,9 @@ function plano(texto: string): string {
 
 /** Las acciones que ve un rol, filtradas por lo escrito (todas si no hay nada). */
 export function accionesPara(rol: RolCodigo, consulta: string): AccionPanel[] {
-  const permitidas = ACCIONES.filter((a) => !a.soloSuperAdmin || rol === 'super_admin')
+  const permitidas = ACCIONES.filter(
+    (a) => (!a.soloSuperAdmin || rol === 'super_admin') && (!a.soloEmpleado || rol === 'empleado'),
+  )
   const palabras = plano(consulta).split(/\s+/).filter(Boolean)
   if (palabras.length === 0) return permitidas
   return permitidas.filter((a) => {

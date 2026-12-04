@@ -6,6 +6,8 @@ import {
   LayoutGrid,
   Megaphone,
   MessageSquareText,
+  Receipt,
+  RefreshCw,
   ScrollText,
   Store,
   UserPlus,
@@ -59,6 +61,8 @@ const RESENAS: NavItem = { href: '/OrumAdminLogin/resenas', label: 'Reseñas', i
 const PUBLICIDAD: NavItem = { href: '/OrumAdminLogin/publicidad', label: 'Publicidad', icon: Images }
 const METRICAS: NavItem = { href: '/OrumAdminLogin/metricas', label: 'Métricas', icon: BarChart3 }
 const BITACORA: NavItem = { href: '/OrumAdminLogin/bitacora', label: 'Bitácora', icon: ScrollText }
+const RENOVAR: NavItem = { href: '/OrumAdminLogin/renovar', label: 'Renovar', icon: RefreshCw }
+const MIS_VENTAS: NavItem = { href: '/OrumAdminLogin/mis-ventas', label: 'Mis ventas', icon: Receipt }
 
 /*
   "Mi contraseña" NO está aquí a propósito.
@@ -89,8 +93,13 @@ export function navegacionPara(rol: RolCodigo): NavGroup[] {
     ]
   }
 
-  // Empleado: solo opera con miembros.
-  return [{ items: [INICIO, MIEMBROS] }]
+  /* Empleado (04/12/2026: «únicamente pueden registrar clientes, renovar
+     poniendo el número y ver cuántas y cuáles membresías han vendido; la
+     información de los miembros es exclusiva del administrador»). Sin
+     «Miembros». Registrar va en el botón dorado de la barra de arriba;
+     Renovar sí tiene sitio aquí, aunque abra encima: es la mitad de su
+     trabajo y no tiene otra puerta. */
+  return [{ items: [INICIO, RENOVAR, MIS_VENTAS] }]
 }
 
 /**
@@ -116,13 +125,14 @@ export function tabsPara(rol: RolCodigo): TabItem[] {
 
   return [
     { kind: 'link', ...INICIO },
-    { kind: 'link', ...MIEMBROS },
     {
       kind: 'link',
       href: '/OrumAdminLogin/miembros/nuevo',
       label: 'Vender',
       icon: UserPlus,
     },
+    { kind: 'link', ...RENOVAR },
+    { kind: 'link', ...MIS_VENTAS },
     mas,
   ]
 }

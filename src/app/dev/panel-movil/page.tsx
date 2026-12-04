@@ -11,6 +11,8 @@ import { SucursalForm } from '@/app/OrumAdminLogin/comercios/[id]/sucursales/_co
 import { ComercioForm } from '@/app/OrumAdminLogin/comercios/_components/comercio-form'
 import { PasswordForm } from '@/app/OrumAdminLogin/cuenta/password/_components/password-form'
 import { RenovarForm } from '@/app/OrumAdminLogin/miembros/[id]/_components/renovar-form'
+import { RenovarPorNumero } from '@/app/OrumAdminLogin/renovar/_components/renovar-por-numero'
+import { VentasMembresias } from '@/app/OrumAdminLogin/_components/ventas-membresias'
 import { CortesiaForm } from '@/app/OrumAdminLogin/miembros/[id]/cortesia/_components/cortesia-form'
 import { EditarMiembroForm } from '@/app/OrumAdminLogin/miembros/[id]/editar/_components/editar-miembro-form'
 import { RevocarForm } from '@/app/OrumAdminLogin/miembros/[id]/revocar/_components/revocar-form'
@@ -296,6 +298,65 @@ const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPan
     ),
   },
   renovar: { titulo: 'Renovar membresía', contenido: <RenovarForm miembroId={1} planes={PLANES} puedeCortesia /> },
+  // Renovar POR NÚMERO, la del empleado (04/12/2026): los tres pasos.
+  'renovar-numero': { titulo: 'Renovar por número · 1 · el número', contenido: <RenovarPorNumero planes={PLANES} /> },
+  'renovar-numero-confirmar': {
+    titulo: 'Renovar por número · 2 · confirmar',
+    contenido: (
+      <RenovarPorNumero
+        planes={PLANES}
+        vistaPrevia={{
+          consulta: {
+            socio: { numero: '00016449', nombre: 'Juan V.', vigente: true, vigenteHasta: '2026-12-31', inicio: '2027-01-01' },
+          },
+        }}
+      />
+    ),
+  },
+  'renovar-numero-vencida': {
+    titulo: 'Renovar por número · 2 · sin membresía vigente',
+    contenido: (
+      <RenovarPorNumero
+        planes={PLANES}
+        vistaPrevia={{
+          consulta: {
+            socio: { numero: '00016450', nombre: 'María G.', vigente: false, vigenteHasta: null, inicio: '2026-12-04' },
+          },
+        }}
+      />
+    ),
+  },
+  // «Mis ventas» del empleado: sin el nombre del socio, solo el número.
+  'mis-ventas': {
+    titulo: 'Mis ventas',
+    enPanel: true,
+    contenido: (
+      <VentasMembresias
+        base="/dev/panel-movil"
+        titulo="vendidas por ti"
+        sinVentasTexto="Todavía no has vendido membresías."
+        rango={{ periodo: 'mes', desde: '2026-12-01', hasta: '2026-12-04' }}
+        pagina={1}
+        conSocio={false}
+        ventas={[
+          { id: 3, fechaHora: '2026-12-04T19:10:00+00:00', miembroId: 1, miembro: 'Laura Martínez', numeroMembresia: '00016449', plan: 'Mensual', tipo: 'renovada', esCortesia: false, precio: 30000 },
+          { id: 2, fechaHora: '2026-12-03T15:40:00+00:00', miembroId: 2, miembro: 'Carlos Gómez', numeroMembresia: '00016450', plan: 'Anual', tipo: 'nueva', esCortesia: false, precio: 120000 },
+          { id: 1, fechaHora: '2026-12-01T14:05:00+00:00', miembroId: 3, miembro: 'Andrea Patiño', numeroMembresia: '00016451', plan: 'Mensual', tipo: 'nueva', esCortesia: false, precio: 25000 },
+        ]}
+      />
+    ),
+  },
+  'renovar-numero-acuse': {
+    titulo: 'Renovar por número · 3 · acuse',
+    contenido: (
+      <RenovarPorNumero
+        planes={PLANES}
+        vistaPrevia={{
+          renovacion: { ok: true, numero: '00016449', plan: 'Mensual', fechaInicio: '2027-01-01', fechaFin: '2027-02-01' },
+        }}
+      />
+    ),
+  },
   // «Añadir días de cortesía» tras un mensual pagado que vence el 12 dic.
   cortesia: {
     titulo: 'Añadir días de cortesía',

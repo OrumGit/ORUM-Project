@@ -3,6 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { horaBogota, hoyISO, saludoPorHora, sumarDiasISO } from '@/lib/shared/fecha'
 import { resumirEventoBitacora } from '@/lib/bitacora/bitacora'
 import { obtenerAlertaResenas } from '@/lib/resenas/datos-panel'
+import { cargarVentasMembresias } from '@/lib/metricas/ventas-membresias-datos'
+import { resumirVentasMembresias, ventasDelDia } from '@/lib/metricas/ventas-membresias'
+import { InicioEmpleado, type VentasEmpleadoPanel } from './_components/inicio-empleado'
 import {
   DIAS_POR_VENCER,
   InicioPanel,
@@ -178,6 +181,34 @@ async function obtenerNombre(perfilId: string): Promise<string | null> {
   return nombre || null
 }
 
+/**
+ * Lo que ha vendido el empleado hoy y en el mes (cortesías aparte: no son
+ * ventas). `null` si no se pudo leer.
+ */
+async function obtenerVentasEmpleado(perfilId: string): Promise<VentasEmpleadoPanel | null> {
+  const { data: empleado } = await createAdminClient()
+    .from('empleados')
+    .select('id')
+    .eq('perfil_id', perfilId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  const cero = { vendidas: 0, monto: 0 }
+  if (!empleado) return { hoy: cero, mes: cero }
+
+  const hoy = hoyISO()
+  const delMes = await cargarVentasMembresias(empleado.id, {
+    periodo: 'mes',
+    desde: `${hoy.slice(0, 8)}01`,
+    hasta: hoy,
+  })
+  if (!delMes) return null
+  const resumen = (v: typeof delMes) => {
+    const { vendidas, monto } = resumirVentasMembresias(v)
+    return { vendidas, monto }
+  }
+  return { hoy: resumen(ventasDelDia(delMes, hoy)), mes: resumen(delMes) }
+}
+
 /** «sábado 4 de octubre», en la zona del negocio. */
 function fechaLarga(instante: Date): string {
   return new Intl.DateTimeFormat('es-CO', {
@@ -190,20 +221,37 @@ function fechaLarga(instante: Date): string {
 
 export default async function AdminInicioPage() {
   const perfil = await requireRol('super_admin', 'empleado')
-  const esSuperAdmin = perfil.rolCodigo === 'super_admin'
   const ahora = new Date()
+
+  /* El empleado tiene SU portada (04/12/2026): sus ventas y sus tres puertas.
+     Ni cifras del club ni nombres de socios: esos datos son del administrador,
+     y aquí ni siquiera se consultan. */
+  if (perfil.rolCodigo !== 'super_admin') {
+    const [nombre, ventas] = await Promise.all([
+      obtenerNombre(perfil.userId),
+      obtenerVentasEmpleado(perfil.userId),
+    ])
+    return (
+      <InicioEmpleado
+        saludo={saludoPorHora(horaBogota(ahora))}
+        nombre={nombre}
+        fecha={fechaLarga(ahora)}
+        ventas={ventas}
+      />
+    )
+  }
+
   const [cifras, vencen, actividad, nombre, alerta] = await Promise.all([
     obtenerCifras(),
     obtenerVencimientos(),
-    esSuperAdmin ? obtenerActividad(ahora) : Promise.resolve([]),
+    obtenerActividad(ahora),
     obtenerNombre(perfil.userId),
-    // Las reseñas se moderan solo con rol de administrador: la alerta, igual.
-    esSuperAdmin ? obtenerAlertaResenas() : Promise.resolve({ total: 0, recientes: [] }),
+    obtenerAlertaResenas(),
   ])
 
   return (
     <InicioPanel
-      esSuperAdmin={esSuperAdmin}
+      esSuperAdmin
       saludo={saludoPorHora(horaBogota(ahora))}
       nombre={nombre}
       fecha={fechaLarga(ahora)}

@@ -13,14 +13,15 @@ export default async function MiembrosPage({
 }: {
   searchParams: Promise<ParamsMiembros>
 }) {
-  const perfil = await requireRol('super_admin', 'empleado')
+  // Solo el administrador (04/12/2026): el empleado no ve a los miembros.
+  await requireRol('super_admin')
   const { filas, planes } = await cargarListadoMiembros()
   return (
     <ListaMiembros
       filas={filas}
       planes={planes}
       params={await searchParams}
-      esSuperAdmin={perfil.rolCodigo === 'super_admin'}
+      esSuperAdmin
     />
   )
 }

@@ -8,8 +8,9 @@ import { ordenarRecientes, type VentaMembresia } from './ventas-membresias'
 /*
   MEMBRESÍAS VENDIDAS POR UN EMPLEADO  ·  lectura para el panel (26/11/2026)
   ---------------------------------------------------------------------------
-  Con la clave de servicio: la página es solo del administrador
-  (`requireRol('super_admin')` en la página). `membresias.vendido_por` guarda
+  Con la clave de servicio. Lo leen el administrador (Usuarios, cualquier
+  empleado) y el propio empleado («Mis ventas», 04/12/2026: el suyo, sacado
+  de la sesión, nunca de la URL). `membresias.vendido_por` guarda
   el id del EMPLEADO (no el del perfil); `null` = sin empleado asignado, que
   Métricas llama «Super admin».
 

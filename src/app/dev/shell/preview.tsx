@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { InicioPanel } from '@/app/OrumAdminLogin/_components/inicio-panel'
+import { InicioEmpleado } from '@/app/OrumAdminLogin/_components/inicio-empleado'
 import { ListaMiembros } from '@/app/OrumAdminLogin/miembros/_components/lista-miembros'
 import type { FilaMiembro } from '@/lib/miembros/listado'
 import { AppShell } from '@/components/shell/app-shell'
@@ -159,6 +160,14 @@ export function ShellPreview() {
           ]}
           params={{}}
           esSuperAdmin={rol === 'super_admin'}
+        />
+      ) : ruta === '/OrumAdminLogin' && rol !== 'super_admin' ? (
+        // El empleado tiene su portada (04/12/2026): sus ventas y sus puertas.
+        <InicioEmpleado
+          saludo="Buenas tardes"
+          nombre="Ana"
+          fecha="miércoles 15 de octubre"
+          ventas={{ hoy: { vendidas: 3, monto: 210000 }, mes: { vendidas: 41, monto: 3870000 } }}
         />
       ) : ruta === '/OrumAdminLogin' ? (
         <InicioPanel

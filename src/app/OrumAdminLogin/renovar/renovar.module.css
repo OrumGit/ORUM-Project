@@ -1,0 +1,121 @@
+/* RENOVAR POR NÚMERO (04/12/2026). Sin superficie propia: la pone la ventana
+   o el `FormCard` de la página, nunca el formulario. */
+
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* El botón no se estira en escritorio; en el teléfono, sí. */
+.boton {
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .boton {
+    align-self: stretch;
+  }
+}
+
+.cifras {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* --- A quién -------------------------------------------------------------
+   Un hundido, como `Card sunk`: no se tiñe ni se perfila en reposo, se hunde
+   (`--shadow-hundida`) con su hairline. */
+.socio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+  box-shadow: var(--shadow-hundida);
+}
+
+.socioCabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.socioNumero {
+  margin: 0;
+  font-size: var(--t-footnote-size);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.socioNombre {
+  margin: 0;
+  font-size: var(--t-title-3-size);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.socioEstado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.socioNota {
+  font-size: var(--t-footnote-size);
+  color: var(--text-2);
+}
+
+/* --- El acuse ------------------------------------------------------------ */
+
+.acuse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  text-align: center;
+}
+
+.acuseIcono {
+  color: var(--success);
+  margin-bottom: var(--space-1);
+}
+
+.acuseTitulo {
+  margin: 0;
+  font-size: var(--t-title-3-size);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.acuseTexto {
+  margin: 0;
+  font-size: var(--t-callout-size);
+  color: var(--text-2);
+}
+
+.acuseAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}

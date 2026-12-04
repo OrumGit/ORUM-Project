@@ -343,6 +343,11 @@
   gap: var(--space-3);
 }
 
+/* La portada del empleado (04/12/2026): sus tres puertas en una fila. */
+.crearEmpleado {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .crearBoton {
   display: flex;
   flex-direction: column;

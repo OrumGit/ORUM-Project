@@ -63,3 +63,18 @@ export function textoTipoMembresia(tipo: VentaMembresia['tipo'], esCortesia: boo
   if (esCortesia) return 'Cortesía'
   return tipo === 'renovada' ? 'Renovación' : 'Nueva'
 }
+
+/**
+ * Las del día civil `hoy` ('YYYY-MM-DD') de COLOMBIA, para la portada del
+ * empleado («Hoy»). `fechaHora` es un timestamptz: se compara como instante
+ * contra los extremos del día con su -05:00, nunca leyendo la fecha del texto
+ * (una venta a las 8 p. m. de Bogotá ya es «mañana» en UTC).
+ */
+export function ventasDelDia(ventas: readonly VentaMembresia[], hoy: string): VentaMembresia[] {
+  const desde = Date.parse(`${hoy}T00:00:00-05:00`)
+  const hasta = Date.parse(`${hoy}T23:59:59.999-05:00`)
+  return ventas.filter((v) => {
+    const t = Date.parse(v.fechaHora)
+    return t >= desde && t <= hasta
+  })
+}

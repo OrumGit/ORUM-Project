@@ -6,7 +6,7 @@ import { hoyISO } from '@/lib/shared/fecha'
 import { leerPeriodo } from '@/lib/shared/periodo'
 import { leerPagina } from '@/lib/miembros/listado'
 import { PageHeader } from '@/components/ui/layout'
-import { VentasMembresias } from '../../_components/ventas-membresias'
+import { VentasMembresias } from '@/app/OrumAdminLogin/_components/ventas-membresias'
 
 export const metadata = { title: 'Membresías vendidas · ORUM' }
 

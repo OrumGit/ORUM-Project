@@ -39,6 +39,9 @@ export const LIMITES = {
   loginPorCuentaYIp: { tope: 10, ventanaSegundos: 15 * 60 },
   loginPorIp: { tope: 30, ventanaSegundos: 15 * 60 },
   loginPorCuenta: { tope: 100, ventanaSegundos: HORA },
+  // Renovar por número (04/12/2026): cada número que se busca o se renueva.
+  // Holgado para un día de mostrador; corta a quien prueba números en serie.
+  renovarPorNumeroPorCuenta: { tope: 60, ventanaSegundos: HORA },
 } as const satisfies Record<string, Limite>
 
 /** Valor de `ipDeCabeceras` cuando la petición no trae ninguna IP (solo en local). */

@@ -57,6 +57,20 @@ const TONO_TIPO: Record<string, BadgeTone> = {
   Cortesía: 'neutral',
 }
 
+/* Con `conSocio` en falso (Mis ventas del empleado, 04/12/2026) la columna
+   dice SOLO el número de la membresía: ni el nombre ni el enlace a la ficha.
+   Los datos de los miembros son del administrador. */
+const COLUMNA_MEMBRESIA: Column<VentaMembresia> = {
+  key: 'membresia',
+  header: 'Membresía',
+  primary: true,
+  cell: (v) => <span className={styles.fecha}>Nº {v.numeroMembresia}</span>,
+}
+
+function columnas(conSocio: boolean): ReadonlyArray<Column<VentaMembresia>> {
+  return conSocio ? COLUMNAS : [COLUMNAS[0], COLUMNA_MEMBRESIA, ...COLUMNAS.slice(2)]
+}
+
 const COLUMNAS: ReadonlyArray<Column<VentaMembresia>> = [
   {
     key: 'fecha',
@@ -113,6 +127,7 @@ export function VentasMembresias({
   rango,
   ventas,
   pagina,
+  conSocio = true,
 }: {
   /** Ruta de la página (sin consulta): los filtros y la paginación la completan. */
   base: string
@@ -124,6 +139,8 @@ export function VentasMembresias({
   /** `null` = no se pudieron leer. */
   ventas: VentaMembresia[] | null
   pagina: number
+  /** `false` en «Mis ventas» del empleado: sin el nombre del socio. */
+  conSocio?: boolean
 }) {
   const enlace = (extra: Record<string, string>) => `${base}?${new URLSearchParams(extra).toString()}`
 
@@ -216,7 +233,7 @@ export function VentasMembresias({
 
             <div className={styles.bloque}>
               <h3 className={styles.subtitulo}>Todas las membresías</h3>
-              <DataList caption={`Membresías ${titulo}`} items={hoja.filas} columns={COLUMNAS} getKey={(v) => v.id} />
+              <DataList caption={`Membresías ${titulo}`} items={hoja.filas} columns={columnas(conSocio)} getKey={(v) => v.id} />
               <Paginacion
                 {...hoja}
                 nombre={hoja.total === 1 ? 'membresía' : 'membresías'}

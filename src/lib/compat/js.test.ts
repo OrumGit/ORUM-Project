@@ -90,10 +90,14 @@ describe('el cargador', () => {
   })
 })
 
+/* Sin los retornos de Windows: con `core.autocrlf` el archivo llega así al
+   cambiar de rama, y los cortes de abajo buscan saltos de línea de Linux. */
+const sinRetornos = (texto: string) => texto.replace(/\r\n/g, '\n')
+
 describe('los precios en un navegador antiguo (`antiguo.js`)', () => {
   /** Ejecuta SOLO ese bloque con el `Intl.NumberFormat` que se le dé. */
   function conIntl(NumberFormat: unknown) {
-    const todo = readFileSync(`public${RUTA_NAVEGADOR}`, 'utf8')
+    const todo = sinRetornos(readFileSync(`public${RUTA_NAVEGADOR}`, 'utf8'))
     const ini = todo.indexOf(';(function () {\n    var Original')
     const bloque = todo.slice(ini, todo.indexOf('\n  })()\n', ini) + 7)
     expect(ini).toBeGreaterThan(0)
@@ -130,7 +134,7 @@ describe('la página no se congela (`antiguo.js`)', () => {
   it('React trabaja con un temporizador, que deja entrar las descargas', () => {
     /* Sin esto, Chromium 59 reintentaba 34.382 veces en 14 segundos y el
        archivo que faltaba no llegaba nunca. El porqué, en `antiguo.js`. */
-    const todo = readFileSync(`public${RUTA_NAVEGADOR}`, 'utf8')
+    const todo = sinRetornos(readFileSync(`public${RUTA_NAVEGADOR}`, 'utf8'))
     const ini = todo.indexOf('  w.setImmediate = function')
     expect(ini).toBeGreaterThan(0)
     const usados: number[] = []

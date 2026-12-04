@@ -20,6 +20,14 @@ import {
   type DuracionCortesia,
 } from '@/lib/miembros/cortesia'
 import { esNumeroRegistroValido } from '@/lib/miembros/numeros-registro'
+import {
+  nombreDiscreto,
+  normalizarNumeroMembresia,
+  situacionRenovacion,
+  type SituacionRenovacion,
+} from '@/lib/miembros/renovar-por-numero'
+import { hayCupo } from '@/lib/auth/limitador'
+import { claveCupo, LIMITES } from '@/lib/auth/limite-uso'
 import { revisarRevocacion } from '@/lib/miembros/revocacion'
 import { construirEnlaceActivacion, urlBaseSitio } from '@/lib/auth/activacion'
 import { errorDeCorreoOcupado } from '@/lib/auth/correo-registrado'
@@ -60,6 +68,17 @@ async function exigirEmpleadoOAdmin(): Promise<PerfilActual | null> {
   const actor = await getPerfilActual()
   if (!actor || !actor.activo) return null
   if (actor.rolCodigo !== 'empleado' && actor.rolCodigo !== 'super_admin') return null
+  return actor
+}
+
+/**
+ * Solo el administrador (04/12/2026): los datos de un miembro —verlos,
+ * editarlos, su foto, renovar desde su ficha— son suyos. El empleado registra,
+ * renueva POR NÚMERO (`renovarPorNumero`) y ve sus ventas; nada más.
+ */
+async function exigirSuperAdmin(): Promise<PerfilActual | null> {
+  const actor = await getPerfilActual()
+  if (!actor || !actor.activo || actor.rolCodigo !== 'super_admin') return null
   return actor
 }
 
@@ -307,31 +326,32 @@ export async function registrarMiembro(
   })
 
   revalidatePath('/OrumAdminLogin/miembros')
+  revalidatePath('/OrumAdminLogin/mis-ventas')
   return { ok: true, numero, correo, nombre: `${nombres} ${apellidos}`.trim() }
 }
 
 export type RenovarState = { error?: string; ok?: boolean }
 
-/**
- * Renueva la membresía de un miembro: crea una nueva (tipo=renovada) enlazada a
- * la vigente, marca la anterior como 'vencida' y deja solo una 'activa'.
- */
-export async function renovarMembresia(
-  _prev: RenovarState,
-  formData: FormData,
-): Promise<RenovarState> {
-  const actor = await exigirEmpleadoOAdmin()
-  if (!actor) return { error: 'No tienes permiso para realizar esta acción.' }
+type Renovada = { ok: true; plan: string; fecha_inicio: string; fecha_fin: string } | { ok: false; error: string }
 
-  const miembro_id = Number(formData.get('miembro_id'))
+/**
+ * El NÚCLEO de renovar, para un miembro ya resuelto en el servidor: crea una
+ * membresía nueva (tipo=renovada) enlazada a la vigente, marca la anterior
+ * como 'vencida' y deja solo una 'activa'. No es una acción (no se exporta):
+ * la llaman `renovarMembresia` (el administrador, desde la ficha) y
+ * `renovarPorNumero` (el empleado), cada una con su permiso.
+ */
+async function renovarMiembro(
+  actor: PerfilActual,
+  miembro_id: number,
+  formData: FormData,
+  es_cortesia: boolean,
+): Promise<Renovada> {
   const plan_id = Number(formData.get('plan_id'))
-  // Solo el super_admin puede dar cortesías (ver registrarMiembro).
-  const es_cortesia = actor.rolCodigo === 'super_admin' && formData.get('es_cortesia') === 'on'
   const precio_pagado = es_cortesia ? 0 : leerPesos(formData.get('precio_pagado'))
-  if (!Number.isInteger(miembro_id) || miembro_id < 1) return { error: 'Falta el identificador del miembro.' }
-  if (!Number.isInteger(plan_id) || plan_id < 1) return { error: 'Selecciona un plan de membresía.' }
+  if (!Number.isInteger(plan_id) || plan_id < 1) return { ok: false, error: 'Selecciona un plan de membresía.' }
   if (!Number.isFinite(precio_pagado) || precio_pagado < 0) {
-    return { error: 'El precio pagado debe ser un número mayor o igual a 0.' }
+    return { ok: false, error: 'El precio pagado debe ser un número mayor o igual a 0.' }
   }
 
   const admin = createAdminClient()
@@ -356,11 +376,11 @@ export async function renovarMembresia(
       .maybeSingle(),
     resolverEmpleadoId(admin, actor.userId),
   ])
-  if (!plan || !plan.activo) return { error: 'El plan seleccionado no existe o está inactivo.' }
+  if (!plan || !plan.activo) return { ok: false, error: 'El plan seleccionado no existe o está inactivo.' }
 
   const fecha_inicio = calcularFechaInicioRenovacion(hoyISO(), vigente?.fecha_fin ?? null)
   const duracion = leerDuracion(es_cortesia, formData, fecha_inicio)
-  if (!duracion.ok) return { error: duracion.error }
+  if (!duracion.ok) return { ok: false, error: duracion.error }
   const fecha_fin = calcularFinCortesia(duracion.duracion, fecha_inicio, plan.duracion_meses)
 
   const error = await encadenarMembresia(admin, actor.userId, vigente?.id ?? null, {
@@ -372,7 +392,7 @@ export async function renovarMembresia(
     es_cortesia,
     vendido_por: empleadoId,
   })
-  if (error) return { error }
+  if (error) return { ok: false, error }
 
   await registrarActividad(admin, {
     actorId: actor.userId,
@@ -390,7 +410,136 @@ export async function renovarMembresia(
 
   revalidatePath('/OrumAdminLogin/miembros')
   revalidatePath(`/OrumAdminLogin/miembros/${miembro_id}`)
-  return { ok: true }
+  return { ok: true, plan: plan.nombre, fecha_inicio, fecha_fin }
+}
+
+/**
+ * Renueva la membresía DESDE LA FICHA del miembro. Solo el administrador
+ * (04/12/2026): el empleado renueva por número, sin ver la ficha.
+ */
+export async function renovarMembresia(
+  _prev: RenovarState,
+  formData: FormData,
+): Promise<RenovarState> {
+  const actor = await exigirSuperAdmin()
+  if (!actor) return { error: 'No tienes permiso para realizar esta acción.' }
+
+  const miembro_id = Number(formData.get('miembro_id'))
+  if (!Number.isInteger(miembro_id) || miembro_id < 1) return { error: 'Falta el identificador del miembro.' }
+  const es_cortesia = formData.get('es_cortesia') === 'on'
+
+  const r = await renovarMiembro(actor, miembro_id, formData, es_cortesia)
+  return r.ok ? { ok: true } : { error: r.error }
+}
+
+/* --- Renovar POR NÚMERO (04/12/2026) -------------------------------------- */
+
+/** Lo que vuelve de buscar un número: lo justo para no renovarle a otro. */
+export type ConsultaRenovacionState = {
+  error?: string
+  socio?: {
+    /** El número tal como lo guarda la base (8 cifras). */
+    numero: string
+    /** «Juan V.»: nunca el nombre completo. */
+    nombre: string
+  } & SituacionRenovacion
+}
+
+const NO_ENCONTRADO = 'No encontramos una membresía con ese número. Revísalo en el carnet.'
+
+/**
+ * El miembro de un número de membresía, sin dar nada más que su id. Cuenta
+ * contra el cupo de consultas del actor: probar números uno tras otro para
+ * ver de quién son es justo lo que esta pantalla quiere evitar.
+ */
+async function miembroPorNumero(
+  actor: PerfilActual,
+  texto: string,
+): Promise<{ ok: true; id: number; numero: string; nombres: string; apellidos: string } | { ok: false; error: string }> {
+  const numero = normalizarNumeroMembresia(texto)
+  if (!numero) return { ok: false, error: 'Escribe el número de membresía del carnet (8 cifras).' }
+
+  const conCupo = await hayCupo(
+    claveCupo('renovar-numero', 'cuenta', actor.userId),
+    LIMITES.renovarPorNumeroPorCuenta,
+    'permitir',
+  )
+  if (!conCupo) {
+    return { ok: false, error: 'Has hecho demasiadas búsquedas seguidas. Espera unos minutos y vuelve a intentarlo.' }
+  }
+
+  const { data: miembro } = await createAdminClient()
+    .from('miembros')
+    .select('id, nombres, apellidos, numero_membresia')
+    .eq('numero_membresia', numero)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!miembro) return { ok: false, error: NO_ENCONTRADO }
+  return { ok: true, id: miembro.id, numero: miembro.numero_membresia, nombres: miembro.nombres, apellidos: miembro.apellidos }
+}
+
+/**
+ * Paso 1 de renovar por número: a quién pertenece y desde cuándo contaría la
+ * renovación. El empleado no recibe el id del miembro ni ningún otro dato: el
+ * paso 2 vuelve a resolver el número en el servidor.
+ */
+export async function consultarParaRenovar(
+  _prev: ConsultaRenovacionState,
+  formData: FormData,
+): Promise<ConsultaRenovacionState> {
+  const actor = await exigirEmpleadoOAdmin()
+  if (!actor) return { error: 'No tienes permiso para realizar esta acción.' }
+
+  const m = await miembroPorNumero(actor, String(formData.get('numero') ?? ''))
+  if (!m.ok) return { error: m.error }
+
+  const { data: ultima } = await createAdminClient()
+    .from('membresias')
+    .select('fecha_fin')
+    .eq('miembro_id', m.id)
+    .eq('estado', 'activa')
+    .order('fecha_fin', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  return {
+    socio: {
+      numero: m.numero,
+      nombre: nombreDiscreto(m.nombres, m.apellidos),
+      ...situacionRenovacion(hoyISO(), ultima),
+    },
+  }
+}
+
+export type RenovarPorNumeroState = {
+  error?: string
+  ok?: boolean
+  numero?: string
+  plan?: string
+  fechaInicio?: string
+  fechaFin?: string
+}
+
+/**
+ * Paso 2: la renovación, resolviendo OTRA VEZ el número en el servidor (nada
+ * de un id que llegue del navegador). Sin cortesías: esas las da el
+ * administrador desde la ficha.
+ */
+export async function renovarPorNumero(
+  _prev: RenovarPorNumeroState,
+  formData: FormData,
+): Promise<RenovarPorNumeroState> {
+  const actor = await exigirEmpleadoOAdmin()
+  if (!actor) return { error: 'No tienes permiso para realizar esta acción.' }
+
+  const m = await miembroPorNumero(actor, String(formData.get('numero') ?? ''))
+  if (!m.ok) return { error: m.error }
+
+  const r = await renovarMiembro(actor, m.id, formData, false)
+  if (!r.ok) return { error: r.error }
+  revalidatePath('/OrumAdminLogin/mis-ventas')
+  return { ok: true, numero: m.numero, plan: r.plan, fechaInicio: r.fecha_inicio, fechaFin: r.fecha_fin }
 }
 
 /**
@@ -542,7 +691,7 @@ export async function editarMiembro(
   _prev: EditarMiembroState,
   formData: FormData,
 ): Promise<EditarMiembroState> {
-  const actor = await exigirEmpleadoOAdmin()
+  const actor = await exigirSuperAdmin()
   if (!actor) return { error: 'No tienes permiso para realizar esta acción.' }
 
   const miembroId = Number(formData.get('miembro_id'))

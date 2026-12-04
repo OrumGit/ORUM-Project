@@ -91,12 +91,12 @@ export function rolActivacionDe(rolCodigo: string): RolActivacion | null {
 }
 
 /**
- * Quién puede reenviar la activación de quién. El empleado registra miembros,
- * así que puede reenviarles; comercios y personal del panel los gestiona solo
- * el administrador, igual que su alta.
+ * Quién puede reenviar la activación de quién: SOLO el administrador
+ * (04/12/2026). El botón vive en la ficha del miembro, del comercio y del
+ * usuario, y desde ese día el empleado no abre ninguna: los datos de los
+ * miembros son del administrador.
  */
 export function puedeReenviarActivacion(rolActor: string, rolCuenta: string): boolean {
   if (rolActor === 'super_admin') return rolActivacionDe(rolCuenta) !== null
-  if (rolActor === 'empleado') return rolCuenta === 'miembro'
   return false
 }

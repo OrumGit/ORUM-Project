@@ -88,10 +88,10 @@ describe('puedeReenviarActivacion', () => {
     expect(puedeReenviarActivacion('super_admin', 'otro')).toBe(false)
   })
 
-  it('el empleado solo con miembros', () => {
-    expect(puedeReenviarActivacion('empleado', 'miembro')).toBe(true)
-    expect(puedeReenviarActivacion('empleado', 'comercio')).toBe(false)
-    expect(puedeReenviarActivacion('empleado', 'empleado')).toBe(false)
+  it('el empleado con ninguna (04/12/2026: los miembros son del administrador)', () => {
+    for (const rol of ['miembro', 'comercio', 'empleado', 'super_admin']) {
+      expect(puedeReenviarActivacion('empleado', rol)).toBe(false)
+    }
   })
 
   it('miembros y comercios no pueden', () => {

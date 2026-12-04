@@ -1693,6 +1693,45 @@ paleta:
   **No la escribas en un enlace, un correo, un documento ni este archivo.**
   Esconde la puerta; lo que la cierra sigue siendo la cuenta del equipo,
   Turnstile y el límite de intentos (`limitador`).
+- ⚠️ **EL EMPLEADO SOLO REGISTRA, RENUEVA POR NÚMERO Y VE SUS VENTAS**
+  (04/12/2026, encargo del administrador: «únicamente pueden registrar
+  clientes, ver cuántas y cuáles membresías han vendido y venderlas;
+  renovar únicamente poniendo el número, para evitar que conozcan
+  información de los miembros; esa es exclusiva del administrador»).
+  **Los datos de un miembro son SOLO del `super_admin`**: la lista de
+  Miembros, la ficha, editar, la foto, renovar desde la ficha, el reenvío
+  de activación y los miembros del buscador piden `super_admin` (página
+  Y acción; sin permiso, 404 como el resto del panel). Lo del empleado:
+  - **Su portada es otra** (`InicioEmpleado`): sus tres puertas
+    (Registrar miembro · Renovar membresía · Mis ventas) y lo que vendió
+    hoy y en el mes. Ni cifras del club ni «Vencen esta semana» (eran
+    nombres); `page.tsx` ni siquiera las consulta para él.
+  - **Renovar por número** (`/OrumAdminLogin/renovar` + su gemela de
+    `@modal`, `RenovarPorNumero`): escribe el número del carnet (los ceros
+    de delante los pone `normalizarNumeroMembresia`), ve SOLO el nombre de
+    pila y la inicial («Juan V.», `nombreDiscreto`), si está vigente y desde
+    cuándo cuenta la renovación, elige plan y precio, y un acuse. El paso 2
+    NO lleva el id del miembro: `renovarPorNumero` vuelve a resolver el
+    número en el servidor. Cada búsqueda gasta cupo
+    (`renovarPorNumeroPorCuenta`, 60 por hora): probar números en serie es
+    justo lo que se quiere evitar. Sin cortesías (esas, el administrador
+    desde la ficha). Lógica pura y probada en
+    `lib/miembros/renovar-por-numero.ts`. El administrador también puede
+    usarla.
+  - **Mis ventas** (`/OrumAdminLogin/mis-ventas`, solo `empleado`): la
+    misma vista que el administrador ve de cada empleado en Usuarios
+    (`VentasMembresias`, que se movió a `OrumAdminLogin/_components/`),
+    con `conSocio={false}`: la tabla dice el NÚMERO de la membresía, sin el
+    nombre ni el enlace a la ficha. El empleado sale de la sesión, nunca de
+    la URL.
+  - **Navegación**: barra lateral Inicio · Renovar · Mis ventas; en el
+    teléfono Inicio · Vender · Renovar · Mis ventas · Más; el buscador solo
+    ofrece acciones (`conMiembros` exige `super_admin`).
+  - **No le vuelvas a abrir a un empleado nada que enseñe un miembro.**
+    Una pantalla o acción nueva sobre miembros pide `requireRol('super_admin')`.
+  - Vista previa: `/dev/shell` (rol Empleado) y
+    `/dev/panel-movil?f=renovar-numero`, `?f=renovar-numero-confirmar`,
+    `?f=renovar-numero-vencida`, `?f=renovar-numero-acuse`, `?f=mis-ventas`.
 - **«Volver» arriba de CADA pantalla del panel** salvo la portada
   (07/11/2026: «la funcionalidad para ir atrás, en todos los apartados»;
   `VolverPanel`, que monta `AppShell` encima del contenido). No es el atrás
@@ -2911,6 +2950,17 @@ existe antes. Con Node 20 el instalador falla con `No such built-in module`.
     datos falsos; falta aplicar la migración `20261028120000`, guardar una
     promoción con franjas desde el panel, verla en la ficha del socio y
     cobrarla en la caja dentro y fuera de su franja.
+19. **Los permisos del empleado (04/12/2026) no se han probado con una
+    sesión de empleado real**: se miraron en `/dev/shell` y
+    `/dev/panel-movil` con datos falsos, y se comprobó que sin sesión las
+    rutas nuevas dan 404 y la acción de buscar niega el permiso. Falta
+    entrar como empleado, registrar, renovar por número, ver «Mis ventas» y
+    comprobar que `/OrumAdminLogin/miembros` le da 404. ⚠️ **Y falta saber
+    si la BASE deja leer miembros a su sesión por fuera del panel**: el
+    panel lee con la clave de servicio, pero si una política de RLS abre
+    `miembros`/`membresias`/`perfiles` a `es_administracion()` (que incluye
+    al empleado), podría consultarlas directamente. Comprobación de solo
+    lectura: `supabase/verificacion/permisos_empleado_verificacion.sql`.
 18. **Los navegadores antiguos no se han probado en un teléfono real**
     (01/12/2026), ni con sesión: entrar, vender en la caja, guardar en el
     panel y escanear con la cámara. Tampoco en un iPhone antiguo (Safari 12
