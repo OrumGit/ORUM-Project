@@ -26,6 +26,8 @@ import { EditarForm } from '@/app/OrumAdminLogin/usuarios/[id]/editar/_component
 import { UsuarioForm } from '@/app/OrumAdminLogin/usuarios/nuevo/_components/usuario-form'
 import { ToastProvider } from '@/components/ui/toast'
 import { Button } from '@/components/ui/button'
+import { TablaCortesias, type FilaCortesiaVista } from '@/app/OrumAdminLogin/metricas/_components/tabla-cortesias'
+import { paginar } from '@/lib/shared/paginacion'
 import { Ban, Camera, CreditCard, MailCheck, Pencil, Trash2 } from 'lucide-react'
 import cromo from '@/app/miembros/(portal)/portal.module.css'
 import shell from '@/components/shell/app-shell.module.css'
@@ -90,7 +92,32 @@ const COMPRAS: CompraPanel[] = Array.from({ length: 31 }, (_, i) => {
   }
 })
 
+/* Métricas · cortesías (04/12/2026): doce, para que salga la paginación. */
+const CORTESIAS_FALSAS: FilaCortesiaVista[] = Array.from({ length: 12 }, (_, i) => ({
+  id: 100 - i,
+  miembro_id: i + 1,
+  tipo: i % 4 === 3 ? 'renovada' : 'nueva',
+  created_at: `2026-12-${String(4 - (i % 4)).padStart(2, '0')}T${String(14 + (i % 5)).padStart(2, '0')}:30:00+00:00`,
+  fecha_fin: i % 3 === 0 ? '2027-12-03' : '2026-12-31',
+  plan_id: 1,
+  miembro: ['María Fernanda Ospina Restrepo', 'Carlos Gómez', 'Andrea Patiño Vélez', 'Julián Restrepo'][i % 4],
+  numero: String(16440 + i).padStart(8, '0'),
+  plan: i % 3 === 0 ? 'Membresía anual' : 'Mensual',
+}))
+
 const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPanel?: boolean }> = {
+  'cortesias-metricas': {
+    titulo: 'Métricas · Membresías de cortesía',
+    enPanel: true,
+    contenido: (
+      <TablaCortesias pagina={paginar(CORTESIAS_FALSAS, 1, 10)} href={(n) => `/dev/panel-movil?f=cortesias-metricas&pk=${n}`} />
+    ),
+  },
+  'cortesias-metricas-vacio': {
+    titulo: 'Métricas · Sin cortesías',
+    enPanel: true,
+    contenido: <TablaCortesias pagina={paginar([], 1, 10)} href={() => '#'} />,
+  },
   'comercio-datos': {
     titulo: 'Ficha del comercio · Datos',
     enPanel: true,

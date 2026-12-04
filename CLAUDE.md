@@ -624,6 +624,16 @@ marca con la casilla de «Registrar miembro» y de «Renovar membresía»
 (`es_cortesia`); con ella marcada el campo del precio no se pinta
 (`salvoCortesia`) y el servidor ignora cualquier precio. Poner 0 sin casilla ya
 no es la forma de regalar una membresía: sigue siendo un descuento total.
+**Métricas las cuenta aparte** (04/12/2026: «ver el número de miembros que
+se registraron con membresías de cortesía»): la cifra «Registrados con
+cortesía» (miembros distintos con una cortesía `tipo 'nueva'`, y en la nota
+cuántas se dieron al renovar) y la tabla «Membresías de cortesía» de a 10
+(`?pk=`; `TablaCortesias`, en `metricas/_components/`): miembro y número,
+cómo la recibió, cuándo se dio, plan y hasta cuándo vale; cada fila lleva a
+la ficha. El periodo es CUÁNDO SE DIO (`created_at`), no `fecha_inicio`: los
+días añadidos detrás de lo pagado empiezan a valer después. Lógica pura y
+probada en `lib/metricas/cortesias.ts`. Vista previa:
+`/dev/panel-movil?f=cortesias-metricas` (y `-vacio`).
 
 **Una cortesía dura lo que decida el administrador, en DÍAS** (12/11/2026:
 «por el tiempo que él decida […] o directamente en un calendario; y conserva

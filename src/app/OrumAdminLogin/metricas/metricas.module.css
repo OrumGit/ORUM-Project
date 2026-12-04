@@ -65,3 +65,16 @@
 .ancla {
   scroll-margin-top: calc(var(--space-10) + var(--space-6));
 }
+
+/* Cortesías: el nombre y, debajo, el número del carnet. */
+.miembro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.nota {
+  font-size: var(--t-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
