@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import { FormCard } from '@/components/ui/form-card'
-import { PageHeader } from '@/components/ui/layout'
+import { Grid, PageHeader } from '@/components/ui/layout'
+import { Card } from '@/components/ui/card'
+import { Cifra } from '@/components/ui/cifra'
 import { AnuncioForm } from '@/app/OrumAdminLogin/anuncios/_components/anuncio-form'
 import { ResenasAdmin } from '@/app/OrumAdminLogin/comercios/[id]/_components/resenas-admin'
 import { VisibilidadComercio } from '@/app/OrumAdminLogin/comercios/[id]/_components/visibilidad-comercio'
@@ -106,6 +108,20 @@ const CORTESIAS_FALSAS: FilaCortesiaVista[] = Array.from({ length: 12 }, (_, i) 
 }))
 
 const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPanel?: boolean }> = {
+  // Las cinco cifras de Métricas, con los montos del 04/12/2026 que tocaban los bordes.
+  'cifras-metricas': {
+    titulo: 'Métricas · Cifras',
+    enPanel: true,
+    contenido: (
+      <Grid min="140px">
+        <Card><Cifra etiqueta="Miembros nuevos" valor="88" size="sm" /></Card>
+        <Card><Cifra etiqueta="Registrados con cortesía" valor="43" nota="Y 29 al renovar" size="sm" /></Card>
+        <Card><Cifra etiqueta="Membresías vendidas" valor="45" size="sm" /></Card>
+        <Card><Cifra etiqueta="Ingreso por membresías" valor="$ 1.380.004" size="sm" /></Card>
+        <Card><Cifra etiqueta="Ahorro entregado" valor="$ 21.168.426" nota="Lo que los miembros dejaron de pagar" size="sm" /></Card>
+      </Grid>
+    ),
+  },
   'cortesias-metricas': {
     titulo: 'Métricas · Membresías de cortesía',
     enPanel: true,

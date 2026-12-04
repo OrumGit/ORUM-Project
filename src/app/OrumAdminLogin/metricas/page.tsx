@@ -342,6 +342,18 @@ export default async function MetricasPage({
           </Card>
           <Card>
             <Cifra
+              etiqueta="Registrados con cortesía"
+              valor={resumenCortesias.registrados.toLocaleString('es-CO')}
+              nota={
+                resumenCortesias.alRenovar > 0
+                  ? `Y ${resumenCortesias.alRenovar.toLocaleString('es-CO')} al renovar`
+                  : 'Sin pagar la membresía'
+              }
+              size="sm"
+            />
+          </Card>
+          <Card>
+            <Cifra
               etiqueta="Membresías vendidas"
               valor={membresiasVendidasCount.toLocaleString('es-CO')}
               size="sm"
@@ -351,18 +363,6 @@ export default async function MetricasPage({
             <Cifra
               etiqueta="Ingreso por membresías"
               valor={PESOS.format(ingresoMembresias)}
-              size="sm"
-            />
-          </Card>
-          <Card>
-            <Cifra
-              etiqueta="Registrados con cortesía"
-              valor={resumenCortesias.registrados.toLocaleString('es-CO')}
-              nota={
-                resumenCortesias.alRenovar > 0
-                  ? `Y ${resumenCortesias.alRenovar.toLocaleString('es-CO')} al renovar`
-                  : 'Sin pagar la membresía'
-              }
               size="sm"
             />
           </Card>

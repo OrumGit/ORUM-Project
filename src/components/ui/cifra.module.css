@@ -38,9 +38,20 @@
 /*
   Variante compacta para rejillas de 4+ cifras, donde el display-1 obligaría a
   la tarjeta a envolver el número.
+
+  El número se mide CONTRA SU TARJETA (04/12/2026: en Métricas, con cinco
+  cifras en fila, «$ 1.380.004» tocaba los bordes). La cifra es su propio
+  contenedor y el tamaño baja con su ancho —de title-1 a title-3 como
+  mucho—, sin partirse nunca. Toda `Cifra sm` vive en una celda de rejilla o
+  en una tarjeta, que la estiran: la contención de ancho no la encoge.
 */
+.sm {
+  container-type: inline-size;
+}
+
 .sm .valor {
-  font-size: var(--t-title-1-size);
+  white-space: nowrap;
+  font-size: clamp(var(--t-title-3-size), 14cqi, var(--t-title-1-size));
   line-height: var(--t-title-1-leading);
   letter-spacing: var(--t-title-1-tracking);
   font-weight: var(--t-title-1-weight);
