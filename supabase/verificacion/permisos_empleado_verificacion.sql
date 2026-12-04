@@ -42,3 +42,24 @@ where n.nspname = 'public'
   and c.relname in ('miembros', 'membresias', 'perfiles', 'empleados',
                     'ventas', 'bitacora_actividad', 'numeros_registro')
 order by c.relname;
+
+-- ============================================================================
+-- DESPUÉS DE APLICAR 20261204120000_datos_miembros_solo_super_admin.sql
+-- ----------------------------------------------------------------------------
+-- Tiene que salir VACÍA: ninguna política sobre datos de socios que todavía
+-- deje pasar al empleado (`es_admin()` o `es_administracion()`).
+-- ============================================================================
+
+select tablename as tabla, policyname as politica, cmd as operacion
+from pg_policies
+where ((schemaname = 'public'
+        and tablename in ('miembros', 'membresias', 'perfiles', 'empleados',
+                          'ventas', 'favoritos', 'resenas'))
+       or (schemaname = 'storage' and policyname = 'avatares_escritura_propia'))
+  and (coalesce(qual, '') ~ 'es_admin(istracion)?\('
+       or coalesce(with_check, '') ~ 'es_admin(istracion)?\(')
+order by tabla, politica;
+
+-- Y la función de «dónde compra»: tiene que decir `true`.
+select pg_get_functiondef('public.comercios_mas_usados(bigint, integer)'::regprocedure)
+       like '%es_super_admin()%' as comercios_mas_usados_solo_super_admin;

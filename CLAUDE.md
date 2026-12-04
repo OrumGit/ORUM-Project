@@ -2955,12 +2955,18 @@ existe antes. Con Node 20 el instalador falla con `No such built-in module`.
     `/dev/panel-movil` con datos falsos, y se comprobó que sin sesión las
     rutas nuevas dan 404 y la acción de buscar niega el permiso. Falta
     entrar como empleado, registrar, renovar por número, ver «Mis ventas» y
-    comprobar que `/OrumAdminLogin/miembros` le da 404. ⚠️ **Y falta saber
-    si la BASE deja leer miembros a su sesión por fuera del panel**: el
-    panel lee con la clave de servicio, pero si una política de RLS abre
-    `miembros`/`membresias`/`perfiles` a `es_administracion()` (que incluye
-    al empleado), podría consultarlas directamente. Comprobación de solo
-    lectura: `supabase/verificacion/permisos_empleado_verificacion.sql`.
+    comprobar que `/OrumAdminLogin/miembros` le da 404. ⚠️ **La BASE sí
+    dejaba a su sesión leer y escribir miembros por fuera del panel**
+    (comprobado el 04/12/2026: las políticas de `miembros`, `membresias`,
+    `ventas`, `perfiles` y `empleados` usaban `es_admin()`, que incluye al
+    empleado). Lo cierra
+    `supabase/migrations/20261204120000_datos_miembros_solo_super_admin.sql`
+    (también favoritos, reseñas, la foto del socio y `comercios_mas_usados`),
+    que SE APLICA A MANO; hasta entonces sigue abierto. Comprobación, antes
+    y después: `supabase/verificacion/permisos_empleado_verificacion.sql`
+    (su última consulta tiene que salir vacía). **Una política nueva sobre
+    datos de socios usa `es_super_admin()`, nunca `es_admin()` ni
+    `es_administracion()`.**
 18. **Los navegadores antiguos no se han probado en un teléfono real**
     (01/12/2026), ni con sesión: entrar, vender en la caja, guardar en el
     panel y escanear con la cámara. Tampoco en un iPhone antiguo (Safari 12
