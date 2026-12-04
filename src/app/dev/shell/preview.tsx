@@ -4,12 +4,15 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { InicioPanel } from '@/app/OrumAdminLogin/_components/inicio-panel'
 import { InicioEmpleado } from '@/app/OrumAdminLogin/_components/inicio-empleado'
+import { VentasMembresias } from '@/app/OrumAdminLogin/_components/ventas-membresias'
+import { RenovarPorNumero } from '@/app/OrumAdminLogin/renovar/_components/renovar-por-numero'
 import { ListaMiembros } from '@/app/OrumAdminLogin/miembros/_components/lista-miembros'
 import type { FilaMiembro } from '@/lib/miembros/listado'
 import { AppShell } from '@/components/shell/app-shell'
 import { Badge, StatusBadge, VenceEn } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { FormCard } from '@/components/ui/form-card'
 import { Grid, PageHeader, Section, Stack } from '@/components/ui/layout'
 import { SegmentedControl } from '@/components/ui/segmented'
 import type { MiembroEncontrado } from '@/lib/miembros/buscar-miembros'
@@ -91,6 +94,30 @@ const FILAS_FALSAS: FilaMiembro[] = Array.from({ length: 63 }, (_, i) => {
   }
 })
 
+const SECCIONES_ADMIN = [
+  { value: '/OrumAdminLogin', label: 'Inicio' },
+  { value: '/OrumAdminLogin/miembros', label: 'Miembros' },
+  { value: '/OrumAdminLogin/metricas', label: 'Métricas' },
+  { value: '/OrumAdminLogin/anuncios', label: 'Novedades' },
+]
+const SECCIONES_EMPLEADO = [
+  { value: '/OrumAdminLogin', label: 'Inicio' },
+  { value: '/OrumAdminLogin/renovar', label: 'Renovar' },
+  { value: '/OrumAdminLogin/mis-ventas', label: 'Mis ventas' },
+]
+
+const PLANES_FALSOS = [
+  { id: 1, nombre: 'Membresía anual', precio: 120000 },
+  { id: 2, nombre: 'Membresía semestral', precio: 70000 },
+]
+
+/* «Mis ventas»: lo que ve el empleado lleva el número, nunca el nombre. */
+const VENTAS_EMPLEADO = [
+  { id: 3, fechaHora: '2026-12-04T19:10:00+00:00', miembroId: 1, miembro: 'Laura Martínez', numeroMembresia: '00016449', plan: 'Mensual', tipo: 'renovada' as const, esCortesia: false, precio: 30000 },
+  { id: 2, fechaHora: '2026-12-03T15:40:00+00:00', miembroId: 2, miembro: 'Carlos Gómez', numeroMembresia: '00016450', plan: 'Anual', tipo: 'nueva' as const, esCortesia: false, precio: 120000 },
+  { id: 1, fechaHora: '2026-12-01T14:05:00+00:00', miembroId: 3, miembro: 'Andrea Patiño', numeroMembresia: '00016451', plan: 'Mensual', tipo: 'nueva' as const, esCortesia: false, precio: 25000 },
+]
+
 export function ShellPreview() {
   const [rol, setRol] = useState<RolCodigo>('super_admin')
   const [ruta, setRuta] = useState('/OrumAdminLogin')
@@ -121,23 +148,23 @@ export function ShellPreview() {
               { value: 'empleado', label: 'Empleado' },
             ]}
             value={rol}
-            onChange={setRol}
+            onChange={(r) => {
+              setRol(r)
+              // Cada rol, sus secciones: al cambiar se vuelve a la portada.
+              setRuta('/OrumAdminLogin')
+            }}
             ariaLabel="Rol simulado"
             size="sm"
           />
           <SegmentedControl
-            options={[
-              { value: '/OrumAdminLogin', label: 'Inicio' },
-              { value: '/OrumAdminLogin/miembros', label: 'Miembros' },
-              { value: '/OrumAdminLogin/metricas', label: 'Métricas' },
-              { value: '/OrumAdminLogin/anuncios', label: 'Novedades' },
-            ]}
+            // El empleado solo tiene sus tres secciones (04/12/2026).
+            options={rol === 'super_admin' ? SECCIONES_ADMIN : SECCIONES_EMPLEADO}
             value={ruta}
             onChange={setRuta}
             ariaLabel="Sección simulada"
             size="sm"
           />
-          {ruta === '/OrumAdminLogin' && (
+          {ruta === '/OrumAdminLogin' && rol === 'super_admin' && (
             <SegmentedControl
               options={[
                 { value: 'si', label: 'Con vencimientos' },
@@ -161,6 +188,29 @@ export function ShellPreview() {
           params={{}}
           esSuperAdmin={rol === 'super_admin'}
         />
+      ) : ruta === '/OrumAdminLogin/renovar' ? (
+        <>
+          <PageHeader
+            title="Renovar membresía"
+            description="Escribe el número del carnet, confirma a quién y registra el pago."
+          />
+          <FormCard>
+            <RenovarPorNumero planes={PLANES_FALSOS} />
+          </FormCard>
+        </>
+      ) : ruta === '/OrumAdminLogin/mis-ventas' ? (
+        <>
+          <PageHeader title="Mis ventas" description="Las membresías que has vendido y renovado." />
+          <VentasMembresias
+            base="/dev/shell"
+            titulo="vendidas por ti"
+            sinVentasTexto="Todavía no has vendido membresías."
+            rango={{ periodo: 'mes', desde: '2026-12-01', hasta: '2026-12-04' }}
+            pagina={1}
+            conSocio={false}
+            ventas={VENTAS_EMPLEADO}
+          />
+        </>
       ) : ruta === '/OrumAdminLogin' && rol !== 'super_admin' ? (
         // El empleado tiene su portada (04/12/2026): sus ventas y sus puertas.
         <InicioEmpleado
