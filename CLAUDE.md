@@ -1801,6 +1801,22 @@ paleta:
   iba bajo los botones y dejaba un hueco bajo «Vencen»). En el teléfono, una
   columna: vencen, crear y actividad. Vista previa: `/dev/shell` («Nadie
   vence» simula la semana sin vencimientos).
+  **La actividad dice QUIÉN del equipo lo hizo** (04/12/2026): el nombre
+  de su ficha de empleado y, si no la tiene —la cuenta del administrador no
+  la tiene—, el correo de su cuenta (`quienDelEquipo`,
+  `lib/bitacora/bitacora.ts`); «Alguien del equipo» solo si no hay ninguno.
+  **Y debajo de todo, «Ventas de hoy»** (mismo día: «cada venta que se
+  hace: la persona, el comercio, la hora, el valor y el número de
+  membresía; solo las del día, de a 10 y paginado»): las compras de los
+  socios en los comercios desde las 0:00 de Colombia, la más reciente
+  primero, una por línea —hora · socio con su Nº · comercio con su sede ·
+  lo pagado con lo ahorrado—, y arriba cuántas y cuánto suman. La página
+  va en `?pv=` con el ancla `#ventas-hoy` y se pide a la base con
+  `.range` (10 filas); el total sale de leer solo los montos del día. Cada
+  fila lleva a la ficha del socio. En el teléfono, tres líneas (el número
+  entero, nunca cortado). Lógica pura y probada en
+  `lib/metricas/ventas-hoy.ts`. Solo `super_admin`. Vista previa:
+  `/dev/shell` (`?pv=2`, `?ventas=0`).
 - **Las listas del panel** llevan `Pestanas` (`components/ui/pestanas.tsx`:
   franja gris suave, la elegida en píldora blanca con sombra, punto de color
   y recuento; son enlaces; la píldora SE DESLIZA a la pulsada en el acto

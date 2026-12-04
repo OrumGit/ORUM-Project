@@ -474,6 +474,113 @@
   color: var(--text-2);
 }
 
+/* --- Las ventas de hoy (04/12/2026) ----------------------------------------------
+   Cada compra de un socio en un comercio, de a 10. A lo ancho, una venta por
+   línea: la hora, el socio con su número, el comercio con su sede y lo que
+   pagó. Filas de lista: sin sombra ni movimiento; al pulsar, opacidad. */
+
+.ventasHoy {
+  /* «Ir a la página 2» lleva hasta aquí, por debajo de la barra pegada. */
+  scroll-margin-top: calc(var(--space-10) + var(--space-6));
+}
+
+.ventasTitulos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ventasResumen {
+  margin: 0;
+  font-size: var(--t-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.ventas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venta {
+  display: grid;
+  /* Columnas FIJAS: cada fila es su propia rejilla, y con `auto` el valor
+     movía el comercio de una fila a otra. */
+  grid-template-columns: 4.75rem minmax(0, 1.3fr) minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text);
+  text-decoration: none;
+  transition: opacity var(--dur-press) var(--ease-out);
+}
+
+.venta:active {
+  opacity: 0.6;
+}
+
+.venta:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.ventaHora {
+  font-size: var(--t-footnote-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.ventaSocio,
+.ventaComercio,
+.ventaValor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ventaValor {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ventaNombre,
+.ventaComercioNombre {
+  overflow: hidden;
+  font-size: var(--t-footnote-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ventaNombre {
+  font-weight: 600;
+}
+
+.ventaMonto {
+  font-size: var(--t-callout-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ventaNota {
+  overflow: hidden;
+  font-size: var(--t-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ventasPie {
+  padding: var(--space-2) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
 /* --- La alerta de reseñas bajas (29/10/2026) ----------------------------------
    Una tarjeta blanca con su sombra, como las demás de la portada; lo que la
    señala es el icono en su aro rojo suave y el título («3 reseñas por
@@ -690,6 +797,60 @@
 
   .actividad {
     padding: var(--space-1) var(--space-4) var(--space-4);
+  }
+
+  /* Cada venta en tres líneas: el socio y lo que pagó; su número (entero:
+     es lo que se busca) y la hora; y el comercio con su sede. */
+  .venta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'socio valor'
+      'socio hora'
+      'comercio comercio';
+    row-gap: 2px;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* El nombre y, debajo, el número: ocupan las dos primeras líneas. */
+  .ventaSocio {
+    grid-area: socio;
+  }
+
+  .ventaComercio {
+    grid-area: comercio;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+
+  .ventaComercio .ventaNota::before {
+    content: '· ';
+  }
+
+  .ventaComercioNombre {
+    flex-shrink: 0;
+    max-width: 70%;
+    font-size: var(--t-caption-size);
+    color: var(--text-2);
+  }
+
+  .ventaValor {
+    grid-area: valor;
+  }
+
+  /* El ahorro no cabe junto a la hora: en el teléfono se guarda. */
+  .ventaValor .ventaNota {
+    display: none;
+  }
+
+  .ventaHora {
+    grid-area: hora;
+    justify-self: end;
+    font-size: var(--t-caption-size);
+  }
+
+  .ventasPie {
+    padding: var(--space-2) var(--space-4) var(--space-3);
   }
 
   .alerta {

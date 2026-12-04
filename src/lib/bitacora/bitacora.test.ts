@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resumirEventoBitacora } from './bitacora'
+import { quienDelEquipo, resumirEventoBitacora } from './bitacora'
 
 describe('resumirEventoBitacora — alta', () => {
   it('arma el resumen con plan y precio', () => {
@@ -121,5 +121,20 @@ describe('resumirEventoBitacora · revocación', () => {
     expect(
       resumirEventoBitacora('revocacion', { estado: 'activa' }, { motivo: 'uso_indebido', nota: 'prestó el carnet' }),
     ).toBe('Membresía revocada — Uso indebido del carnet: prestó el carnet')
+  })
+})
+
+describe('quienDelEquipo', () => {
+  it('el nombre del empleado primero', () => {
+    expect(quienDelEquipo('Ana Restrepo', 'ana@orum.co')).toBe('Ana Restrepo')
+  })
+
+  it('sin ficha de empleado, el correo de su cuenta', () => {
+    expect(quienDelEquipo(null, 'admin@orum.co')).toBe('admin@orum.co')
+    expect(quienDelEquipo('  ', 'admin@orum.co')).toBe('admin@orum.co')
+  })
+
+  it('sin nada, «Alguien del equipo»', () => {
+    expect(quienDelEquipo(undefined, null)).toBe('Alguien del equipo')
   })
 })

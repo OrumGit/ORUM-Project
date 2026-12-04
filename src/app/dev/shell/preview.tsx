@@ -8,6 +8,8 @@ import { VentasMembresias } from '@/app/OrumAdminLogin/_components/ventas-membre
 import { RenovarPorNumero } from '@/app/OrumAdminLogin/renovar/_components/renovar-por-numero'
 import { ListaMiembros } from '@/app/OrumAdminLogin/miembros/_components/lista-miembros'
 import type { FilaMiembro } from '@/lib/miembros/listado'
+import { POR_PAGINA_VENTAS_HOY, type VentaHoy } from '@/lib/metricas/ventas-hoy'
+import { paginar } from '@/lib/shared/paginacion'
 import { AppShell } from '@/components/shell/app-shell'
 import { Badge, StatusBadge, VenceEn } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -118,7 +120,40 @@ const VENTAS_EMPLEADO = [
   { id: 1, fechaHora: '2026-12-01T14:05:00+00:00', miembroId: 3, miembro: 'Andrea Patiño', numeroMembresia: '00016451', plan: 'Mensual', tipo: 'nueva' as const, esCortesia: false, precio: 25000 },
 ]
 
-export function ShellPreview() {
+/* 23 compras de hoy, la más reciente primero: tres páginas de a 10. */
+const SOCIOS_VENTAS = [
+  ['Laura Martínez Rojas', '00016449'],
+  ['Carlos Gómez', '00016450'],
+  ['Andrea Patiño Vélez', '00016451'],
+  ['Juan Sebastián Villamizar Cárdenas', '00016452'],
+  ['Marcela Cifuentes', '00016453'],
+] as const
+const COMERCIOS_VENTAS = [
+  ['Bendito Brunch', 'Centro'],
+  ['Dulces Momentos', null],
+  ['Pizzería La Toscana del Valle', 'Sede Norte · Calle 26'],
+  ['Café de prueba', 'Principal'],
+] as const
+const VENTAS_HOY: VentaHoy[] = Array.from({ length: 23 }, (_, i) => {
+  const [socio, numero] = SOCIOS_VENTAS[i % SOCIOS_VENTAS.length]
+  const [comercio, sede] = COMERCIOS_VENTAS[i % COMERCIOS_VENTAS.length]
+  const compra = 18000 + ((i * 7919) % 90) * 1000
+  const descuento = i % 3 === 2 ? 0 : Math.round(compra * 0.15)
+  return {
+    id: 200 - i,
+    miembroId: i + 1,
+    socio,
+    numero,
+    comercio,
+    sede,
+    fechaHora: new Date(Date.UTC(2026, 11, 4, 23, 40) - i * 23 * 60_000).toISOString(),
+    valorCompra: compra,
+    valorDescuento: descuento,
+    valorFinal: compra - descuento,
+  }
+})
+
+export function ShellPreview({ paginaVentas = 1, sinVentas = false }: { paginaVentas?: number; sinVentas?: boolean }) {
   const [rol, setRol] = useState<RolCodigo>('super_admin')
   const [ruta, setRuta] = useState('/OrumAdminLogin')
   // La portada con y sin vencimientos (la actividad va justo debajo de ellos).
@@ -232,9 +267,21 @@ export function ShellPreview() {
             { miembroId: 3, nombre: 'Andrea Patiño Vélez', numero: '00201155', fotoUrl: null, dias: 3 },
             { miembroId: 4, nombre: 'Julián Restrepo', numero: '00200077', fotoUrl: null, dias: 5 },
           ]}
+          ventasHoy={
+            sinVentas
+              ? { ventas: 0, monto: 0, ahorro: 0, pagina: paginar([], 1, POR_PAGINA_VENTAS_HOY) }
+              : {
+                  ventas: VENTAS_HOY.length,
+                  monto: VENTAS_HOY.reduce((s, v) => s + v.valorFinal, 0),
+                  ahorro: VENTAS_HOY.reduce((s, v) => s + v.valorDescuento, 0),
+                  pagina: paginar(VENTAS_HOY, paginaVentas, POR_PAGINA_VENTAS_HOY),
+                }
+          }
+          hrefVentasHoy={(n) => `/dev/shell?pv=${n}#ventas-hoy`}
           actividad={[
             { id: 1, quien: 'Ana Restrepo', que: 'Miembro registrado — plan Anual, $120000', miembro: 'Pedro Cano', cuando: 'Hace 12 min' },
             { id: 2, quien: 'Daniel Bulla', que: 'Membresía renovada — plan Anual, vence 2027-10-15', miembro: 'Laura Gil', cuando: 'Hace 3 h' },
+            { id: 3, quien: 'admin@orum.co', que: 'Membresía renovada (cortesía) — plan Mensual, vence 2027-02-05', miembro: 'Marcela Cifuentes', cuando: 'Hace 3 h' },
           ]}
           resenas={
             rol === 'super_admin'

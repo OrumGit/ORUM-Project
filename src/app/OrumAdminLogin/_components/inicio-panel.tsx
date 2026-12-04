@@ -1,5 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight, Megaphone, MessageSquareWarning, RefreshCw, Store, Tag, UserPlus } from 'lucide-react'
+import { Paginacion } from '@/components/ui/paginacion'
+import type { ResumenVentasHoy, VentaHoy } from '@/lib/metricas/ventas-hoy'
+import type { Pagina } from '@/lib/shared/paginacion'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Cifra } from '@/components/ui/cifra'
@@ -22,7 +25,9 @@ import styles from '../inicio.module.css'
       días, azul más adelante. Siempre con su texto: el color nunca va solo.
     · CREAR: cuatro botones sueltos (sin panel de fondo ni título, pedido así),
       cada uno con su icono y su color.
-    · LA ACTIVIDAD RECIENTE, de la bitácora.
+    · LA ACTIVIDAD RECIENTE, de la bitácora, con QUIÉN del equipo lo hizo.
+    · LAS VENTAS DE HOY (04/12/2026): cada compra de un socio en un comercio,
+      de a 10, con su paginación (`?pv=`).
 
   Sin animaciones de entrada: es la pantalla que más se abre (regla cero de
   «Movimiento»: lo frecuente no anima). Las tarjetas sí responden al ratón.
@@ -65,6 +70,22 @@ export type ActividadPanel = {
   cuando: string
 }
 
+/** Las compras de los socios hoy; `null` si no se pudieron leer. */
+export type VentasHoyPanel = ResumenVentasHoy & { pagina: Pagina<VentaHoy> }
+
+const PESOS = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  maximumFractionDigits: 0,
+})
+
+/* `fecha_hora` es timestamptz: la hora se lee en Colombia. */
+const HORA = new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'America/Bogota',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
 /** El texto y el tono de un vencimiento, de más a menos urgente. */
 function urgencia(dias: number): { texto: string; tono: 'hoy' | 'manana' | 'pronto' | 'semana' } {
   if (dias <= 0) return { texto: 'Vence hoy', tono: 'hoy' }
@@ -106,6 +127,8 @@ export function InicioPanel({
   vencen,
   actividad,
   resenas = { total: 0, recientes: [] },
+  ventasHoy,
+  hrefVentasHoy = (n) => (n > 1 ? `/OrumAdminLogin?pv=${n}#ventas-hoy` : '/OrumAdminLogin#ventas-hoy'),
 }: {
   esSuperAdmin: boolean
   /** «Buenos días», según la hora del negocio. */
@@ -119,6 +142,10 @@ export function InicioPanel({
   actividad: ActividadPanel[]
   /** Reseñas de menos de 4 estrellas sin revisar (29/10/2026). */
   resenas?: AlertaResenasPanel
+  /** Solo super administrador. `null`: no se pudieron leer. */
+  ventasHoy?: VentasHoyPanel | null
+  /** La dirección de cada página de las ventas de hoy. */
+  hrefVentasHoy?: (pagina: number) => string
 }) {
   const numero = (n: number) => n.toLocaleString('es-CO')
   const porcentaje = cifras.miembros > 0 ? Math.round((cifras.vigentes / cifras.miembros) * 100) : 0
@@ -309,6 +336,76 @@ export function InicioPanel({
           </section>
         )}
       </div>
+
+      {/* ── Ventas de hoy (04/12/2026) ─────────────────────────────────────
+          «Cada venta que se hace: la persona, el comercio, la hora, el valor
+          y el número de membresía; solo las del día, de a 10». Debajo de
+          todo y a lo ancho: cada venta cabe en una línea. */}
+      {esSuperAdmin && ventasHoy !== undefined && (
+        <section
+          id="ventas-hoy"
+          className={`${styles.tarjeta} ${styles.ventasHoy}`}
+          aria-labelledby="titulo-ventas-hoy"
+        >
+          <div className={styles.tarjetaCabeza}>
+            <div className={styles.ventasTitulos}>
+              <h2 id="titulo-ventas-hoy" className={styles.tarjetaTitulo}>
+                Ventas de hoy
+              </h2>
+              {ventasHoy && ventasHoy.ventas > 0 && (
+                <p className={styles.ventasResumen}>
+                  {numero(ventasHoy.ventas)} {ventasHoy.ventas === 1 ? 'venta' : 'ventas'} ·{' '}
+                  {PESOS.format(ventasHoy.monto)}
+                  {ventasHoy.ahorro > 0 && <> · los socios ahorraron {PESOS.format(ventasHoy.ahorro)}</>}
+                </p>
+              )}
+            </div>
+            <Link href="/OrumAdminLogin/metricas" className={styles.enlace}>
+              Ver métricas
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+
+          {ventasHoy === null ? (
+            <p className={styles.vacio}>No se pudieron cargar las ventas de hoy. Recarga la página.</p>
+          ) : ventasHoy.ventas === 0 ? (
+            <p className={styles.vacio}>Todavía no hay ventas hoy.</p>
+          ) : (
+            <>
+              <ol className={styles.ventas}>
+                {ventasHoy.pagina.filas.map((v) => (
+                  <li key={v.id}>
+                    <Link href={`/OrumAdminLogin/miembros/${v.miembroId}`} className={styles.venta}>
+                      <span className={styles.ventaHora}>{HORA.format(new Date(v.fechaHora))}</span>
+                      <span className={styles.ventaSocio}>
+                        <span className={styles.ventaNombre}>{v.socio}</span>
+                        {v.numero && <span className={styles.ventaNota}>Nº {v.numero}</span>}
+                      </span>
+                      <span className={styles.ventaComercio}>
+                        <span className={styles.ventaComercioNombre}>{v.comercio}</span>
+                        {v.sede && <span className={styles.ventaNota}>{v.sede}</span>}
+                      </span>
+                      <span className={styles.ventaValor}>
+                        <span className={styles.ventaMonto}>{PESOS.format(v.valorFinal)}</span>
+                        {v.valorDescuento > 0 && (
+                          <span className={styles.ventaNota}>Ahorró {PESOS.format(v.valorDescuento)}</span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+              <div className={styles.ventasPie}>
+                <Paginacion
+                  {...ventasHoy.pagina}
+                  nombre={ventasHoy.ventas === 1 ? 'venta' : 'ventas'}
+                  href={hrefVentasHoy}
+                />
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </div>
   )
 }
