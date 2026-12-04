@@ -158,7 +158,7 @@ export function BotonMostrarCarnet({ className }: { className?: string }) {
 
 export function VentanaCarnet({ datos }: { datos: DatosCarnet }) {
   const { abierto, soloQr, cerrar, verQr, irACambiarFoto } = useCarnet()
-  const { nombre, plan, numeroMembresia, vigencia, fotoUrl } = datos
+  const { nombre, plan, numeroMembresia, vigencia, fotoUrl, aviso } = datos
   const etiquetaQr = `Código de la membresía ${numeroMembresia} de ${nombre}`
 
   return (
@@ -285,6 +285,26 @@ export function VentanaCarnet({ datos }: { datos: DatosCarnet }) {
                   <Maximize2 size={12} />
                 </span>
               </button>
+
+              {/* El perfil completo es una página, no un formulario: se llega
+                  con un enlace normal. El carnet se cierra al pasar; el
+                  `ProveedorCarnet` vive en el layout y, si no, se quedaría
+                  abierto encima de la página nueva. El aviso de renovación
+                  solo sale a 5 días o menos de vencer, y lleva al bloque
+                  «Renovar» del perfil (`#renovar`). */}
+              <div className={estilos.pie}>
+                {aviso && (
+                  <p className={estilos.aviso}>
+                    <strong>{aviso.texto}</strong>{' · '}
+                    <Link href="/miembros/perfil#renovar" className={estilos.enlacePie} onClick={cerrar}>
+                      Renovar membresía
+                    </Link>
+                  </p>
+                )}
+                <Link href="/miembros/perfil" className={estilos.enlacePie} onClick={cerrar}>
+                  Ver perfil completo
+                </Link>
+              </div>
             </div>
           )}
         </article>

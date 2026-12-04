@@ -224,16 +224,19 @@ export default async function PerfilMiembroPage() {
         )}
       </section>
 
-      {ventana.puedeRenovar ? (
-        planesActivos && planesActivos.length > 0 ? (
-          <RenovarMembresia
-            planes={planesActivos.map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) }))}
-            planActualId={miembro.membresiaVigente.planId}
-          />
-        ) : null
-      ) : (
-        <RenovarEnEspera abreEl={ventana.abreEl} />
-      )}
+      {/* `#renovar`: destino del aviso del carnet. */}
+      <div id="renovar">
+        {ventana.puedeRenovar ? (
+          planesActivos && planesActivos.length > 0 ? (
+            <RenovarMembresia
+              planes={planesActivos.map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) }))}
+              planActualId={miembro.membresiaVigente.planId}
+            />
+          ) : null
+        ) : (
+          <RenovarEnEspera abreEl={ventana.abreEl} />
+        )}
+      </div>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { hoyISO } from '@/lib/shared/fecha'
 import { derivarEstadoMembresia, type EstadoDerivado } from './membresias'
 import { esMembresiaVigente } from './membresia-vigente'
+import { avisoRenovacion } from './renovacion'
 
 /*
   LOS DATOS DEL CARNET PARA LA CABECERA  ·  29/09/2026
@@ -27,6 +28,8 @@ export type DatosCarnet = {
   /** `fecha_fin` legible, formateada en UTC (es una fecha civil). */
   vigencia: string
   fotoUrl: string | null
+  /** Aviso de renovación: solo si la vigente ya está a 5 días o menos de vencer. */
+  aviso: { diasRestantes: number; texto: string } | null
 }
 
 /* UTC a propósito: `fecha_fin` es una fecha civil 'YYYY-MM-DD'. Leída en
@@ -80,5 +83,6 @@ export async function obtenerDatosCarnet(perfilId: string): Promise<DatosCarnet 
     vigencia: fechaLegible(ultima.fecha_fin),
     /* Una cadena vacía no es una foto: sería un `<img src="">`. */
     fotoUrl: (miembro.foto_url ?? '').trim() || null,
+    aviso: avisoRenovacion(ultima.fecha_fin, hoy),
   }
 }

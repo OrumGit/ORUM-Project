@@ -89,7 +89,8 @@
 .cerrar:focus-visible,
 .volver:focus-visible,
 .foto:focus-visible,
-.qr:focus-visible {
+.qr:focus-visible,
+.enlacePie:focus-visible {
   outline: 2px solid var(--n-200);
   outline-offset: 3px;
 }
@@ -668,4 +669,63 @@
 .veloConFoto > :not(.veloCopia) {
   position: relative;
   z-index: 1;
+}
+
+/* --- El pie del carnet: ver el perfil y, si toca, renovar ------------------
+   Una fila bajo los datos. El aviso solo aparece en la ventana de renovación
+   (5 días o menos); el enlace «Ver perfil completo» siempre. Sin fondo ni
+   borde propio: es el mismo papel del carnet, con un filo fino que lo separa.
+   El color es el de los textos secundarios del carnet (AA sobre su fondo). */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--franja-fg-2);
+  font-size: var(--t-footnote-size);
+}
+
+.aviso {
+  margin: 0;
+}
+
+.aviso strong {
+  font-weight: 600;
+  color: var(--franja-fg);
+}
+
+.enlacePie {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  color: var(--franja-fg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .enlacePie:hover {
+    translate: 0 -1px;
+  }
+}
+
+.enlacePie:active {
+  translate: 0 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enlacePie,
+  .enlacePie:hover,
+  .enlacePie:active {
+    transition: none;
+    translate: none;
+  }
 }

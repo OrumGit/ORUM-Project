@@ -28,6 +28,30 @@ export function sumarDiasCivil(fecha: string, dias: number): string {
   return new Date(Date.UTC(y, m - 1, d + dias)).toISOString().slice(0, 10)
 }
 
+/**
+ * Aviso para el carnet: solo cuando la membresía vigente ya está en la ventana
+ * de renovación. Devuelve `null` si no hace falta avisar.
+ *
+ * @param finVigente  `fecha_fin` de la membresía vigente, 'YYYY-MM-DD'.
+ * @param hoy         Fecha actual de Colombia, 'YYYY-MM-DD'.
+ */
+export function avisoRenovacion(
+  finVigente: string,
+  hoy: string,
+): { diasRestantes: number; texto: string } | null {
+  if (finVigente < hoy) return null
+  const diasRestantes = diasEntreFechas(hoy, finVigente)
+  if (diasRestantes > DIAS_ANTES_RENOVACION) return null
+
+  const texto =
+    diasRestantes === 0
+      ? 'Vence hoy'
+      : diasRestantes === 1
+        ? 'Vence mañana'
+        : `Vence en ${diasRestantes} días`
+  return { diasRestantes, texto }
+}
+
 export type VentanaRenovacion =
   | { puedeRenovar: true }
   | {
