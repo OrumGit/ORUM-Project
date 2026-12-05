@@ -1501,6 +1501,24 @@ mínimo de la columna sea una letra. Vista previa sin sesión: `/dev/carnet`
 (`?nombre=`, `?plan=`, `?foto=1`). Medido: a 1440 px el nombre ocupa
 332 px en una línea; a 1024, 293 px en dos.
 
+**«Renueva tu membresía», bajo el carnet** (rediseño del 04/12/2026 sobre la
+lógica del desarrollador del 02/12: «un rediseño completo, con el diseño y
+estructura de ORUM»; `RenovarMembresia` / `RenovarEnEspera`,
+`miembros/(portal)/_components/renovar-membresia.tsx`). Mientras NO se puede
+renovar (más de 5 días para vencer) NO hay tarjeta: una línea con el
+calendario dorado, «Tu membresía vale hasta el … Podrás renovarla desde el
+…». Cuando SÍ: `TituloSeccion` de bloque, cuándo empieza la nueva
+(`inicioRenovacion`: el día siguiente al fin, u hoy si venció), los planes
+como tarjetas para tocar —nombre en peso normal, duración
+(`duracionLegible`), precio en el serif, «Tu plan actual» en oro; la elegida
+con `--filo-activo` y el círculo en `--gold-500` con ✓, por el selector `+`
+desde el radio, NUNCA `:has()`— y «Renovar y pagar» en píldora `--gold-500`
+con «Pagas en Mercado Pago, de forma segura, y vuelves aquí». En el
+ordenador, texto a la izquierda y planes a la derecha. En la pantalla de
+membresía vencida va `variante="tarjeta"` («O renuévala aquí mismo»). No
+vuelvas a la tarjeta vacía, a la negrita ni a los radios del navegador.
+Vista previa: `/dev/carnet?renovar=si` (`=vencida`; sin nada, la línea).
+
 **`DataList` sustituye a toda tabla.** Es una tabla semántica que CSS convierte en
 tarjetas bajo 768px. Nunca scroll horizontal en móvil.
 

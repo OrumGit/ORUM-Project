@@ -102,14 +102,15 @@ export default async function PerfilMiembroPage() {
       supabase.from('miembros').select('foto_url').eq('id', miembro.id).maybeSingle(),
       supabase
         .from('planes_membresia')
-        .select('id, nombre, precio')
+        .select('id, nombre, precio, duracion_meses')
         .eq('activo', true)
         .is('deleted_at', null)
         .order('precio'),
     ])
 
   // Renovar desde 5 días antes del vencimiento (ver `lib/miembros/renovacion.ts`).
-  const ventana = ventanaRenovacion(miembro.membresiaVigente.fechaFin, hoyISO())
+  const hoy = hoyISO()
+  const ventana = ventanaRenovacion(miembro.membresiaVigente.fechaFin, hoy)
 
   /*
     Aunque `requireMiembroVigente` ya garantiza que está vigente, el estado se
@@ -224,17 +225,29 @@ export default async function PerfilMiembroPage() {
         )}
       </section>
 
-      {/* `#renovar`: destino del aviso del carnet. */}
-      <div id="renovar">
+      {/* `#renovar`: destino del aviso del carnet. Mientras no se pueda
+          renovar es una sola línea; desde 5 días antes, el apartado entero. */}
+      <div id="renovar" className={styles.renovar}>
         {ventana.puedeRenovar ? (
           planesActivos && planesActivos.length > 0 ? (
             <RenovarMembresia
-              planes={planesActivos.map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) }))}
+              planes={planesActivos.map((p) => ({
+                id: p.id,
+                nombre: p.nombre,
+                precio: Number(p.precio),
+                duracionMeses: p.duracion_meses,
+              }))}
               planActualId={miembro.membresiaVigente.planId}
+              finVigente={miembro.membresiaVigente.fechaFin}
+              hoy={hoy}
             />
           ) : null
         ) : (
-          <RenovarEnEspera abreEl={ventana.abreEl} />
+          <RenovarEnEspera
+            abreEl={ventana.abreEl}
+            finVigente={miembro.membresiaVigente.fechaFin}
+            hoy={hoy}
+          />
         )}
       </div>
     </div>

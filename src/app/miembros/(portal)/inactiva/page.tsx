@@ -118,7 +118,7 @@ export default async function MembresiaInactivaPage() {
       .maybeSingle(),
     supabase
       .from('planes_membresia')
-      .select('id, nombre, precio')
+      .select('id, nombre, precio, duracion_meses')
       .eq('activo', true)
       .is('deleted_at', null)
       .order('precio'),
@@ -127,6 +127,7 @@ export default async function MembresiaInactivaPage() {
   let motivo: MotivoInactiva | null = null
   let fecha: string | null = null
   let planActualId: number | null = null
+  let finUltima: string | null = null
 
   if (miembro) {
     const { data: membresias } = await supabase
@@ -139,6 +140,7 @@ export default async function MembresiaInactivaPage() {
 
     const ultima = membresias?.[0]
     planActualId = ultima?.plan_id ?? null
+    finUltima = ultima?.fecha_fin ?? null
 
     if (ultima) {
       /*
@@ -203,8 +205,16 @@ export default async function MembresiaInactivaPage() {
             {/* Un socio vencido renueva aquí mismo, sin escribir a nadie. */}
             {motivo === 'vencida' && planesActivos && planesActivos.length > 0 && (
               <RenovarMembresia
-                planes={planesActivos.map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) }))}
+                planes={planesActivos.map((p) => ({
+                  id: p.id,
+                  nombre: p.nombre,
+                  precio: Number(p.precio),
+                  duracionMeses: p.duracion_meses,
+                }))}
                 planActualId={planActualId}
+                finVigente={finUltima}
+                hoy={hoyISO()}
+                variante="tarjeta"
               />
             )}
 

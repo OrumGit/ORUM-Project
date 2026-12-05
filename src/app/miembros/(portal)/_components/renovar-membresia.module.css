@@ -1,77 +1,315 @@
 /*
-  Caja de renovación del portal. Sin tintes al apuntar; la selección se dice con
-  el filo de la opción elegida (ver CLAUDE.md, «Blanco, luz y sombra»).
+  Renovar la membresía (rediseño del 04/12/2026). Ver la cabecera de
+  `renovar-membresia.tsx`.
+
+  Sin tarjeta alrededor en el carnet: la pantalla ya tiene su superficie (el
+  carnet) y las que flotan aquí son los PLANES, que son lo que el dedo toca.
+  Sin tintes al apuntar ni al elegir: lo elegido lo dice el filo dorado, el
+  ✓ y el radio (CLAUDE.md, «Blanco, luz y sombra»).
 */
 
-.caja {
+.renovar {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.renovar[data-variante='pagina'] {
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* En el ordenador, el texto a la izquierda y los planes a la derecha. */
+@container contenido (min-width: 760px) {
+  .renovar[data-variante='pagina'] {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: var(--space-8);
+  }
+}
+
+.cabeza {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-5);
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
-.titulo {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--t-title-3-size);
-  font-weight: 600;
-}
-
-.ayuda {
-  margin: 0;
-  color: var(--text-3);
-  font-size: var(--t-footnote-size);
-}
-
-.planes {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
   min-width: 0;
 }
 
-.leyenda {
-  padding: 0;
-  margin-bottom: var(--space-2);
-  font-size: var(--t-footnote-size);
+.subtitulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-title-3-size);
+  font-weight: 500;
+  -webkit-font-smoothing: auto;
+}
+
+.explicacion {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--text-2);
+  font-size: var(--t-callout-size);
+  line-height: 1.6;
+}
+
+.explicacion strong {
   font-weight: 600;
+  color: var(--text);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* --- Los planes ---------------------------------------------------------- */
+
+.planes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .opcion {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  position: relative;
+  display: flex;
+  min-width: 0;
   cursor: pointer;
 }
 
-.opcion:has(input:checked) {
-  box-shadow: 0 0 0 1px var(--brand-edge), var(--shadow-card);
+.planes:disabled .opcion {
+  cursor: progress;
 }
 
-.opcion:has(input:focus-visible) {
-  outline: 2px solid var(--brand);
+/* El radio de verdad, invisible pero vivo: teclado y lector lo manejan. */
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.plan {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'nombre marca'
+    'duracion duracion'
+    'precio precio'
+    'actual actual';
+  align-content: start;
+  row-gap: var(--space-1);
+  min-height: 132px;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card), var(--edge);
+  transition:
+    translate var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .opcion:hover .plan {
+    translate: 0 -2px;
+    box-shadow: var(--shadow-raised), var(--edge);
+  }
+}
+
+.opcion:active .plan {
+  translate: 0 1px;
+  box-shadow: var(--shadow-press), var(--edge);
+}
+
+/* Elegido: el filo dorado, sin relleno. */
+.radio:checked + .plan {
+  box-shadow: var(--filo-activo), var(--shadow-card), var(--edge);
+}
+
+@media (hover: hover) {
+  .opcion:hover .radio:checked + .plan {
+    box-shadow: var(--filo-activo), var(--shadow-raised), var(--edge);
+  }
+}
+
+.radio:focus-visible + .plan {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.nombrePlan {
-  font-weight: 600;
+.planNombre {
+  grid-area: nombre;
+  align-self: center;
+  font-size: var(--t-callout-size);
+  font-weight: 500;
+  color: var(--text);
 }
 
-.precioPlan {
-  font-variant-numeric: tabular-nums;
+/* El círculo del radio: vacío con filo de control; elegido, oro con ✓. */
+.marca {
+  grid-area: marca;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+  color: var(--tinta-1);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
+
+.marca svg {
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    scale var(--dur-base) var(--ease-out);
+}
+
+.radio:checked + .plan .marca {
+  background-color: var(--gold-500);
+  box-shadow: inset 0 0 0 1px var(--gold-600);
+}
+
+.radio:checked + .plan .marca svg {
+  opacity: 1;
+  scale: 1;
+}
+
+.planDuracion {
+  grid-area: duracion;
+  font-size: var(--t-caption-size);
+  color: var(--text-2);
+}
+
+.planPrecio {
+  grid-area: precio;
+  margin-top: var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--t-title-1-size);
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  -webkit-font-smoothing: auto;
+}
+
+.planActual {
+  grid-area: actual;
+  margin-top: var(--space-1);
+  font-size: var(--t-caption-size);
+  font-weight: 500;
+  color: var(--brand);
+}
+
+/* --- El error, el botón y la nota ----------------------------------------- */
 
 .error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0;
   color: var(--danger-dark);
   font-size: var(--t-footnote-size);
+  line-height: 1.5;
+}
+
+.error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pie {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+/* El oro de las puertas de acceso: relleno `--gold-500` con texto en tinta
+   (8,5:1). Lo identifica su texto (CLAUDE.md, «El oro»). */
+.boton {
+  --action-gold: var(--gold-500);
+  --action-gold-fg: var(--tinta-1);
+  min-width: 15rem;
+}
+
+.nota {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-caption-size);
+}
+
+.nota svg {
+  flex-shrink: 0;
+  color: var(--brand);
+}
+
+/* En el teléfono el botón va a lo ancho, a la altura del pulgar. */
+@container contenido (max-width: 639px) {
+  .pie {
+    justify-items: stretch;
+  }
+
+  .boton {
+    min-width: 0;
+  }
+
+  .nota {
+    justify-content: center;
+  }
+}
+
+/* En la tarjeta de la membresía vencida, todo a lo ancho de la tarjeta. */
+.renovar[data-variante='tarjeta'] .pie {
+  justify-items: stretch;
+}
+
+.renovar[data-variante='tarjeta'] .boton {
+  min-width: 0;
+}
+
+.renovar[data-variante='tarjeta'] .nota {
+  justify-content: center;
+}
+
+/* --- Todavía no se puede renovar: una línea ------------------------------- */
+
+.espera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-footnote-size);
+  line-height: 1.5;
+}
+
+.esperaIcono {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--brand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan,
+  .opcion:hover .plan,
+  .opcion:active .plan {
+    translate: none;
+  }
+
+  .marca svg {
+    scale: 1;
+  }
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   avisoRenovacion,
   DIAS_ANTES_RENOVACION,
+  duracionLegible,
+  inicioRenovacion,
   sumarDiasCivil,
   ventanaRenovacion,
 } from './renovacion'
@@ -67,5 +69,30 @@ describe('ventanaRenovacion', () => {
 describe('sumarDiasCivil', () => {
   it('resta días sin depender de la zona horaria', () => {
     expect(sumarDiasCivil('2026-03-01', -DIAS_ANTES_RENOVACION)).toBe('2026-02-24')
+  })
+})
+
+describe('inicioRenovacion', () => {
+  it('vigente: el día siguiente a su fin', () => {
+    expect(inicioRenovacion('2027-01-07', '2027-01-03')).toBe('2027-01-08')
+    expect(inicioRenovacion('2026-12-31', '2026-12-31')).toBe('2027-01-01')
+  })
+
+  it('vencida o sin membresía: hoy', () => {
+    expect(inicioRenovacion('2026-11-30', '2026-12-04')).toBe('2026-12-04')
+    expect(inicioRenovacion(null, '2026-12-04')).toBe('2026-12-04')
+  })
+})
+
+describe('duracionLegible', () => {
+  it('meses y años como se dicen', () => {
+    expect(duracionLegible(1)).toBe('Un mes')
+    expect(duracionLegible(3)).toBe('3 meses')
+    expect(duracionLegible(12)).toBe('Un año')
+    expect(duracionLegible(24)).toBe('2 años')
+  })
+
+  it('sin dato válido, nada', () => {
+    for (const v of [null, undefined, 0, -1, 1.5]) expect(duracionLegible(v)).toBeNull()
   })
 })

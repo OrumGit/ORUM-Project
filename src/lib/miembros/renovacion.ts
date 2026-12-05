@@ -75,3 +75,20 @@ export function ventanaRenovacion(finVigente: string | null, hoy: string): Venta
 
   return { puedeRenovar: false, abreEl: sumarDiasCivil(finVigente, -DIAS_ANTES_RENOVACION) }
 }
+
+/**
+ * Cuándo empieza la membresía nueva si se paga hoy: el día siguiente al fin
+ * de la vigente, o hoy si ya venció (o no hay ninguna). Es la regla de
+ * `activar_pago_unico`; aquí solo se ENSEÑA en el apartado de renovar.
+ */
+export function inicioRenovacion(finVigente: string | null, hoy: string): string {
+  if (finVigente === null || finVigente < hoy) return hoy
+  return sumarDiasCivil(finVigente, 1)
+}
+
+/** «Un mes», «3 meses», «Un año», «2 años»: lo que dura un plan, dicho como se dice. */
+export function duracionLegible(meses: number | null | undefined): string | null {
+  if (!meses || !Number.isInteger(meses) || meses < 1) return null
+  if (meses % 12 === 0) return meses === 12 ? 'Un año' : `${meses / 12} años`
+  return meses === 1 ? 'Un mes' : `${meses} meses`
+}
