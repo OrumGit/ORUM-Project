@@ -73,6 +73,22 @@ export const AVISO_VIGENCIA_ENLACE = `El enlace vence en ${HORAS_VIGENCIA_ENLACE
 export const MENSAJE_ENLACE_VENCIDO =
   'Este enlace ya venció o ya se usó. Si te llegó más de un correo, prueba con el más reciente.'
 
+/**
+ * El enlace ya se canjeó (Supabase responde `otp_expired`). Casi siempre es
+ * porque la persona ya activó la cuenta con él: se le manda a iniciar sesión,
+ * no a pedir otro, para que no crea que perdió su contraseña.
+ */
+export const MENSAJE_ENLACE_YA_USADO =
+  'Este enlace ya se usó. Si ya elegiste tu contraseña, inicia sesión. Si no la elegiste, pide un enlace nuevo.'
+
+/**
+ * El enlace canjeó bien (la cuenta ya quedó confirmada) pero la sesión se
+ * perdió antes de guardar la contraseña. El enlace ya no sirve otra vez, así
+ * que el camino es pedir uno nuevo: reintentar daría «ya se usó».
+ */
+export const MENSAJE_SESION_PERDIDA =
+  'Tu cuenta quedó confirmada, pero no pudimos guardar la contraseña porque se cerró la sesión. Pide un enlace nuevo para elegirla.'
+
 /** Cuánto se espera antes de generar OTRO enlace para la misma cuenta. */
 export const ESPERA_ENTRE_REENVIOS_MS = 2 * 60 * 1000
 
