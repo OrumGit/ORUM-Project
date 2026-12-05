@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { CompletarMembresia } from '@/app/(publico)/registro/completar/_components/completar-membresia'
 import { EstadoPago, type Vista } from '@/app/(publico)/registro/pago/_components/estado-pago'
+import type { RespuestaPago } from '@/app/(publico)/registro/pago/actions'
 import { FlujoRegistro, type PlanRegistro } from '@/app/(publico)/registro/_components/flujo-registro'
 import { PaginaRegistro, VentanaRegistro } from '@/app/(publico)/registro/_components/ventana-registro'
 import { Overlay } from '@/components/ui/overlay'
@@ -22,6 +23,7 @@ const SOCIO = {
   plan: 'Anual',
   vigenteHasta: '23 nov 2027',
   pagado: '$250.000',
+  empiezaEl: null,
 }
 
 export function VistaPago({ caso }: { caso: string }) {
@@ -37,12 +39,29 @@ export function VistaPago({ caso }: { caso: string }) {
   }
   if (caso === 'bienvenida') return <BienvenidaRepetible />
 
+  // Quien YA era socio y renovó (04/12/2026): sin bienvenida.
+  const renovaciones: Record<string, RespuestaPago> = {
+    renovada: { estado: 'activa', socio: { ...SOCIO, plan: 'Mensual', vigenteHasta: '3 ene 2027', pagado: '$30.000' }, renovacion: true },
+    'renovada-antes': {
+      estado: 'activa',
+      socio: { ...SOCIO, plan: 'Mensual', vigenteHasta: '7 feb 2027', pagado: '$30.000', empiezaEl: '8 ene 2027' },
+      renovacion: true,
+    },
+    'renovacion-confirmando': { estado: 'confirmando', renovacion: true },
+    'renovacion-rechazado': { estado: 'rechazado', renovacion: true },
+    'renovacion-pendiente': { estado: 'pendiente', renovacion: true },
+  }
+  if (caso in renovaciones) {
+    const respuesta = renovaciones[caso]
+    return <EstadoPago vistaPrevia={{ vista: respuesta.estado, respuesta }} />
+  }
+
   if (caso in vistas) {
     return (
       <EstadoPago
         vistaPrevia={{
           vista: vistas[caso],
-          respuesta: caso === 'bienvenida' ? { estado: 'activa', socio: SOCIO } : undefined,
+          respuesta: caso === 'bienvenida' ? { estado: 'activa', socio: SOCIO, renovacion: false } : undefined,
         }}
       />
     )
@@ -80,7 +99,7 @@ function BienvenidaRepetible() {
       </button>
       <EstadoPago
         key={vez}
-        vistaPrevia={{ vista: 'activa', respuesta: { estado: 'activa', socio: SOCIO } }}
+        vistaPrevia={{ vista: 'activa', respuesta: { estado: 'activa', socio: SOCIO, renovacion: false } }}
       />
     </>
   )

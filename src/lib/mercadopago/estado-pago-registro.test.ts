@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cobroDesdeEstado, estadoPagoRegistro, type DatosEstadoPago } from './estado-pago-registro'
+import { cobroDesdeEstado, esRenovacion, estadoPagoRegistro, type DatosEstadoPago } from './estado-pago-registro'
 
 const base = (extra: Partial<DatosEstadoPago>): DatosEstadoPago => ({
   estadoRegistro: 'pendiente',
@@ -75,5 +75,23 @@ describe('estadoPagoRegistro · renovación (socio con ficha y registro pendient
     expect(
       estadoPagoRegistro(renovacion({ estadoRegistro: 'completado', ultimoCobro: 'rechazado' })),
     ).toBe('activa')
+  })
+})
+
+describe('esRenovacion', () => {
+  it('un alta: sin registro ligado a una ficha y con una sola membresía', () => {
+    expect(esRenovacion({ renovando: false, membresiasDelSocio: 1 })).toBe(false)
+  })
+
+  it('un alta que aún no tiene ficha', () => {
+    expect(esRenovacion({ renovando: false, membresiasDelSocio: 0 })).toBe(false)
+  })
+
+  it('mientras se paga la renovación, la dice el registro', () => {
+    expect(esRenovacion({ renovando: true, membresiasDelSocio: 1 })).toBe(true)
+  })
+
+  it('ya cobrada, la dice el historial: más de una membresía', () => {
+    expect(esRenovacion({ renovando: false, membresiasDelSocio: 2 })).toBe(true)
   })
 })

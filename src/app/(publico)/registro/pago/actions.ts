@@ -4,12 +4,14 @@ import { claveCupo, huella, type Limite } from '@/lib/auth/limite-uso'
 import { hayCupo } from '@/lib/auth/limitador'
 import { conciliarPagoUnico } from '@/lib/mercadopago/conciliar-pago-unico'
 import {
+  esRenovacion,
   estadoPagoRegistro,
   type CobroMP,
   type EstadoPagoRegistro,
 } from '@/lib/mercadopago/estado-pago-registro'
 import { formatearPesos } from '@/lib/publico/planes'
 import { fechaCorta } from '@/lib/shared/calendario'
+import { hoyISO } from '@/lib/shared/fecha'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
@@ -35,12 +37,15 @@ export type DatosBienvenida = {
   plan: string
   vigenteHasta: string
   pagado: string
+  /** Si la membresía pagada empieza más adelante (renovar antes de vencer), cuándo. */
+  empiezaEl: string | null
 }
 
 export type RespuestaPago =
   | { estado: 'sin_sesion' }
-  | { estado: Exclude<EstadoPagoRegistro, 'activa'> }
-  | { estado: 'activa'; socio: DatosBienvenida | null }
+  /** `renovacion`: quien paga ya era socio. La pantalla no le da la bienvenida. */
+  | { estado: Exclude<EstadoPagoRegistro, 'activa'>; renovacion: boolean }
+  | { estado: 'activa'; socio: DatosBienvenida | null; renovacion: boolean }
 
 export async function consultarPagoRegistro(): Promise<RespuestaPago> {
   const supabase = await createClient()
@@ -82,16 +87,27 @@ export async function consultarPagoRegistro(): Promise<RespuestaPago> {
     .is('deleted_at', null)
     .maybeSingle()
 
+  const renovando = Boolean(registro?.miembro_id) && registro?.estado === 'pendiente'
   const estado = estadoPagoRegistro({
     estadoRegistro: registro?.estado ?? null,
     tieneFicha: Boolean(miembro),
     tienePago: Boolean(registro?.mp_preapproval_id || registro?.mp_preference_id),
     ultimoCobro,
-    renovando: Boolean(registro?.miembro_id) && registro?.estado === 'pendiente',
+    renovando,
   })
 
-  if (estado !== 'activa') return { estado }
-  return { estado: 'activa', socio: miembro ? await datosBienvenida(admin, miembro) : null }
+  let membresiasDelSocio = 0
+  if (miembro) {
+    const { count } = await admin
+      .from('membresias')
+      .select('id', { count: 'exact', head: true })
+      .eq('miembro_id', miembro.id)
+    membresiasDelSocio = count ?? 0
+  }
+  const renovacion = esRenovacion({ renovando, membresiasDelSocio })
+
+  if (estado !== 'activa') return { estado, renovacion }
+  return { estado: 'activa', socio: miembro ? await datosBienvenida(admin, miembro) : null, renovacion }
 }
 
 async function datosBienvenida(
@@ -100,7 +116,7 @@ async function datosBienvenida(
 ): Promise<DatosBienvenida> {
   const { data: membresia } = await admin
     .from('membresias')
-    .select('plan_id, fecha_fin, precio_pagado')
+    .select('plan_id, fecha_inicio, fecha_fin, precio_pagado')
     .eq('miembro_id', miembro.id)
     .order('fecha_fin', { ascending: false })
     .limit(1)
@@ -119,5 +135,6 @@ async function datosBienvenida(
     plan,
     vigenteHasta: membresia?.fecha_fin ? fechaCorta(membresia.fecha_fin) : '',
     pagado: membresia ? formatearPesos(Number(membresia.precio_pagado)) : '',
+    empiezaEl: membresia?.fecha_inicio && membresia.fecha_inicio > hoyISO() ? fechaCorta(membresia.fecha_inicio) : null,
   }
 }

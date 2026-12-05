@@ -1,0 +1,187 @@
+/* La renovación confirmada (ver `renovacion-confirmada.tsx`).
+   Estado BASE = final; los @keyframes solo dicen de dónde viene cada pieza. */
+
+.renovada {
+  /* El botón principal en el ORO DE MARCA, como las puertas de acceso:
+     relleno `--gold-500` con texto en tinta (8,5:1). */
+  --action-gold: var(--gold-500);
+  --action-gold-fg: var(--tinta-1);
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  text-align: center;
+}
+
+/* El sello: un círculo blanco con su sombra, el filo dorado y la ✓. */
+.sello {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  background: var(--blanco);
+  box-shadow:
+    inset 0 0 0 1px var(--brand-edge),
+    var(--shadow-card);
+  color: var(--brand);
+  animation: sello var(--dur-page) var(--ease-out) both;
+}
+
+.sello svg {
+  animation: marca var(--dur-slow) var(--ease-out) var(--dur-base) both;
+}
+
+.saludo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  animation: aparece var(--dur-slow) var(--ease-out) 120ms both;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.6vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tinta-1);
+  -webkit-font-smoothing: auto;
+}
+
+.titulo em {
+  color: var(--brand);
+}
+
+.apoyo {
+  margin: 0;
+  font-size: var(--t-body-size);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+/* --- El resumen: tarjeta blanca con su sombra -------------------------------- */
+
+.resumen {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-6) var(--space-7);
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-lg);
+  background: var(--blanco);
+  box-shadow: var(--shadow-raised);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: left;
+  animation: aparece var(--dur-slow) var(--ease-out) 220ms both;
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.membrete {
+  width: auto;
+  height: 18px;
+}
+
+.activa {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--t-caption-size);
+  font-weight: 600;
+  color: var(--success);
+}
+
+.punto {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--success);
+}
+
+.datos {
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.datos dt {
+  font-size: var(--t-caption-size);
+  color: var(--text-2);
+}
+
+.datos dd {
+  margin: 2px 0 0;
+  font-size: var(--t-body-size);
+  font-weight: 500;
+  color: var(--tinta-1);
+  font-variant-numeric: lining-nums;
+}
+
+.nota {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--t-footnote-size);
+  line-height: 1.5;
+  color: var(--text-2);
+  animation: aparece var(--dur-slow) var(--ease-out) 300ms both;
+}
+
+.numero {
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--tinta-1);
+  white-space: nowrap;
+}
+
+.acciones {
+  width: 100%;
+  animation: aparece var(--dur-slow) var(--ease-out) 360ms both;
+}
+
+@media (max-width: 480px) {
+  .resumen {
+    padding: var(--space-5);
+  }
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes sello {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes marca {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sello,
+  .sello svg,
+  .saludo,
+  .resumen,
+  .nota,
+  .acciones {
+    animation: none;
+  }
+}

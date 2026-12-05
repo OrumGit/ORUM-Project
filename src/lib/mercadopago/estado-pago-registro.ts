@@ -87,6 +87,19 @@ export function estadoPagoRegistro(d: DatosEstadoPago): EstadoPagoRegistro {
   }
 }
 
+/**
+ * ¿El pago que se confirma es una RENOVACIÓN de alguien que ya era socio?
+ * (04/12/2026: «ajusta el mensaje de renovación después de pagar»; antes un
+ * socio que renovaba leía «Te damos la bienvenida a ORUM»).
+ *
+ * Mientras se paga, lo dice el registro: una renovación lo deja ligado a la
+ * ficha del socio y en «pendiente» (`renovando`). Ya cobrado, lo dice el
+ * historial: un alta tiene UNA membresía; quien renovó, más de una.
+ */
+export function esRenovacion(d: { renovando: boolean; membresiasDelSocio: number }): boolean {
+  return d.renovando || d.membresiasDelSocio > 1
+}
+
 /** Cada cuánto se vuelve a preguntar, y cuántas veces, antes de ofrecer «Revisar de nuevo». */
 export const SONDEO_CADA_MS = 3000
 export const SONDEO_TOPE_MS = 60_000

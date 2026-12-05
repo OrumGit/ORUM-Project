@@ -2328,6 +2328,20 @@ backend es el de los planes `docs/superpowers/plans/2026-11-09-mercado-pago-*.md
   de la marca con cifras parejas (`lining-nums`) en dos bloques con un punto
   dorado, copiar con SOLO el icono (44 px de toque), y al pie lo pagado y la
   próxima renovación. Saludo neutro: «Te damos la bienvenida a ORUM, …».
+- **Quien RENUEVA no recibe la bienvenida** (04/12/2026: «ajusta el mensaje
+  de renovación después de pagar»). La renovación vuelve a la misma página
+  (`/registro/pago/retorno`), y `consultarPagoRegistro` dice `renovacion`
+  (`esRenovacion`, pura y probada: el registro ligado a la ficha mientras se
+  paga, o más de una membresía ya cobrada). Con ella: `RenovacionConfirmada`
+  (`components/pago/`) —el sello con la ✓ en su filo dorado, «Listo, …: tu
+  membresía quedó *renovada*», una tarjeta blanca con plan, «Empieza el»
+  (solo si renovó antes de vencer), «Vale hasta el» y lo pagado, «tu número
+  de socio y tu carnet siguen siendo los mismos» e «Ir a mi cuenta»—, SIN
+  confeti ni número que rueda (renovar es frecuente: regla cero). La línea de
+  «confirmando» dice «Renovamos tu membresía», y un rechazo lleva a
+  `/miembros/renovar`, no a «Completa tu membresía». Vista previa:
+  `/dev/pago?caso=renovada` (`renovada-antes`, `renovacion-confirmando`,
+  `renovacion-rechazado`, `renovacion-pendiente`).
 - **«Completa tu membresía»** (`/registro/completar`): quien tiene cuenta y un
   registro sin pagar (llega al entrar, desde el enlace del correo o tras un
   rechazo). Elige plan (`iniciarPagoRegistro` acepta `plan_id`) y paga.

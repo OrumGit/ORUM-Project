@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Check, Clock, CreditCard, Hourglass } from 'lucide-react'
 import Image from 'next/image'
 import { BienvenidaSocio } from '@/components/pago/bienvenida-socio'
+import { RenovacionConfirmada } from '@/components/pago/renovacion-confirmada'
 import { CargadorLogo } from '@/components/pago/cargador-logo'
 import { Button } from '@/components/ui/button'
 import estrella from '@/components/ui/marca/estrella.png'
@@ -21,6 +22,10 @@ import estilos from './estado-pago.module.css'
   lo que falta en gris). Al minuto, «Está tardando más de lo normal» con
   «Revisar de nuevo» —sin sondeo infinito—. Rechazado y pendiente tienen su
   tarjeta; la membresía activa, la bienvenida con el carnet.
+
+  Si quien paga YA ERA SOCIO (renovó; `renovacion` en la respuesta,
+  04/12/2026), no hay bienvenida: `RenovacionConfirmada` dice hasta cuándo
+  vale, y el rechazo lleva de vuelta a renovar, no al registro.
 */
 
 export type Vista = RespuestaPago['estado'] | 'consultando' | 'tardando'
@@ -34,6 +39,7 @@ export function EstadoPago({
   const [vista, setVista] = useState<Vista>(vistaPrevia?.vista ?? 'consultando')
   const [respuesta, setRespuesta] = useState<RespuestaPago | null>(vistaPrevia?.respuesta ?? null)
   const [ronda, setRonda] = useState(0)
+  const renovacion = respuesta !== null && 'renovacion' in respuesta && respuesta.renovacion
   const router = useRouter()
 
   // El sondeo: pregunta, espera 3 s y vuelve a preguntar, hasta una respuesta
@@ -46,12 +52,13 @@ export function EstadoPago({
       while (vivo) {
         const r = await consultarPagoRegistro().catch(() => null)
         if (!vivo) return
+        // También mientras confirma: así la línea de tiempo ya sabe si es una renovación.
+        if (r) setRespuesta(r)
         if (r && r.estado !== 'confirmando') {
           if (r.estado === 'sin_pago') {
             router.replace('/registro/completar')
             return
           }
-          setRespuesta(r)
           setVista(r.estado)
           return
         }
@@ -72,14 +79,21 @@ export function EstadoPago({
   if (vista === 'activa' && respuesta?.estado === 'activa' && respuesta.socio) {
     return (
       <main className={estilos.pagina}>
-        <BienvenidaSocio socio={respuesta.socio} />
+        {renovacion ? (
+          <RenovacionConfirmada socio={respuesta.socio} />
+        ) : (
+          <BienvenidaSocio socio={respuesta.socio} />
+        )}
       </main>
     )
   }
 
   if (vista === 'activa') {
     return (
-      <Aviso icono={<Check size={26} strokeWidth={1.8} />} titulo="Tu membresía está activa">
+      <Aviso
+        icono={<Check size={26} strokeWidth={1.8} />}
+        titulo={renovacion ? 'Tu membresía quedó renovada' : 'Tu membresía está activa'}
+      >
         <p>Ya puedes entrar al Portal de Miembros con tu correo o tu número de socio.</p>
         <Button href="/miembros" variant="brand" size="lg" pildora fullWidth>
           Ir a mi cuenta
@@ -98,13 +112,27 @@ export function EstadoPago({
         <p>
           Mercado Pago no aprobó el cobro: puede ser el cupo o un dato de la tarjeta.{' '}
           <strong>No se te cobró nada.</strong>
+          {renovacion && ' Tu membresía sigue como estaba.'}
         </p>
-        <Button href="/registro/completar" variant="brand" size="lg" pildora fullWidth>
-          Intentar con otra tarjeta
-        </Button>
-        <Button href="/registro/completar" variant="ghost" size="lg" pildora fullWidth>
-          Elegir otro plan
-        </Button>
+        {renovacion ? (
+          <>
+            <Button href="/miembros/renovar" variant="brand" size="lg" pildora fullWidth>
+              Intentar de nuevo
+            </Button>
+            <Button href="/miembros" variant="ghost" size="lg" pildora fullWidth>
+              Volver a mi cuenta
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button href="/registro/completar" variant="brand" size="lg" pildora fullWidth>
+              Intentar con otra tarjeta
+            </Button>
+            <Button href="/registro/completar" variant="ghost" size="lg" pildora fullWidth>
+              Elegir otro plan
+            </Button>
+          </>
+        )}
       </Aviso>
     )
   }
@@ -117,10 +145,10 @@ export function EstadoPago({
         titulo="Tu pago está en revisión"
       >
         <p>
-          Mercado Pago está revisando el cobro. Cuando lo apruebe, activamos tu membresía y{' '}
-          <strong>te avisamos por correo</strong>. No tienes que hacer nada más.
+          Mercado Pago está revisando el cobro. Cuando lo apruebe, {renovacion ? 'renovamos' : 'activamos'} tu
+          membresía y <strong>te avisamos por correo</strong>. No tienes que hacer nada más.
         </p>
-        <Button href="/" variant="brand" size="lg" pildora fullWidth>
+        <Button href={renovacion ? '/miembros' : '/'} variant="brand" size="lg" pildora fullWidth>
           Entendido
         </Button>
       </Aviso>
@@ -228,8 +256,14 @@ export function EstadoPago({
               <span className={estilos.tramo} aria-hidden="true" />
             </span>
             <span>
-              <span className={estilos.hitoTitulo}>Activamos tu membresía</span>
-              <span className={estilos.hitoNota}>Te damos tu número de socio y tu carnet</span>
+              <span className={estilos.hitoTitulo}>
+                {renovacion ? 'Renovamos tu membresía' : 'Activamos tu membresía'}
+              </span>
+              <span className={estilos.hitoNota}>
+                {renovacion
+                  ? 'Tu número de socio y tu carnet siguen siendo los mismos'
+                  : 'Te damos tu número de socio y tu carnet'}
+              </span>
             </span>
           </li>
           <li className={estilos.hito} data-estado="falta">
@@ -239,8 +273,12 @@ export function EstadoPago({
               </span>
             </span>
             <span>
-              <span className={estilos.hitoTitulo}>Te damos la bienvenida a ORUM</span>
-              <span className={estilos.hitoNota}>Entras directo a tu cuenta</span>
+              <span className={estilos.hitoTitulo}>
+                {renovacion ? 'Sigues con tus beneficios' : 'Te damos la bienvenida a ORUM'}
+              </span>
+              <span className={estilos.hitoNota}>
+                {renovacion ? 'Vuelves directo a tu cuenta' : 'Entras directo a tu cuenta'}
+              </span>
             </span>
           </li>
         </ol>

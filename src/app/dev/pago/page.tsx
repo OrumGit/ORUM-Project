@@ -11,7 +11,9 @@ export const metadata = { title: 'Vista previa del pago · ORUM' }
  * contestan con un error — NO los pulses contra la base compartida.
  *
  * `?caso=` datos (por defecto) · codigo · pagar · pagina · completar ·
- * confirmando · tardando · rechazado · pendiente · bienvenida
+ * confirmando · tardando · rechazado · pendiente · bienvenida ·
+ * y, de quien ya era socio y RENUEVA: renovada · renovada-antes ·
+ * renovacion-confirmando · renovacion-rechazado · renovacion-pendiente
  */
 export default async function VistaPreviaPago({
   searchParams,
