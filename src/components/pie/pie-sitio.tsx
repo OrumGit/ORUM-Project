@@ -54,6 +54,7 @@ export function PieSitio({
   className,
   compacto = false,
   instalar = false,
+  puertas = true,
 }: {
   soporte: string | null
   /** Lo que llega escrito en WhatsApp. Cada portal pregunta lo suyo. */
@@ -72,6 +73,12 @@ export function PieSitio({
    * miembros por el momento»); la fachada pública no lo ofrece.
    */
   instalar?: boolean
+  /**
+   * «Soy socio» y «Tengo un comercio». Solo en la fachada pública: dentro
+   * del Portal de Miembros y de la Herramienta de Comercios ya se está
+   * dentro, y no tienen sentido (04/12/2026, encargo del propietario).
+   */
+  puertas?: boolean
 }) {
   if (compacto) {
     return (
@@ -93,18 +100,20 @@ export function PieSitio({
           <LogoOrum variante="plata" className={estilos.logo} />
         </p>
 
-        <nav className={estilos.puertas} aria-label="Accesos a los portales">
-          {PUERTAS.map((puerta, i) => (
-            <Link
-              key={puerta.href}
-              href={puerta.href}
-              className={[estilos.puerta, revelarEscalonado(i)].join(' ')}
-            >
-              <span className={estilos.puertaTexto}>{puerta.texto}</span>
-              <span className={estilos.puertaDestino}>{puerta.destino}</span>
-            </Link>
-          ))}
-        </nav>
+        {puertas && (
+          <nav className={estilos.puertas} aria-label="Accesos a los portales">
+            {PUERTAS.map((puerta, i) => (
+              <Link
+                key={puerta.href}
+                href={puerta.href}
+                className={[estilos.puerta, revelarEscalonado(i)].join(' ')}
+              >
+                <span className={estilos.puertaTexto}>{puerta.texto}</span>
+                <span className={estilos.puertaDestino}>{puerta.destino}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {/*
           Sin número configurado no se pinta un enlace roto ni un botón muerto:

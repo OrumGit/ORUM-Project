@@ -143,7 +143,8 @@ export default async function ComerciosLayout({ children }: { children: ReactNod
 
       <main className={styles.main}>{children}</main>
 
-      <PieSitio soporte={soporte} mensajeSoporte={MENSAJE_SOPORTE} instalar />
+      {/* Sin «Soy socio» ni «Tengo un comercio»: aquí ya se está dentro. */}
+      <PieSitio soporte={soporte} mensajeSoporte={MENSAJE_SOPORTE} instalar puertas={false} />
 
       {/* El atajo al soporte, fijo en la esquina: en la caja, la ayuda tiene
           que estar a un toque. Sin número configurado no se pinta. */}
