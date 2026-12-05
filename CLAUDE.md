@@ -1715,7 +1715,13 @@ paleta:
   - **Su portada es otra** (`InicioEmpleado`): sus tres puertas
     (Registrar miembro · Renovar membresía · Mis ventas) y lo que vendió
     hoy y en el mes. Ni cifras del club ni «Vencen esta semana» (eran
-    nombres); `page.tsx` ni siquiera las consulta para él.
+    nombres); `page.tsx` ni siquiera las consulta para él. Sus puertas
+    (`.puertas`, 04/12/2026: «no me gusta esa negrita; algo más orientado al
+    diseño de ORUM») son tarjetas blancas con el nombre en el serif de la
+    marca y en peso normal, el icono en un aro fino dorado —un solo oro, sin
+    colores por puerta—, una nota gris y una flecha que avanza al apuntar;
+    tres en fila en el ordenador y en lista en el teléfono. No vuelvas a los
+    iconos de colores ni a la negrita.
   - **Renovar por número** (`/OrumAdminLogin/renovar` + su gemela de
     `@modal`, `RenovarPorNumero`): escribe el número del carnet (los ceros
     de delante los pone `normalizarNumeroMembresia`), ve SOLO el nombre de

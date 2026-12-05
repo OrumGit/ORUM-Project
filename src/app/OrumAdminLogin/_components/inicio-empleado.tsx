@@ -14,7 +14,10 @@ import styles from '../inicio.module.css'
   Así que aquí no hay cifras del club ni «Vencen esta semana» (eran nombres
   de socios): el saludo, SUS ventas de hoy y del mes, y sus tres puertas
   —registrar, renovar, mis ventas—. Las mismas piezas y la misma hoja que la
-  portada del administrador.
+  portada del administrador, salvo las puertas: sin negrita ni colores
+  (04/12/2026: «no me gusta esa negrita; algo más orientado al diseño de
+  ORUM»), el nombre en el serif de la marca, el icono en un aro fino dorado y
+  una flecha que avanza al apuntar.
 
   No consulta nada: los datos llegan de `page.tsx`.
 */
@@ -36,21 +39,18 @@ const PUERTAS = [
     nombre: 'Registrar miembro',
     nota: 'Cliente nuevo y su membresía',
     icono: UserPlus,
-    tono: 'azul',
   },
   {
     href: '/OrumAdminLogin/renovar',
     nombre: 'Renovar membresía',
     nota: 'Con el número del carnet',
     icono: RefreshCw,
-    tono: 'verde',
   },
   {
     href: '/OrumAdminLogin/mis-ventas',
     nombre: 'Mis ventas',
     nota: 'Cuántas y cuáles',
     icono: Receipt,
-    tono: 'dorado',
   },
 ] as const
 
@@ -78,17 +78,20 @@ export function InicioEmpleado({
         </div>
       </header>
 
-      <section aria-label="Qué hacer" className={`${styles.crear} ${styles.crearEmpleado}`}>
+      <nav aria-label="Qué hacer" className={styles.puertas}>
         {PUERTAS.map((p) => (
-          <Link key={p.href} href={p.href} className={styles.crearBoton}>
-            <span className={styles.crearIcono} data-tono={p.tono} aria-hidden="true">
-              <p.icono size={19} />
+          <Link key={p.href} href={p.href} className={styles.puerta}>
+            <span className={styles.puertaIcono} aria-hidden="true">
+              <p.icono size={18} strokeWidth={1.75} />
             </span>
-            <span className={styles.crearNombre}>{p.nombre}</span>
-            <span className={styles.crearNota}>{p.nota}</span>
+            <span className={styles.puertaTexto}>
+              <span className={styles.puertaNombre}>{p.nombre}</span>
+              <span className={styles.puertaNota}>{p.nota}</span>
+            </span>
+            <ArrowRight className={styles.puertaFlecha} size={18} strokeWidth={1.75} aria-hidden="true" />
           </Link>
         ))}
-      </section>
+      </nav>
 
       {ventas ? (
         <section aria-label="Lo que has vendido" className={styles.cifras}>
