@@ -10,7 +10,12 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { estilosAuth } from '@/components/ui/pantalla-auth'
 import { createClient } from '@/lib/supabase/client'
-import { MENSAJE_ENLACE_INVALIDO, MENSAJE_ENLACE_VENCIDO, textosActivacion } from '@/lib/auth/activacion'
+import {
+  MENSAJE_ENLACE_INVALIDO,
+  MENSAJE_ENLACE_YA_USADO,
+  MENSAJE_SESION_PERDIDA,
+  textosActivacion,
+} from '@/lib/auth/activacion'
 import { MENSAJE_FILTRADA, revisarContrasena } from '@/lib/auth/contrasena-segura'
 import { guardarContrasenaNueva, revisarAntesDeCanjear } from '../actions'
 
@@ -82,6 +87,14 @@ export function ActivarForm() {
   // El enlace sirve UNA vez. Si ya se canjeó y el servidor rechazó la
   // contraseña (por ejemplo, se parece al nombre), el reintento solo guarda.
   const canjeado = useRef(false)
+  // Un solo envío a la vez. `canjeado` llega DESPUÉS de los `await`: dos envíos
+  // seguidos (doble toque, Enter y clic) pasaban los dos y canjeaban el mismo
+  // enlace dos veces; el segundo recibía `otp_expired` y la persona veía
+  // «expiró» aunque la contraseña ya estaba guardada.
+  const enCurso = useRef(false)
+  // El enlace ya se canjeó antes (Supabase: `otp_expired`). Cambia el mensaje y
+  // la acción principal: iniciar sesión, no pedir otro.
+  const [usadoYa, setUsadoYa] = useState(false)
 
   /*
     Los dos errores de contraseña son de CLIENTE y aquí sí sabemos cuál campo
@@ -91,6 +104,16 @@ export function ActivarForm() {
     frase y no dice qué campo la causó.
   */
   async function activar(formData: FormData) {
+    if (enCurso.current) return
+    enCurso.current = true
+    try {
+      await activarCuenta(formData)
+    } finally {
+      enCurso.current = false
+    }
+  }
+
+  async function activarCuenta(formData: FormData) {
     const nueva = String(formData.get('password') ?? '')
     const repetida = String(formData.get('confirmar') ?? '')
 
@@ -132,7 +155,9 @@ export function ActivarForm() {
         type: tipo as 'invite' | 'recovery',
       })
       if (errVerify) {
-        setMensajeInvalido(errVerify.code === 'otp_expired' ? MENSAJE_ENLACE_VENCIDO : MENSAJE_ENLACE_INVALIDO)
+        const yaUsado = errVerify.code === 'otp_expired'
+        setUsadoYa(yaUsado)
+        setMensajeInvalido(yaUsado ? MENSAJE_ENLACE_YA_USADO : MENSAJE_ENLACE_INVALIDO)
         setEstado('invalido')
         return
       }
@@ -156,14 +181,14 @@ export function ActivarForm() {
         if (errUpdate) {
           /*
             SESIÓN PERDIDA ENTRE INTENTOS (pestaña cerrada o dormida, sesión
-            caducada tras un rechazo de contraseña). El enlace ya se gastó y
-            no hay sesión con la que guardar: reintentar no puede funcionar,
-            y decir «vuelve a intentarlo» dejaba a la persona en un bucle.
-            Se vuelve a permitir canjear y se manda a pedir un enlace nuevo.
+            caducada tras un rechazo de contraseña). El canje SÍ funcionó —la
+            cuenta ya quedó confirmada— y el enlace se gastó: reintentar canjear
+            daría «ya se usó». Se dice qué pasó y se manda a pedir uno nuevo.
+            `canjeado` se queda en true a propósito.
           */
           if (errUpdate.name === 'AuthSessionMissingError' || errUpdate.code === 'session_not_found') {
-            canjeado.current = false
-            setMensajeInvalido(MENSAJE_ENLACE_VENCIDO)
+            setUsadoYa(false)
+            setMensajeInvalido(MENSAJE_SESION_PERDIDA)
             setEstado('invalido')
             return
           }
@@ -217,20 +242,42 @@ export function ActivarForm() {
           {mensajeInvalido}
         </Alert>
 
-        {/* Ahora SÍ hay una acción que lo resuelve: pedir otro enlace. Va como
-            principal; iniciar sesión queda detrás, para quien ya la activó. */}
-        {nuevoEnlace ? (
-          <Button href={nuevoEnlace} variant="brand" size="lg" pildora fullWidth>
-            Pedir un enlace nuevo
-          </Button>
+        {usadoYa ? (
+          // Ya se canjeó: lo normal es que la cuenta esté activa. Se manda a
+          // iniciar sesión; pedir otro enlace queda detrás por si no la eligió.
+          <>
+            {login ? (
+              <Button href={login} variant="brand" size="lg" pildora fullWidth>
+                Iniciar sesión
+              </Button>
+            ) : (
+              <p className={estilosAuth.nota}>Inicia sesión desde la puerta de acceso de ORUM.</p>
+            )}
+            {nuevoEnlace && (
+              <Button href={nuevoEnlace} variant="secondary" size="lg" pildora fullWidth>
+                Pedir un enlace nuevo
+              </Button>
+            )}
+          </>
         ) : (
-          <p className={estilosAuth.nota}>Pídele al administrador de ORUM que te envíe uno nuevo.</p>
-        )}
+          <>
+            {/* Ahora SÍ hay una acción que lo resuelve: pedir otro enlace. Va
+                como principal; iniciar sesión queda detrás, para quien ya la
+                activó. */}
+            {nuevoEnlace ? (
+              <Button href={nuevoEnlace} variant="brand" size="lg" pildora fullWidth>
+                Pedir un enlace nuevo
+              </Button>
+            ) : (
+              <p className={estilosAuth.nota}>Pídele al administrador de ORUM que te envíe uno nuevo.</p>
+            )}
 
-        {login && (
-          <Button href={login} variant="secondary" size="lg" pildora fullWidth>
-            Ir a iniciar sesión
-          </Button>
+            {login && (
+              <Button href={login} variant="secondary" size="lg" pildora fullWidth>
+                Ir a iniciar sesión
+              </Button>
+            )}
+          </>
         )}
       </div>
     )
