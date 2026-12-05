@@ -1040,6 +1040,13 @@ Los dos modos:
 - **Móvil** → hoja inferior con detents (`medium` si el contenido cabe y conviene
   ver el fondo; `large` si solo sirve a pantalla completa)
 
+⚠️ **Con el teclado abierto, una hoja `medium` sube a `large`** (04/12/2026,
+«Renovar membresía» en Android: solo se veía el título y el campo quedaba
+tras el teclado). Su desplazamiento se medía con la pantalla entera y no se
+corregía al encogerse el diálogo al área visible. `Sheet` lo hace al notar el
+teclado (`tecladoAbierto`, por `visualViewport`) y, con él, no ofrece el
+detent medio al arrastrar.
+
 Ambos salen del mismo componente: `<Overlay>`.
 
 ⚠️ **En React, `cancel` y `close` BURBUJEAN** (en el DOM no). Llegan al

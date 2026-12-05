@@ -40,6 +40,17 @@ const FRACCION_MEDIA = 0.55
 /** Se descarta si el gesto proyecta por debajo de esta fracción visible. */
 const UMBRAL_DESCARTE = 0.35
 
+/*
+  ¿Está abierto el teclado del teléfono? Se nota en que el área visible
+  (`visualViewport`) mide bastante menos que la ventana. Con zoom también
+  encoge, así que eso no cuenta.
+*/
+function tecladoAbierto(): boolean {
+  const vista = window.visualViewport
+  if (!vista || vista.scale > 1.05) return false
+  return vista.height < window.innerHeight * 0.8
+}
+
 type Props = {
   open: boolean
   onClose: () => void
@@ -101,13 +112,17 @@ export function Sheet({
   const offsetActual = useRef(0)
   const historial = useRef<Array<{ y: number; t: number }>>([])
   const cerrando = useRef(false)
+  /** La animación de la hoja en curso: una nueva detiene la anterior. */
+  const animacion = useRef<{ stop: () => void } | null>(null)
 
   /** Posiciones de reposo, en px de desplazamiento hacia abajo desde `large`. */
   const detents = useCallback(() => {
     const alto = panelRef.current?.offsetHeight ?? 0
     const medio = alto * (1 - FRACCION_MEDIA)
     // En escritorio la hoja no tiene detent medio: es un panel, no un gesto.
-    const hayMedio = window.innerWidth < 768 && detent === 'medium'
+    // Y con el teclado abierto tampoco: a media altura, lo que se escribe
+    // quedaría detrás del teclado (ver «El teclado del móvil», abajo).
+    const hayMedio = window.innerWidth < 768 && detent === 'medium' && !tecladoAbierto()
     return {
       alto,
       grande: 0,
@@ -138,6 +153,7 @@ export function Sheet({
       const dialogo = dialogRef.current
       const panel = panelRef.current
       if (!dialogo || !panel || cerrando.current) return
+      animacion.current?.stop()
       cerrando.current = true
       // Cerrada una vez, las aperturas siguientes se animan.
       saltarEntrada.current = false
@@ -176,7 +192,7 @@ export function Sheet({
       dialogo.style.opacity = '1'
 
       const { medio } = detents()
-      const destino = detent === 'medium' ? medio : 0
+      const destino = medio
 
       // Sustituye a la hoja de carga: ya estaba arriba, no vuelve a subir.
       if (saltarEntrada.current) {
@@ -207,7 +223,8 @@ export function Sheet({
           solo el tirador. No saltó antes porque el gesto de la hoja nunca se
           había podido verificar en un dispositivo real.
         */
-        animate(panel.offsetHeight, destino, {
+        animacion.current?.stop()
+        animacion.current = animate(panel.offsetHeight, destino, {
           ...SPRING_SHEET,
           onUpdate: (v) => colocar(v),
         })
@@ -232,6 +249,12 @@ export function Sheet({
       · La página de detrás NO DESPLAZA (`overflow: hidden` en `<html>`): el
         navegador no tiene adónde mover la vista, y un gesto que se pasa del
         final del formulario no arrastra la landing.
+
+    Y una hoja a MEDIA ALTURA SUBE ENTERA al abrirse el teclado (bug del
+    04/12/2026, «Renovar membresía» en Android): su desplazamiento se medía
+    con la pantalla entera, y al encogerse el diálogo al área visible la hoja
+    seguía bajada lo mismo; el campo del número —enfocado al abrir— quedaba
+    escondido tras el teclado y solo se veía el título. Es lo que hace iOS.
   */
   useEffect(() => {
     const dialogo = dialogRef.current
@@ -248,6 +271,17 @@ export function Sheet({
       if (!vista) return
       dialogo.style.top = `${vista.offsetTop}px`
       dialogo.style.height = `${vista.height}px`
+      if (offsetActual.current > 0 && !arrastrando.current && !cerrando.current && tecladoAbierto()) {
+        animacion.current?.stop()
+        if (prefiereMovimientoReducido()) {
+          colocar(0)
+        } else {
+          animacion.current = animate(offsetActual.current, 0, {
+            ...SPRING_SHEET,
+            onUpdate: (v) => colocar(v),
+          })
+        }
+      }
     }
     dialogo.addEventListener('scroll', ajustar)
     ajustar()
@@ -262,7 +296,7 @@ export function Sheet({
       dialogo.style.top = ''
       dialogo.style.height = ''
     }
-  }, [open])
+  }, [open, colocar])
 
   /* --- Gesto ------------------------------------------------------------- */
 
@@ -271,6 +305,7 @@ export function Sheet({
     const panel = panelRef.current
     if (!panel) return
 
+    animacion.current?.stop()
     arrastrando.current = true
     inicioY.current = e.clientY
     offsetInicial.current = offsetActual.current
@@ -333,7 +368,7 @@ export function Sheet({
     )
 
     // Misma forma de valor único que en la apertura, por el mismo motivo.
-    animate(offsetActual.current, destino, {
+    animacion.current = animate(offsetActual.current, destino, {
       type: 'spring',
       bounce: 0.2,
       duration: 0.4,
