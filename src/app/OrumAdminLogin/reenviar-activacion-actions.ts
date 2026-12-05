@@ -4,13 +4,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getPerfilActual } from '@/lib/auth/auth'
 import {
   construirEnlaceActivacion,
-  cuentaPendienteDeActivar,
   HORAS_VIGENCIA_ENLACE,
+  necesitaActivacion,
   puedeReenviarActivacion,
   reenvioReciente,
   rolActivacionDe,
   urlBaseSitio,
 } from '@/lib/auth/activacion'
+import { leerCuentasSinContrasena } from '@/lib/auth/cuentas-sin-contrasena'
 import { enviarCorreoInvitacionConResultado } from '@/lib/correo/correo'
 import { registrarActividad } from '@/lib/bitacora/bitacora'
 import { mensajeDeError } from '@/lib/shared/errores'
@@ -74,7 +75,8 @@ async function buscarDestinatario(
 
 /**
  * Reenvía el correo de activación a una cuenta que aún no la ha activado
- * (miembro, comercio o personal del panel). Genera un enlace NUEVO y manda el
+ * (miembro, comercio o personal del panel): sin confirmar, o confirmada SIN
+ * contraseña (canjeó el enlace y se fue antes de guardarla; `necesitaActivacion`). Genera un enlace NUEVO y manda el
  * mismo correo de bienvenida.
  *
  * ⚠️ El enlace nuevo ANULA el reenvío anterior (Supabase guarda UN token de
@@ -132,7 +134,8 @@ export async function reenviarActivacion(perfilId: string): Promise<ReenvioResul
   if (!usuario?.email) {
     return fallo(`cuenta ${perfilId} sin correo en Auth`, 'La cuenta no tiene un correo registrado.', errUsuario)
   }
-  if (!cuentaPendienteDeActivar(usuario)) {
+  const sinContrasena = (await leerCuentasSinContrasena(admin, [perfilId])).has(perfilId)
+  if (!necesitaActivacion(usuario, sinContrasena)) {
     return fallo(`cuenta ${perfilId} ya activada`, 'Esta cuenta ya está activada.')
   }
   if (reenvioReciente(usuario.recovery_sent_at, Date.now())) {

@@ -2505,6 +2505,18 @@ Tres cosas más:
   portal, por número de membresía o por correo), que también activa una
   cuenta sin activar. El equipo no tiene ese botón (su puerta es secreta):
   lee «Pídele al administrador de ORUM que te envíe uno nuevo».
+- **También a la cuenta confirmada SIN contraseña** (04/12/2026, lo vio el
+  desarrollador: «con abrirlo ya confirma… y ahí muere»). Abrir el enlace no
+  gasta nada —la página lo canjea al enviar—, pero canjearlo CONFIRMA el
+  correo y la contraseña se guarda después: quien se va entre los dos queda
+  confirmado, sin contraseña y con el enlace gastado, y el panel lo veía
+  «activado». Ahora «Reenviar correo de activación» sale si
+  `necesitaActivacion` (sin confirmar, o sin contraseña). Lo dice la función
+  `cuentas_sin_contrasena` (`20261205120000_cuentas_sin_contrasena.sql`, SE
+  APLICA A MANO, solo `service_role`; comprobación en
+  `supabase/verificacion/cuentas_sin_contrasena_verificacion.sql`), leída
+  con `leerCuentasSinContrasena`: sin la migración devuelve vacío y todo
+  sigue como antes. Hubo casos y se arreglaron a mano.
 - **Cada reenvío fallido deja su causa en el registro del servidor**
   (`[reenviar-activacion]` en Vercel → Logs); antes no quedaba rastro.
 

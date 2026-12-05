@@ -5,6 +5,7 @@ import {
   reenvioReciente,
   construirEnlaceActivacion,
   cuentaPendienteDeActivar,
+  necesitaActivacion,
   puedeReenviarActivacion,
   rolActivacionDe,
   textosActivacion,
@@ -131,5 +132,23 @@ describe('AVISO_VIGENCIA_ENLACE', () => {
   it('dice cuántas horas vale y que se use el correo más reciente', () => {
     expect(AVISO_VIGENCIA_ENLACE).toContain(`${HORAS_VIGENCIA_ENLACE} horas`)
     expect(AVISO_VIGENCIA_ENLACE).toContain('más reciente')
+  })
+})
+
+describe('necesitaActivacion', () => {
+  it('la cuenta sin confirmar, siempre', () => {
+    expect(necesitaActivacion({ email_confirmed_at: null }, false)).toBe(true)
+  })
+
+  it('la confirmada sin contraseña (canjeó el enlace y se fue)', () => {
+    expect(necesitaActivacion({ email_confirmed_at: '2026-12-01T10:00:00Z' }, true)).toBe(true)
+  })
+
+  it('la confirmada con contraseña, no', () => {
+    expect(necesitaActivacion({ email_confirmed_at: '2026-12-01T10:00:00Z' }, false)).toBe(false)
+  })
+
+  it('sin usuario, no', () => {
+    expect(necesitaActivacion(null, true)).toBe(false)
   })
 })

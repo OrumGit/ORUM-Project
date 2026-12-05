@@ -37,7 +37,8 @@ import { clasificacionPromedio, conteosDe } from '@/lib/resenas/puntaje'
 import { formatearPromedio, resumenDeConteos } from '@/lib/resenas/resenas'
 import { PuntajeResenas } from '@/components/resenas/puntaje-resenas'
 import { EstrellasLectura } from '@/components/ui/estrellas-lectura'
-import { cuentaPendienteDeActivar } from '@/lib/auth/activacion'
+import { necesitaActivacion } from '@/lib/auth/activacion'
+import { leerCuentasSinContrasena } from '@/lib/auth/cuentas-sin-contrasena'
 import styles from './ficha.module.css'
 
 export const metadata = { title: 'Ficha de comercio · ORUM' }
@@ -156,12 +157,13 @@ export default async function FichaComercioPage({
   let perfilActivo = false
   let pendienteDeActivar = false
   if (comercio.perfil_id) {
-    const [{ data: authUser }, { data: perfil }] = await Promise.all([
+    const [{ data: authUser }, { data: perfil }, sinContrasena] = await Promise.all([
       admin.auth.admin.getUserById(comercio.perfil_id),
       admin.from('perfiles').select('activo').eq('id', comercio.perfil_id).maybeSingle(),
+      leerCuentasSinContrasena(admin, [comercio.perfil_id]),
     ])
     correo = authUser.user?.email ?? ''
-    pendienteDeActivar = cuentaPendienteDeActivar(authUser.user)
+    pendienteDeActivar = necesitaActivacion(authUser.user, sinContrasena.has(comercio.perfil_id))
     perfilActivo = perfil?.activo ?? false
   }
 

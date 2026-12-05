@@ -9,8 +9,9 @@ import { reenviarActivacion } from '../reenviar-activacion-actions'
 
 /**
  * «Reenviar correo de activación» para una cuenta que aún no se ha activado.
- * Quien la use solo la pinta mientras esté pendiente: una cuenta activada
- * recupera la contraseña por su cuenta y no necesita este correo.
+ * Quien la use solo la pinta mientras haga falta (`necesitaActivacion`: sin
+ * confirmar, o confirmada sin contraseña): una cuenta activada recupera la
+ * contraseña por su cuenta y no necesita este correo.
  *
  * `boton` va en las fichas; `menu` es una fila del menú de acciones de una
  * lista. El resultado llega siempre como aviso: el menú se cierra al pulsar y

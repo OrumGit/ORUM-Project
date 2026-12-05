@@ -875,6 +875,11 @@ export type Database = {
         }[]
       }
       /** Límite de uso: suma 1 al contador de la clave y dice si queda cupo. Solo `service_role`. */
+      /** De estos ids de Auth, los que no tienen contraseña. Solo `service_role` (20261205120000). */
+      cuentas_sin_contrasena: {
+        Args: { ids: string[] }
+        Returns: string[]
+      }
       consumir_cupo: {
         Args: { p_clave: string; p_tope: number; p_ventana_segundos: number }
         Returns: boolean

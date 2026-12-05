@@ -14,7 +14,8 @@ import { DataList, type Column } from '@/components/ui/data-list'
 import { EmptyState } from '@/components/ui/feedback'
 import { PageHeader, Section, Stack } from '@/components/ui/layout'
 import { ReenviarActivacion } from '../../_components/reenviar-activacion'
-import { cuentaPendienteDeActivar } from '@/lib/auth/activacion'
+import { necesitaActivacion } from '@/lib/auth/activacion'
+import { leerCuentasSinContrasena } from '@/lib/auth/cuentas-sin-contrasena'
 import { leerPeriodoCompras } from '@/lib/miembros/compras-miembro'
 import { cargarComprasMiembro } from '@/lib/miembros/compras-miembro-datos'
 import { leerPagina } from '@/lib/miembros/listado'
@@ -166,7 +167,7 @@ export default async function FichaMiembroPage({
   // Ninguna de estas tres depende de las otras dos: el historial de planes
   // sale de `membresias`, el correo de `miembro.perfil_id`, y los autores de
   // `eventos` — los tres ya resueltos por el Promise.all de arriba.
-  const [{ data: planesHistoricos }, authUser, correoActorEntries] = await Promise.all([
+  const [{ data: planesHistoricos }, authUser, correoActorEntries, sinContrasena] = await Promise.all([
     idsPlanes.length
       ? admin.from('planes_membresia').select('id, nombre').in('id', idsPlanes)
       : Promise.resolve({ data: [] as { id: number; nombre: string }[] }),
@@ -179,12 +180,16 @@ export default async function FichaMiembroPage({
         return [idActor, data.user?.email ?? '—'] as const
       }),
     ),
+    leerCuentasSinContrasena(admin, [miembro.perfil_id]),
   ])
 
   const nombrePlan = new Map((planesHistoricos ?? []).map((p) => [p.id, p.nombre]))
   // Correo de Auth (informativo), como en la gestión de usuarios.
   const correo = authUser.data.user?.email ?? null
-  const pendienteDeActivar = cuentaPendienteDeActivar(authUser.data.user)
+  const pendienteDeActivar = necesitaActivacion(
+    authUser.data.user,
+    Boolean(miembro.perfil_id && sinContrasena.has(miembro.perfil_id)),
+  )
   const correoActor = new Map(correoActorEntries)
 
   const actividad = (eventos ?? []).map((e) => ({
@@ -277,7 +282,8 @@ export default async function FichaMiembroPage({
                 Retirar foto
               </Button>
             )}
-            {/* Solo mientras no haya activado: por si no pudo hacerlo al recibirlo. */}
+            {/* Solo mientras no haya activado (o se quedó sin contraseña): por si
+                no pudo hacerlo al recibirlo. */}
             {pendienteDeActivar && miembro.perfil_id && (
               <ReenviarActivacion perfilId={miembro.perfil_id} />
             )}

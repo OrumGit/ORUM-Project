@@ -104,6 +104,22 @@ export function cuentaPendienteDeActivar(
 }
 
 /**
+ * ¿Se le ofrece «Reenviar correo de activación»? A la cuenta sin confirmar, y
+ * TAMBIÉN a la confirmada SIN contraseña (04/12/2026): activar es canjear el
+ * enlace —eso confirma el correo— y después guardar la contraseña; quien se
+ * va entre los dos queda confirmado, sin contraseña y con el enlace gastado.
+ * `sinContrasena` sale de `leerCuentasSinContrasena` (falso si la base aún no
+ * tiene la función: entonces se comporta como antes).
+ */
+export function necesitaActivacion(
+  usuario: { email_confirmed_at?: string | null } | null | undefined,
+  sinContrasena: boolean,
+): boolean {
+  if (!usuario) return false
+  return cuentaPendienteDeActivar(usuario) || sinContrasena
+}
+
+/**
  * Cuando un administrador CAMBIA el correo de una cuenta a mano, ¿se da el
  * correo nuevo por verificado?
  *

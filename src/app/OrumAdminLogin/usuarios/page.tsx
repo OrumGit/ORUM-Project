@@ -12,7 +12,8 @@ import { DropdownMenu, MenuItem } from '@/components/ui/menu'
 import { ContenidoPestana, Pestanas, type TonoPestana } from '@/components/ui/pestanas'
 import { cambiarEstadoAcceso } from './actions'
 import { ReenviarActivacion } from '../_components/reenviar-activacion'
-import { cuentaPendienteDeActivar } from '@/lib/auth/activacion'
+import { necesitaActivacion } from '@/lib/auth/activacion'
+import { leerCuentasSinContrasena } from '@/lib/auth/cuentas-sin-contrasena'
 import styles from '@/styles/lista-panel.module.css'
 
 export const metadata = { title: 'Usuarios · ORUM' }
@@ -95,8 +96,13 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
 
   const rolPorId = new Map((roles ?? []).map((r) => [r.id, r]))
   const emailPorId = new Map((authList.data?.users ?? []).map((u) => [u.id, u.email ?? '—']))
+  const usuariosAuth = authList.data?.users ?? []
+  const sinContrasena = await leerCuentasSinContrasena(
+    admin,
+    (empleados ?? []).map((e) => e.perfil_id),
+  )
   const pendientePorId = new Map(
-    (authList.data?.users ?? []).map((u) => [u.id, cuentaPendienteDeActivar(u)]),
+    usuariosAuth.map((u) => [u.id, necesitaActivacion(u, sinContrasena.has(u.id))]),
   )
   const empleadoPorPerfil = new Map((empleados ?? []).map((e) => [e.perfil_id, e]))
 
