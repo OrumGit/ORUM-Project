@@ -67,7 +67,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: 'No se pudieron leer las membresías.' }, { status: 500 })
   }
 
-  const portal = `${new URL(urlBaseSitio()).origin}/miembros/perfil`
+  const portal = `${new URL(urlBaseSitio()).origin}/miembros/renovar`
   const resumen = { candidatas: 0, enviados: 0, fallidos: 0, sin_correo: 0, borrados: 0 }
 
   for (const fila of (data ?? []) as unknown as Fila[]) {

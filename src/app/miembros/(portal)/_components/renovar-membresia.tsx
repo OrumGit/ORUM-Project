@@ -3,7 +3,6 @@
 import { useActionState, useId } from 'react'
 import { AlertCircle, CalendarClock, Check, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { TituloSeccion } from '@/components/ui/titulo-seccion'
 import { duracionLegible, inicioRenovacion } from '@/lib/miembros/renovacion'
 import { iniciarRenovacion, type RenovarState } from './renovar-actions'
 import styles from './renovar-membresia.module.css'
@@ -16,11 +15,12 @@ import styles from './renovar-membresia.module.css'
   abre el pago de Mercado Pago y la ventana la decide el servidor. Lo que
   cambia es cómo se ve:
 
-    · Mientras NO se puede renovar no hay tarjeta: una línea discreta dice
-      hasta cuándo vale y desde cuándo se podrá (`RenovarEnEspera`). Una
-      tarjeta entera sin nada que hacer se leía vacía.
-    · Cuando SÍ: el título de la casa (estrella y última palabra en cursiva
-      dorada), cuándo empieza la nueva, los planes como tarjetas para tocar
+    · NO vive en la página del carnet (mismo día: «no quiero que quede en
+      el carnet»): tiene su propia ventana, `/miembros/renovar`, que abre
+      «Renovar mi membresía» del pie del portal y el aviso del carnet.
+    · Mientras NO se puede renovar, la ventana dice hasta cuándo vale y
+      desde cuándo se podrá (`RenovarEnEspera`).
+    · Cuando SÍ: cuándo empieza la nueva, los planes como tarjetas para tocar
       —nombre sin negrita, duración, precio en el serif de la marca, la
       elegida con filo dorado y ✓— y el botón en píldora dorada con la nota
       de Mercado Pago.
@@ -60,8 +60,8 @@ function fechaLegible(iso: string, hoy: string): string {
 /**
  * El apartado para renovar y pagar.
  *
- * `pagina` (el carnet): título de bloque y, en el ordenador, el texto a la
- * izquierda y los planes a la derecha. `tarjeta` (la pantalla de membresía
+ * `ventana` (`/miembros/renovar`, encima o a pantalla completa): sin título
+ * propio, lo pone quien lo abre. `tarjeta` (la pantalla de membresía
  * vencida): va dentro de su tarjeta, con un subtítulo pequeño.
  */
 export function RenovarMembresia({
@@ -69,7 +69,7 @@ export function RenovarMembresia({
   planActualId,
   finVigente,
   hoy,
-  variante = 'pagina',
+  variante = 'ventana',
 }: {
   planes: PlanRenovable[]
   planActualId: number | null
@@ -77,7 +77,7 @@ export function RenovarMembresia({
   finVigente: string | null
   /** Hoy en Colombia, 'YYYY-MM-DD'. */
   hoy: string
-  variante?: 'pagina' | 'tarjeta'
+  variante?: 'ventana' | 'tarjeta'
 }) {
   const [estado, enviar, enviando] = useActionState(iniciarRenovacion, ESTADO_INICIAL)
   const idTitulo = useId()
@@ -100,12 +100,11 @@ export function RenovarMembresia({
     <section
       className={styles.renovar}
       data-variante={variante}
-      aria-labelledby={idTitulo}
+      aria-labelledby={variante === 'tarjeta' ? idTitulo : undefined}
+      aria-label={variante === 'tarjeta' ? undefined : 'Renovar mi membresía'}
     >
       <div className={styles.cabeza}>
-        {variante === 'pagina' ? (
-          <TituloSeccion id={idTitulo} texto="Renueva tu membresía" tamano="bloque" />
-        ) : (
+        {variante === 'tarjeta' && (
           <h2 id={idTitulo} className={styles.subtitulo}>
             O renuévala aquí mismo
           </h2>
@@ -175,8 +174,8 @@ export function RenovarMembresia({
 }
 
 /**
- * Cuando todavía no se puede renovar: una sola línea, sin tarjeta. El carnet
- * avisará cuando falten 5 días.
+ * Cuando todavía no se puede renovar: hasta cuándo vale y desde cuándo se
+ * podrá. El carnet avisará cuando falten 5 días.
  */
 export function RenovarEnEspera({
   abreEl,
@@ -188,12 +187,17 @@ export function RenovarEnEspera({
   hoy: string
 }) {
   return (
-    <p className={styles.espera}>
-      <CalendarClock size={16} aria-hidden="true" className={styles.esperaIcono} />
-      <span>
-        Tu membresía vale hasta el {fechaLegible(finVigente, hoy)}. Podrás renovarla desde el{' '}
-        {fechaLegible(abreEl, hoy)}.
+    <div className={styles.espera}>
+      <span className={styles.esperaIcono} aria-hidden="true">
+        <CalendarClock size={20} strokeWidth={1.75} />
       </span>
-    </p>
+      <p className={styles.esperaTexto}>
+        Tu membresía vale hasta el <strong>{fechaLegible(finVigente, hoy)}</strong>.
+      </p>
+      <p className={styles.esperaNota}>
+        Podrás renovarla desde el {fechaLegible(abreEl, hoy)}. Cuando falten 5 días, tu carnet te lo
+        recordará.
+      </p>
+    </div>
   )
 }

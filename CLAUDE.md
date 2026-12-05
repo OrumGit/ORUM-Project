@@ -1504,23 +1504,30 @@ mínimo de la columna sea una letra. Vista previa sin sesión: `/dev/carnet`
 (`?nombre=`, `?plan=`, `?foto=1`). Medido: a 1440 px el nombre ocupa
 332 px en una línea; a 1024, 293 px en dos.
 
-**«Renueva tu membresía», bajo el carnet** (rediseño del 04/12/2026 sobre la
-lógica del desarrollador del 02/12: «un rediseño completo, con el diseño y
-estructura de ORUM»; `RenovarMembresia` / `RenovarEnEspera`,
-`miembros/(portal)/_components/renovar-membresia.tsx`). Mientras NO se puede
-renovar (más de 5 días para vencer) NO hay tarjeta: una línea con el
-calendario dorado, «Tu membresía vale hasta el … Podrás renovarla desde el
-…». Cuando SÍ: `TituloSeccion` de bloque, cuándo empieza la nueva
-(`inicioRenovacion`: el día siguiente al fin, u hoy si venció), los planes
-como tarjetas para tocar —nombre en peso normal, duración
-(`duracionLegible`), precio en el serif, «Tu plan actual» en oro; la elegida
-con `--filo-activo` y el círculo en `--gold-500` con ✓, por el selector `+`
-desde el radio, NUNCA `:has()`— y «Renovar y pagar» en píldora `--gold-500`
-con «Pagas en Mercado Pago, de forma segura, y vuelves aquí». En el
-ordenador, texto a la izquierda y planes a la derecha. En la pantalla de
-membresía vencida va `variante="tarjeta"` («O renuévala aquí mismo»). No
-vuelvas a la tarjeta vacía, a la negrita ni a los radios del navegador.
-Vista previa: `/dev/carnet?renovar=si` (`=vencida`; sin nada, la línea).
+**«Renovar mi membresía» es una VENTANA, no un bloque del carnet**
+(04/12/2026, sobre la lógica del desarrollador del 02/12: «no quiero que
+quede en el carnet; que esté en el pie y, si le dan clic, una interfaz donde
+únicamente esté ese apartado»). Se abre desde el PIE del Portal de Miembros
+(`PieSitio renovar`: «Renovar mi membresía» debajo de «Soporte por
+WhatsApp»), desde el aviso del carnet a 5 días de vencer y desde el correo
+de recordatorio (`recordatorio-vencimiento`). Es `/miembros/renovar` con su
+gemela `@modal/(.)renovar` (hoja `large` si ya se puede renovar, `medium` si
+no); los datos, en `renovar/_components/datos.ts` (`cargarRenovar`). La
+página del carnet (`/miembros/perfil`) ya NO la lleva: no la vuelvas a
+poner ahí. Dentro (`RenovarMembresia` / `RenovarEnEspera`,
+`miembros/(portal)/_components/renovar-membresia.tsx`): mientras NO se puede
+renovar (más de 5 días), el calendario dorado en su aro, «Tu membresía vale
+hasta el …» en el serif y «Podrás renovarla desde el …». Cuando SÍ: cuándo
+empieza la nueva (`inicioRenovacion`: el día siguiente al fin, u hoy si
+venció), los planes como tarjetas para tocar —nombre en peso normal,
+duración (`duracionLegible`), precio en el serif, «Tu plan actual» en oro;
+la elegida con `--filo-activo` y el círculo en `--gold-500` con ✓, por el
+selector `+` desde el radio, NUNCA `:has()`— y «Renovar y pagar» a lo ancho
+en píldora `--gold-500` con «Pagas en Mercado Pago, de forma segura, y
+vuelves aquí». En la pantalla de membresía vencida va `variante="tarjeta"`
+(«O renuévala aquí mismo»). No vuelvas a la tarjeta vacía, a la negrita ni
+a los radios del navegador. Vista previa: `/dev/renovar` (`?caso=si`,
+`=espera`, `=vencida`, `=pie`).
 
 **`DataList` sustituye a toda tabla.** Es una tabla semántica que CSS convierte en
 tarjetas bajo 768px. Nunca scroll horizontal en móvil.

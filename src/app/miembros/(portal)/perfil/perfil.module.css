@@ -609,12 +609,6 @@
   box-shadow: var(--shadow-raised);
 }
 
-/* El apartado de renovar (`#renovar`): al saltar desde el aviso del carnet,
-   que no quede bajo la cabecera fija. */
-.renovar {
-  scroll-margin-top: var(--space-10);
-}
-
 /* ==========================================================================
    IMPRESIÓN — solo el documento: fuera encabezado, pasos y acciones.
    ========================================================================== */
@@ -622,7 +616,6 @@
 @media print {
   .encabezado,
   .como,
-  .renovar,
   .acciones {
     display: none;
   }

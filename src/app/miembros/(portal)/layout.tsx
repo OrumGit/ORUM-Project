@@ -112,13 +112,15 @@ export default async function MiembrosLayout({
       <main className={styles.main}>{children}</main>
 
       {/* El pie del Portal Público en todas las páginas, sin «Soy socio» ni
-          «Tengo un comercio»: aquí ya se está dentro (04/12/2026). */}
+          «Tengo un comercio»: aquí ya se está dentro (04/12/2026). Debajo del
+          soporte, «Renovar mi membresía», que abre su ventana. */}
       <PieSitio
         soporte={soporte}
         mensajeSoporte={MENSAJE_SOPORTE}
         className={styles.pie}
         instalar
         puertas={false}
+        renovar
       />
 
       {modal}

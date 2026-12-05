@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { MessageCircle } from 'lucide-react'
+import { MessageCircle, RefreshCw } from 'lucide-react'
 import { EnlaceInstalar } from '@/components/pwa/instalar-movil'
 import { EstrellaOrum, LogoOrum } from '@/components/ui/marca/marca'
 import { REVELAR, revelarEscalonado } from '@/lib/shared/revelado'
@@ -55,6 +55,7 @@ export function PieSitio({
   compacto = false,
   instalar = false,
   puertas = true,
+  renovar = false,
 }: {
   soporte: string | null
   /** Lo que llega escrito en WhatsApp. Cada portal pregunta lo suyo. */
@@ -79,6 +80,12 @@ export function PieSitio({
    * dentro, y no tienen sentido (04/12/2026, encargo del propietario).
    */
   puertas?: boolean
+  /**
+   * «Renovar mi membresía», debajo del soporte. Solo el Portal de Miembros
+   * (04/12/2026, encargo del propietario: la renovación sale del carnet y
+   * vive en su propia ventana, `/miembros/renovar`).
+   */
+  renovar?: boolean
 }) {
   if (compacto) {
     return (
@@ -121,21 +128,29 @@ export function PieSitio({
           usa `WhatsAppButton` aquí a propósito — ese componente es un `Button`,
           y en este pie todo es enlace de texto por la razón de arriba.
         */}
-        <div className={estilos.ayuda}>
-          {soporte && (
-            <a
-              className={estilos.soporte}
-              href={`https://wa.me/${limpiarTelefono(soporte)}?text=${encodeURIComponent(mensajeSoporte)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircle size={16} aria-hidden="true" />
-              Soporte por WhatsApp
-            </a>
+        <div className={renovar ? estilos.acciones : undefined}>
+          <div className={estilos.ayuda}>
+            {soporte && (
+              <a
+                className={estilos.soporte}
+                href={`https://wa.me/${limpiarTelefono(soporte)}?text=${encodeURIComponent(mensajeSoporte)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={16} aria-hidden="true" />
+                Soporte por WhatsApp
+              </a>
+            )}
+            {/* Instalar la app: solo el icono, al lado del soporte. Solo se
+                pinta donde instalar es posible y la app no corre ya instalada. */}
+            {instalar && <EnlaceInstalar className={estilos.instalar} />}
+          </div>
+          {renovar && (
+            <Link href="/miembros/renovar" className={[estilos.soporte, estilos.renovar].join(' ')}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Renovar mi membresía
+            </Link>
           )}
-          {/* Instalar la app: solo el icono, al lado del soporte. Solo se
-              pinta donde instalar es posible y la app no corre ya instalada. */}
-          {instalar && <EnlaceInstalar className={estilos.instalar} />}
         </div>
       </div>
 

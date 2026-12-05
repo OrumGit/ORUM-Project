@@ -1,0 +1,21 @@
+/* `/miembros/renovar` a pantalla completa (enlace directo o recarga): el
+   titular de la casa y, debajo, el apartado en una columna estrecha. */
+
+.pantalla {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.encabezado {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.lede {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-footnote-size);
+}

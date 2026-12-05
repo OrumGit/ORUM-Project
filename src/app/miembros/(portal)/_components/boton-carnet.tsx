@@ -290,13 +290,13 @@ export function VentanaCarnet({ datos }: { datos: DatosCarnet }) {
                   con un enlace normal. El carnet se cierra al pasar; el
                   `ProveedorCarnet` vive en el layout y, si no, se quedaría
                   abierto encima de la página nueva. El aviso de renovación
-                  solo sale a 5 días o menos de vencer, y lleva al bloque
-                  «Renovar» del perfil (`#renovar`). */}
+                  solo sale a 5 días o menos de vencer, y abre la ventana de
+                  renovar (`/miembros/renovar`, interceptada en `@modal`). */}
               <div className={estilos.pie}>
                 {aviso && (
                   <p className={estilos.aviso}>
                     <strong>{aviso.texto}</strong>{' · '}
-                    <Link href="/miembros/perfil#renovar" className={estilos.enlacePie} onClick={cerrar}>
+                    <Link href="/miembros/renovar" className={estilos.enlacePie} onClick={cerrar}>
                       Renovar membresía
                     </Link>
                   </p>

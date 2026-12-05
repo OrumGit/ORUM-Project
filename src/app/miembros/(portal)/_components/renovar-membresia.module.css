@@ -2,29 +2,15 @@
   Renovar la membresía (rediseño del 04/12/2026). Ver la cabecera de
   `renovar-membresia.tsx`.
 
-  Sin tarjeta alrededor en el carnet: la pantalla ya tiene su superficie (el
-  carnet) y las que flotan aquí son los PLANES, que son lo que el dedo toca.
-  Sin tintes al apuntar ni al elegir: lo elegido lo dice el filo dorado, el
+  Vive en su ventana (`/miembros/renovar`) o en la tarjeta de la membresía
+  vencida: la superficie la pone quien lo usa, y lo que flota aquí son los
+  PLANES, que son lo que el dedo toca. Sin tintes al apuntar ni al elegir: lo elegido lo dice el filo dorado, el
   ✓ y el radio (CLAUDE.md, «Blanco, luz y sombra»).
 */
 
 .renovar {
   display: grid;
   gap: var(--space-5);
-}
-
-.renovar[data-variante='pagina'] {
-  padding-top: var(--space-7);
-  border-top: 1px solid var(--border-subtle);
-}
-
-/* En el ordenador, el texto a la izquierda y los planes a la derecha. */
-@container contenido (min-width: 760px) {
-  .renovar[data-variante='pagina'] {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: start;
-    gap: var(--space-8);
-  }
 }
 
 .cabeza {
@@ -230,7 +216,6 @@
 
 .pie {
   display: grid;
-  justify-items: start;
   gap: var(--space-3);
 }
 
@@ -239,7 +224,6 @@
 .boton {
   --action-gold: var(--gold-500);
   --action-gold-fg: var(--tinta-1);
-  min-width: 15rem;
 }
 
 .nota {
@@ -249,6 +233,7 @@
   margin: 0;
   color: var(--text-2);
   font-size: var(--t-caption-size);
+  justify-content: center;
 }
 
 .nota svg {
@@ -256,50 +241,48 @@
   color: var(--brand);
 }
 
-/* En el teléfono el botón va a lo ancho, a la altura del pulgar. */
-@container contenido (max-width: 639px) {
-  .pie {
-    justify-items: stretch;
-  }
-
-  .boton {
-    min-width: 0;
-  }
-
-  .nota {
-    justify-content: center;
-  }
-}
-
-/* En la tarjeta de la membresía vencida, todo a lo ancho de la tarjeta. */
-.renovar[data-variante='tarjeta'] .pie {
-  justify-items: stretch;
-}
-
-.renovar[data-variante='tarjeta'] .boton {
-  min-width: 0;
-}
-
-.renovar[data-variante='tarjeta'] .nota {
-  justify-content: center;
-}
-
-/* --- Todavía no se puede renovar: una línea ------------------------------- */
+/* --- Todavía no se puede renovar ------------------------------------------
+   Centrado en la ventana: el calendario en su aro fino dorado, hasta cuándo
+   vale y, en gris, desde cuándo se podrá. */
 
 .espera {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  justify-items: center;
   gap: var(--space-2);
-  margin: 0;
-  color: var(--text-2);
-  font-size: var(--t-footnote-size);
-  line-height: 1.5;
+  padding: var(--space-4) 0 var(--space-2);
+  text-align: center;
 }
 
 .esperaIcono {
-  flex-shrink: 0;
-  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--brand-edge);
   color: var(--brand);
+}
+
+.esperaTexto {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-title-3-size);
+  font-weight: 400;
+  color: var(--text);
+  -webkit-font-smoothing: auto;
+}
+
+.esperaTexto strong {
+  font-weight: 600;
+}
+
+.esperaNota {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--text-2);
+  font-size: var(--t-footnote-size);
+  line-height: 1.6;
 }
 
 @media (prefers-reduced-motion: reduce) {
