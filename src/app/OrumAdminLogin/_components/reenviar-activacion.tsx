@@ -29,14 +29,19 @@ export function ReenviarActivacion({
   const [pendiente, iniciar] = useTransition()
 
   function reenviar() {
+    // Un segundo toque mientras va el primero no manda otro correo (anularía
+    // el enlace del primero). El servidor también lo frena: `reenvioReciente`.
+    if (pendiente) return
     iniciar(async () => {
       const r = await reenviarActivacion(perfilId)
       if (r.ok) {
         toast({
           title: 'Correo reenviado',
-          description: `Enviamos un enlace nuevo a ${r.correo}.`,
+          description: `Enviamos un enlace nuevo a ${r.correo}. Vale ${r.horas} horas, y el enlace de un correo anterior deja de servir: que use el más reciente.`,
           tone: 'success',
         })
+      } else if (r.reciente) {
+        toast({ title: 'Ya se envió hace un momento', description: r.error, tone: 'info' })
       } else {
         toast({ title: 'No se pudo reenviar', description: r.error, tone: 'danger' })
       }

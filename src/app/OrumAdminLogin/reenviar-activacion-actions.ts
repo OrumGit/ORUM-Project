@@ -5,7 +5,9 @@ import { getPerfilActual } from '@/lib/auth/auth'
 import {
   construirEnlaceActivacion,
   cuentaPendienteDeActivar,
+  HORAS_VIGENCIA_ENLACE,
   puedeReenviarActivacion,
+  reenvioReciente,
   rolActivacionDe,
   urlBaseSitio,
 } from '@/lib/auth/activacion'
@@ -13,7 +15,20 @@ import { enviarCorreoInvitacionConResultado } from '@/lib/correo/correo'
 import { registrarActividad } from '@/lib/bitacora/bitacora'
 import { mensajeDeError } from '@/lib/shared/errores'
 
-export type ReenvioResultado = { ok: true; correo: string } | { ok: false; error: string }
+export type ReenvioResultado =
+  | { ok: true; correo: string; horas: number }
+  /** `reciente`: no es un fallo; ya se le mandó uno hace un momento. */
+  | { ok: false; error: string; reciente?: boolean }
+
+/*
+  Cada fallo se anota en el registro del servidor (Vercel → Logs) con su
+  causa, sin el correo: antes no quedaba rastro y no se podía saber por qué
+  «no se pudo reenviar».
+*/
+function fallo(causa: string, error: string, detalle?: unknown): ReenvioResultado {
+  console.error(`[reenviar-activacion] ${causa}`, detalle ?? '')
+  return { ok: false, error }
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -60,13 +75,18 @@ async function buscarDestinatario(
 /**
  * Reenvía el correo de activación a una cuenta que aún no la ha activado
  * (miembro, comercio o personal del panel). Genera un enlace NUEVO y manda el
- * mismo correo de bienvenida. El enlace anterior NO se invalida (medido en
- * Supabase: invitación y recuperación guardan tokens distintos): sigue
- * sirviendo hasta que venza o se use.
+ * mismo correo de bienvenida.
  *
- * Una invitación no se puede repetir para un correo que ya existe, así que el
- * enlace es de recuperación; la página de activación lo canjea igual y, como
- * la cuenta aún no tiene contraseña, el texto sigue siendo «Activa tu cuenta».
+ * ⚠️ El enlace nuevo ANULA el reenvío anterior (Supabase guarda UN token de
+ * recuperación por cuenta; la invitación original es otro token y sigue
+ * valiendo hasta vencer). Hasta el 04/12/2026 este comentario decía lo
+ * contrario, y dos reenvíos seguidos dejaban al socio con un primer correo
+ * que decía «el enlace ya expiró». Por eso no se genera otro si el último
+ * salió hace menos de `ESPERA_ENTRE_REENVIOS_MS` (`reenvioReciente`).
+ *
+ * Una invitación no se repite: el enlace es de recuperación; la página de
+ * activación lo canjea igual y, como la cuenta aún no tiene contraseña, el
+ * texto sigue siendo «Activa tu cuenta». Canjearlo confirma el correo.
  *
  * Dice la verdad sobre el envío: `enviarCorreoInvitacion` se traga los
  * fallos, y aquí quien pulsa necesita saber si el correo salió.
@@ -74,10 +94,10 @@ async function buscarDestinatario(
 export async function reenviarActivacion(perfilId: string): Promise<ReenvioResultado> {
   const actor = await getPerfilActual()
   if (!actor || !actor.activo) {
-    return { ok: false, error: 'No tienes permiso para realizar esta acción.' }
+    return fallo('sin sesión o cuenta inactiva', 'No tienes permiso para realizar esta acción.')
   }
   if (typeof perfilId !== 'string' || !UUID.test(perfilId)) {
-    return { ok: false, error: 'Falta el identificador de la cuenta.' }
+    return fallo('identificador inválido', 'Falta el identificador de la cuenta.')
   }
 
   const admin = createAdminClient()
@@ -87,7 +107,7 @@ export async function reenviarActivacion(perfilId: string): Promise<ReenvioResul
     .select('activo, rol_id')
     .eq('id', perfilId)
     .maybeSingle()
-  if (!perfil) return { ok: false, error: 'No se encontró la cuenta.' }
+  if (!perfil) return fallo(`perfil ${perfilId} no encontrado`, 'No se encontró la cuenta.')
 
   const { data: rol } = await admin.from('roles').select('codigo').eq('id', perfil.rol_id).maybeSingle()
   const rolCodigo = rol?.codigo ?? ''
@@ -95,21 +115,39 @@ export async function reenviarActivacion(perfilId: string): Promise<ReenvioResul
 
   // Mismo mensaje si no hay permiso y si el rol no existe: no se enseña qué hay.
   if (!rolEnlace || !puedeReenviarActivacion(actor.rolCodigo, rolCodigo)) {
-    return { ok: false, error: 'No tienes permiso para realizar esta acción.' }
+    return fallo(
+      `sin permiso (actor ${actor.rolCodigo}, cuenta ${rolCodigo || 'sin rol'})`,
+      'No tienes permiso para realizar esta acción.',
+    )
   }
   if (!perfil.activo) {
-    return { ok: false, error: 'El acceso de esta cuenta está desactivado. Actívalo antes de reenviar el correo.' }
+    return fallo(
+      `perfil ${perfilId} desactivado`,
+      'El acceso de esta cuenta está desactivado. Actívalo antes de reenviar el correo.',
+    )
   }
 
-  const { data: authUser } = await admin.auth.admin.getUserById(perfilId)
+  const { data: authUser, error: errUsuario } = await admin.auth.admin.getUserById(perfilId)
   const usuario = authUser?.user
-  if (!usuario?.email) return { ok: false, error: 'La cuenta no tiene un correo registrado.' }
+  if (!usuario?.email) {
+    return fallo(`cuenta ${perfilId} sin correo en Auth`, 'La cuenta no tiene un correo registrado.', errUsuario)
+  }
   if (!cuentaPendienteDeActivar(usuario)) {
-    return { ok: false, error: 'Esta cuenta ya está activada.' }
+    return fallo(`cuenta ${perfilId} ya activada`, 'Esta cuenta ya está activada.')
+  }
+  if (reenvioReciente(usuario.recovery_sent_at, Date.now())) {
+    // No es un fallo: un segundo enlace anularía el que acaba de llegar.
+    return {
+      ok: false,
+      reciente: true,
+      error: `Ya le enviamos un enlace a ${usuario.email} hace un momento. Pídele que revise ese correo (también en spam); si en unos minutos no le llega, vuelve a intentarlo.`,
+    }
   }
 
   const destinatario = await buscarDestinatario(admin, perfilId, rolCodigo)
-  if (!destinatario) return { ok: false, error: 'No se encontraron los datos de la cuenta.' }
+  if (!destinatario) {
+    return fallo(`cuenta ${perfilId} (${rolCodigo}) sin ficha`, 'No se encontraron los datos de la cuenta.')
+  }
 
   const { data: enlace, error: errEnlace } = await admin.auth.admin.generateLink({
     type: 'recovery',
@@ -117,7 +155,11 @@ export async function reenviarActivacion(perfilId: string): Promise<ReenvioResul
     options: { redirectTo: urlBaseSitio() },
   })
   if (errEnlace || !enlace?.properties) {
-    return { ok: false, error: mensajeDeError('No se pudo generar el enlace de activación', errEnlace) }
+    return fallo(
+      `no se generó el enlace de ${perfilId}`,
+      mensajeDeError('No se pudo generar el enlace de activación', errEnlace),
+      errEnlace,
+    )
   }
 
   const salio = await enviarCorreoInvitacionConResultado({
@@ -131,7 +173,11 @@ export async function reenviarActivacion(perfilId: string): Promise<ReenvioResul
     ),
   })
   if (!salio) {
-    return { ok: false, error: 'No se pudo enviar el correo. Inténtalo de nuevo en un momento.' }
+    // El motivo exacto (SMTP) ya lo anotó `enviarCorreoConResultado`.
+    return fallo(
+      `el correo de ${perfilId} no salió`,
+      'Se generó el enlace, pero el correo no salió. Inténtalo de nuevo en unos minutos.',
+    )
   }
 
   await registrarActividad(admin, {
@@ -142,5 +188,5 @@ export async function reenviarActivacion(perfilId: string): Promise<ReenvioResul
     datosNuevos: { correo: usuario.email },
   })
 
-  return { ok: true, correo: usuario.email }
+  return { ok: true, correo: usuario.email, horas: HORAS_VIGENCIA_ENLACE }
 }

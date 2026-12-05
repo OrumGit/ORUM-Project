@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
+  AVISO_VIGENCIA_ENLACE,
+  HORAS_VIGENCIA_ENLACE,
+  reenvioReciente,
   construirEnlaceActivacion,
   cuentaPendienteDeActivar,
   puedeReenviarActivacion,
@@ -97,5 +100,36 @@ describe('puedeReenviarActivacion', () => {
   it('miembros y comercios no pueden', () => {
     expect(puedeReenviarActivacion('miembro', 'miembro')).toBe(false)
     expect(puedeReenviarActivacion('comercio', 'comercio')).toBe(false)
+  })
+})
+
+describe('reenvioReciente', () => {
+  const ahora = Date.parse('2026-12-04T20:00:00Z')
+
+  it('sin enlace generado, se puede reenviar', () => {
+    expect(reenvioReciente(null, ahora)).toBe(false)
+    expect(reenvioReciente(undefined, ahora)).toBe(false)
+    expect(reenvioReciente('no es fecha', ahora)).toBe(false)
+  })
+
+  it('un enlace de hace un momento frena el reenvío (anularía ese)', () => {
+    expect(reenvioReciente('2026-12-04T19:59:30Z', ahora)).toBe(true)
+    expect(reenvioReciente('2026-12-04T19:58:01Z', ahora)).toBe(true)
+  })
+
+  it('pasada la espera, se puede reenviar', () => {
+    expect(reenvioReciente('2026-12-04T19:58:00Z', ahora)).toBe(false)
+    expect(reenvioReciente('2026-12-03T22:08:00Z', ahora)).toBe(false)
+  })
+
+  it('una fecha en el futuro (relojes desfasados) no bloquea', () => {
+    expect(reenvioReciente('2026-12-04T20:05:00Z', ahora)).toBe(false)
+  })
+})
+
+describe('AVISO_VIGENCIA_ENLACE', () => {
+  it('dice cuántas horas vale y que se use el correo más reciente', () => {
+    expect(AVISO_VIGENCIA_ENLACE).toContain(`${HORAS_VIGENCIA_ENLACE} horas`)
+    expect(AVISO_VIGENCIA_ENLACE).toContain('más reciente')
   })
 })

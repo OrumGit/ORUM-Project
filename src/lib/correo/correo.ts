@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer'
 import type { Transporter } from 'nodemailer'
 import { escaparHtml } from '../shared/html'
+import { AVISO_VIGENCIA_ENLACE } from '../auth/activacion'
 import {
   envolverCorreo,
   escaparConSaltos,
@@ -34,7 +35,9 @@ export function construirCorreoInvitacion(input: InputCorreoInvitacion): CuerpoC
         `Se creó tu cuenta en ORUM (${correo}). Activa el acceso y elige tu propia contraseña con este enlace de un solo uso:`,
       ),
     boton: { texto: 'Activar mi cuenta', url: input.urlInvitacion },
-    cierreHtml: parrafoSecundario('Si no esperabas este correo, puedes ignorarlo.'),
+    cierreHtml:
+      parrafoSecundario(AVISO_VIGENCIA_ENLACE) +
+      parrafoSecundario('Si no esperabas este correo, puedes ignorarlo.'),
   })
 
   const texto = [
@@ -44,6 +47,8 @@ export function construirCorreoInvitacion(input: InputCorreoInvitacion): CuerpoC
     'contraseña con este enlace de un solo uso:',
     '',
     input.urlInvitacion,
+    '',
+    AVISO_VIGENCIA_ENLACE,
     '',
     'Si no esperabas este correo, puedes ignorarlo.',
   ].join('\n')
@@ -65,9 +70,9 @@ export function construirCorreoRecuperacion(input: InputCorreoRecuperacion): Cue
         'Recibimos una solicitud para restablecer tu contraseña en ORUM. Elige una nueva con este enlace de un solo uso:',
       ),
     boton: { texto: 'Restablecer mi contraseña', url: input.urlRecuperacion },
-    cierreHtml: parrafoSecundario(
-      'Si no fuiste tú, puedes ignorarlo: tu contraseña actual sigue funcionando.',
-    ),
+    cierreHtml:
+      parrafoSecundario(AVISO_VIGENCIA_ENLACE) +
+      parrafoSecundario('Si no fuiste tú, puedes ignorarlo: tu contraseña actual sigue funcionando.'),
   })
 
   const texto = [
@@ -77,6 +82,8 @@ export function construirCorreoRecuperacion(input: InputCorreoRecuperacion): Cue
     'nueva con este enlace de un solo uso:',
     '',
     input.urlRecuperacion,
+    '',
+    AVISO_VIGENCIA_ENLACE,
     '',
     'Si no fuiste tú, puedes ignorarlo: tu contraseña actual sigue funcionando.',
   ].join('\n')

@@ -2483,6 +2483,31 @@ cuenta o restablecerla (`/activar-cuenta`, socios, comercios y personal) y
   `lib/validacion/reglas.ts` es esta misma política. Un formulario nuevo
   que cree una contraseña usa este campo y `motivoParaRechazar`.
 
+**Los enlaces de activación y recuperación valen 24 HORAS** (04/12/2026:
+«al pasar el tiempo límite toca reenviarlo, y al socio le dice que el
+enlace ya expiró»). Lo decide Supabase, no el código: «Email OTP
+Expiration» (Authentication → Sign In / Providers → Email) valía `3600`
+(1 hora; ningún socio se activaba con un enlace de más de 27 minutos) y el
+propietario lo subió a `86400`, el máximo. `HORAS_VIGENCIA_ENLACE`
+(`lib/auth/activacion.ts`) solo lo ENSEÑA: si cambia allí, cámbialo aquí.
+Tres cosas más:
+
+- **Cada enlace nuevo ANULA el anterior** del mismo tipo (Supabase guarda
+  UN token de recuperación por cuenta; la invitación original es otro y
+  vale hasta vencer). Dos reenvíos seguidos dejaban el primer correo
+  diciendo «ya expiró». `reenviarActivacion` no genera otro si el último
+  salió hace menos de 2 minutos (`reenvioReciente`, sobre
+  `recovery_sent_at`) y lo dice como aviso, no como fallo; el botón no
+  dispara dos veces. Los correos y el aviso de éxito dicen cuánto vale el
+  enlace y que se use el correo MÁS RECIENTE (`AVISO_VIGENCIA_ENLACE`).
+- **Quien llega con un enlace vencido lo pide él mismo**: la pantalla de
+  `/activar-cuenta` ofrece «Pedir un enlace nuevo» (la recuperación de su
+  portal, por número de membresía o por correo), que también activa una
+  cuenta sin activar. El equipo no tiene ese botón (su puerta es secreta):
+  lee «Pídele al administrador de ORUM que te envíe uno nuevo».
+- **Cada reenvío fallido deja su causa en el registro del servidor**
+  (`[reenviar-activacion]` en Vercel → Logs); antes no quedaba rastro.
+
 **El formulario «Quiero ser aliado» valida con EXIGENCIA** (05/10/2026: «es
 el portal público; no quiero que pongan datos que no son»). Las reglas viven
 en `lib/aliados/solicitud-aliado.ts` (puro, probado; el servidor es quien

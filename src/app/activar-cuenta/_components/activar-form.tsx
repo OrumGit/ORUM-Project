@@ -34,6 +34,17 @@ const DESTINO_POR_ROL: Record<string, string> = {
 const LOGIN_POR_ROL: Record<string, string> = {
   comercio: '/comercios/login',
 }
+
+/**
+ * Dónde pide un enlace nuevo quien llega con uno vencido (04/12/2026: «si
+ * pasa el tiempo límite toca volver a enviarlo»). Es la recuperación de
+ * contraseña de su portal, que sirve igual para una cuenta sin activar: el
+ * enlace que manda también la activa. Así no depende del administrador.
+ */
+const NUEVO_ENLACE_POR_ROL: Record<string, string> = {
+  miembro: '/miembros/login/recuperar',
+  comercio: '/comercios/login/recuperar',
+}
 // El equipo (`staff`) NO tiene enlace aquí (11/11/2026): la puerta del panel
 // vive en una dirección secreta, y esto es código de cliente que cualquiera
 // puede leer. Se queda con el aviso; su dirección la tiene el administrador.
@@ -50,6 +61,7 @@ export function ActivarForm() {
   const rol = searchParams.get('rol') ?? ''
   const destino = DESTINO_POR_ROL[rol] ?? '/miembros'
   const login = rol === 'staff' ? null : (LOGIN_POR_ROL[rol] ?? '/miembros/login')
+  const nuevoEnlace = rol === 'staff' ? null : (NUEVO_ENLACE_POR_ROL[rol] ?? NUEVO_ENLACE_POR_ROL.miembro)
   // Activar una invitación o restablecer una contraseña: mismo formulario,
   // otros textos (`?modo=recuperar`).
   const textos = textosActivacion(searchParams.get('modo') ?? undefined)
@@ -204,6 +216,16 @@ export function ActivarForm() {
         <Alert tone="danger" className={estilosAuth.alerta}>
           {mensajeInvalido}
         </Alert>
+
+        {/* Ahora SÍ hay una acción que lo resuelve: pedir otro enlace. Va como
+            principal; iniciar sesión queda detrás, para quien ya la activó. */}
+        {nuevoEnlace ? (
+          <Button href={nuevoEnlace} variant="brand" size="lg" pildora fullWidth>
+            Pedir un enlace nuevo
+          </Button>
+        ) : (
+          <p className={estilosAuth.nota}>Pídele al administrador de ORUM que te envíe uno nuevo.</p>
+        )}
 
         {login && (
           <Button href={login} variant="secondary" size="lg" pildora fullWidth>

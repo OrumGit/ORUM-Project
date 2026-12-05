@@ -24,4 +24,5 @@ export const estilosAuth = {
   cargando: styles.cargando,
   alerta: styles.alerta,
   enlace: styles.enlace,
+  nota: styles.nota,
 } as const
