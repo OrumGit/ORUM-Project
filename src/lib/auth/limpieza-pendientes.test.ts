@@ -18,21 +18,22 @@ const base = (extra: Partial<CuentaParaRevisar>): CuentaParaRevisar => ({
   registroConFicha: false,
   tienePerfil: false,
   tieneFicha: false,
+  tieneMembresia: false,
   pagoAbierto: false,
   ...extra,
 })
 
 describe('esCuentaVencida', () => {
-  it('el plazo son 10 días', () => {
-    expect(DIAS_PLAZO_SIN_PAGO).toBe(10)
+  it('el plazo son 7 días', () => {
+    expect(DIAS_PLAZO_SIN_PAGO).toBe(7)
   })
 
-  it('vence pasados los 10 días', () => {
-    expect(esCuentaVencida(hace(11), ahora)).toBe(true)
+  it('vence pasados los 7 días', () => {
+    expect(esCuentaVencida(hace(8), ahora)).toBe(true)
   })
 
-  it('no vence antes de los 10 días', () => {
-    expect(esCuentaVencida(hace(9), ahora)).toBe(false)
+  it('no vence antes de los 7 días', () => {
+    expect(esCuentaVencida(hace(6), ahora)).toBe(false)
   })
 
   it('una fecha que no se lee no vence', () => {
@@ -43,6 +44,10 @@ describe('esCuentaVencida', () => {
 describe('sePuedeBorrar', () => {
   it('borra un registro pendiente, vencido y sin rastro de cuenta real', () => {
     expect(sePuedeBorrar(base({}), ahora)).toBe(true)
+  })
+
+  it('no borra una cuenta con membresías vinculadas, aunque esté vencida', () => {
+    expect(sePuedeBorrar(base({ tieneMembresia: true }), ahora)).toBe(false)
   })
 
   it('también un registro cancelado', () => {

@@ -79,6 +79,14 @@ async function registrarPagoUnico(admin: Admin, pago: PagoMP): Promise<Resultado
     p_monto: monto,
   })
   if (error) {
+    // Un cobro aprobado cuyo registro ya no existe (p. ej. una base reiniciada):
+    // no hay a quién dar la membresía. Se deja visible en los logs además de la bitácora.
+    if (error.code === 'P0002' && error.message === 'registro_inexistente') {
+      console.error(
+        `[mercadopago] cobro aprobado ${pago.id} sin registro ${registroId} en la base: no se activa nada`,
+      )
+      throw new NotificacionNoAplicable(`cobro_sin_registro:${registroId}`)
+    }
     // Errores de negocio de la función: no se reintenta. Cualquier otro es transitorio.
     if (error.code === 'P0001' || error.code === 'P0002') {
       throw new NotificacionNoAplicable(error.message)

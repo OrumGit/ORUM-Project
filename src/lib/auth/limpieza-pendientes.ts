@@ -13,15 +13,16 @@
  * - vino del registro público (tiene fila en `registros_pendientes`);
  * - ese registro no se completó (sin pago aprobado, sin ficha enlazada);
  * - no tiene perfil (el personal, los comercios y los socios lo tienen);
- * - no tiene ficha de socio;
+ * - no tiene ficha de socio, ni membresías vinculadas a ella;
  * - el registro se creó hace más de `DIAS_PLAZO_SIN_PAGO` días;
- * - su enlace de pago de Mercado Pago, si lo tenía, ya está cancelado (si no,
- *   alguien podría pagarlo después y su cobro no tendría a quién ir).
+ * - no tiene un pago de Mercado Pago pendiente (si lo tuviera, alguien podría
+ *   pagarlo después y su cobro no tendría a quién ir). Lo comprueba la ruta
+ *   consultando a Mercado Pago; si no puede consultar, no borra.
  *
  * Nunca se borra una cuenta con número, incluidas las vencidas.
  */
 
-export const DIAS_PLAZO_SIN_PAGO = 10
+export const DIAS_PLAZO_SIN_PAGO = 7
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 
@@ -37,7 +38,9 @@ export type CuentaParaRevisar = {
   tienePerfil: boolean
   /** Tiene fila en `miembros` con su `perfil_id`. */
   tieneFicha: boolean
-  /** Su enlace de pago sigue abierto en Mercado Pago (no se pudo cancelar). */
+  /** Alguna de sus fichas (o el registro) tiene membresías: vendida, cortesía o revocada. */
+  tieneMembresia: boolean
+  /** Tiene un pago pendiente en Mercado Pago, o no se pudo comprobar. */
   pagoAbierto: boolean
 }
 
@@ -55,6 +58,7 @@ export function sePuedeBorrar(c: CuentaParaRevisar, ahora: Date): boolean {
     !c.registroConFicha &&
     !c.tienePerfil &&
     !c.tieneFicha &&
+    !c.tieneMembresia &&
     !c.pagoAbierto &&
     esCuentaVencida(c.creadaAt, ahora)
   )

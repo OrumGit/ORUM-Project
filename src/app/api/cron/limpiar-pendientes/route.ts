@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { DIAS_PLAZO_SIN_PAGO, sePuedeBorrar, type CuentaParaRevisar } from '@/lib/auth/limpieza-pendientes'
+import { buscarPagosPorReferencia } from '@/lib/mercadopago/cliente'
+import { cobroDesdeEstado } from '@/lib/mercadopago/estado-pago-registro'
 import { leerEnPaginas } from '@/lib/shared/leer-en-paginas'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -30,7 +32,18 @@ type Registro = {
   estado: 'pendiente' | 'completado' | 'cancelado'
   miembro_id: number | null
   mp_preapproval_id: string | null
+  mp_preference_id: string | null
   created_at: string
+}
+
+/** ¿Mercado Pago tiene algún pago pendiente para este registro, o no se puede saber? */
+async function hayPagoPendiente(registroId: number): Promise<boolean> {
+  try {
+    const { results = [] } = await buscarPagosPorReferencia(String(registroId))
+    return results.some((p) => cobroDesdeEstado(p.status) === 'pendiente')
+  } catch {
+    return true
+  }
 }
 
 export async function GET(request: Request) {
@@ -48,7 +61,7 @@ export async function GET(request: Request) {
     registros = await leerEnPaginas<Registro>((desde, hasta) =>
       admin
         .from('registros_pendientes')
-        .select('id, auth_user_id, estado, miembro_id, mp_preapproval_id, created_at')
+        .select('id, auth_user_id, estado, miembro_id, mp_preapproval_id, mp_preference_id, created_at')
         .neq('estado', 'completado')
         .is('miembro_id', null)
         .lt('created_at', limite)
@@ -63,6 +76,7 @@ export async function GET(request: Request) {
   // 2. Cualquier rastro de cuenta real los saca de la lista: perfil o ficha.
   const conPerfil = new Set<string>()
   const conFicha = new Set<string>()
+  const conMembresia = new Set<string>()
   for (let i = 0; i < registros.length; i += LOTE) {
     const ids = registros.slice(i, i + LOTE).map((r) => r.auth_user_id)
 
@@ -74,16 +88,41 @@ export async function GET(request: Request) {
 
     const { data: miembros, error: errMiembros } = await admin
       .from('miembros')
-      .select('perfil_id')
+      .select('id, perfil_id')
       .in('perfil_id', ids)
     if (errMiembros) {
       return NextResponse.json({ ok: false, error: 'No se pudieron leer las fichas.' }, { status: 500 })
     }
-    for (const m of miembros ?? []) if (m.perfil_id) conFicha.add(m.perfil_id)
+    const perfilPorMiembro = new Map<number, string>()
+    for (const m of miembros ?? []) {
+      if (!m.perfil_id) continue
+      conFicha.add(m.perfil_id)
+      perfilPorMiembro.set(m.id, m.perfil_id)
+    }
+
+    // Membresías de esas fichas (vendidas, cortesías o revocadas): si hay una, la cuenta se queda.
+    const idsMiembros = [...perfilPorMiembro.keys()]
+    if (idsMiembros.length > 0) {
+      const { data: membresias, error: errMembresias } = await admin
+        .from('membresias')
+        .select('miembro_id')
+        .in('miembro_id', idsMiembros)
+      if (errMembresias) {
+        return NextResponse.json({ ok: false, error: 'No se pudieron leer las membresías.' }, { status: 500 })
+      }
+      for (const m of membresias ?? []) {
+        const perfil = perfilPorMiembro.get(m.miembro_id)
+        if (perfil) conMembresia.add(perfil)
+      }
+    }
   }
 
-  // 3. Antes de borrar, se cierra su enlace de pago en Mercado Pago: si siguiera
-  //    abierto, alguien podría pagarlo y ese cobro no tendría a quién ir.
+  // 3. Una cuenta con un pago pendiente en Mercado Pago (p. ej. Efecty esperando
+  //    la red) NO se borra: alguien podría pagarlo después y ese cobro no tendría
+  //    a quién ir. Se pregunta a Mercado Pago por los pagos de cada registro. Si
+  //    la consulta falla, se conserva: ante la duda no se borra.
+  //    Las suscripciones antiguas (`mp_preapproval_id`) no tienen consulta aquí y
+  //    también se conservan.
   let borradas = 0
   let conservadas = 0
   const fallidas: string[] = []
@@ -95,7 +134,10 @@ export async function GET(request: Request) {
       registroConFicha: r.miembro_id !== null,
       tienePerfil: conPerfil.has(r.auth_user_id),
       tieneFicha: conFicha.has(r.auth_user_id),
-      pagoAbierto: false,
+      tieneMembresia: conMembresia.has(r.auth_user_id) || r.miembro_id !== null,
+      pagoAbierto:
+        r.mp_preapproval_id !== null ||
+        (r.mp_preference_id !== null && (await hayPagoPendiente(r.id))),
     }
     if (!sePuedeBorrar(candidata, ahora)) {
       conservadas++
