@@ -392,7 +392,8 @@
   `--gold-650` da 4,21:1 y `--gold-700` 4,4956:1, los dos bajo AA; el 800
   da 6,58:1. El check del sistema sigue siendo el segundo portador.
 */
-.menus :global([role='menuitemradio'][aria-checked='true']) {
+.menus :global([role='menuitemradio'][aria-checked='true']),
+.menus :global([role='menuitemcheckbox'][aria-checked='true']) {
   /* Sin fondo (29/09/2026): la dicen el texto dorado, el peso y el check. */
   color: var(--gold-800);
   font-weight: 700;
@@ -411,7 +412,8 @@
   box-shadow: inset 0 0 0 1.5px var(--danger);
 }
 
-.favoritos {
+.favoritos,
+.ahora {
   text-decoration: none;
 }
 

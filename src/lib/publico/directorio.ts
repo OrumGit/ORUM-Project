@@ -1,4 +1,6 @@
 import { normalizarNombre } from '../comercios/iconos-categoria'
+import { aplicaAhora, type FranjaPromocion } from '../comercios/franjas-promocion'
+import { ahoraEnBogota } from '../comercios/horario'
 
 /* ==========================================================================
    EL DIRECTORIO PÚBLICO  ·  filtrar y ordenar, sin tocar la base
@@ -46,8 +48,67 @@ export const BENEFICIOS_FILTRO: readonly { clave: BeneficioFiltro; etiqueta: str
   { clave: 'regalo', etiqueta: 'Regalo' },
 ]
 
-function esBeneficioFiltro(valor: string): valor is BeneficioFiltro {
-  return BENEFICIOS_FILTRO.some((b) => b.clave === valor)
+/**
+ * Los tipos de la URL (07/12/2026: se pueden elegir VARIOS, «2x1 y regalo»).
+ * Lista con comas o parámetro repetido, como las categorías; sin repetir, en
+ * el orden de `BENEFICIOS_FILTRO` (la misma elección da la misma URL), y lo
+ * que no es un tipo se ignora. El `?beneficio=regalo` de antes sigue valiendo.
+ */
+function leerBeneficios(valor: string | string[] | undefined): BeneficioFiltro[] {
+  const crudos = new Set(
+    (Array.isArray(valor) ? valor : [valor ?? '']).flatMap((v) => v.split(',')).map((v) => v.trim()),
+  )
+  return BENEFICIOS_FILTRO.map((b) => b.clave).filter((clave) => crudos.has(clave))
+}
+
+/** Enciende o apaga un tipo de beneficio; la lista sale en el orden de siempre. */
+export function alternarBeneficio(
+  elegidos: readonly BeneficioFiltro[],
+  clave: BeneficioFiltro,
+): BeneficioFiltro[] {
+  const nuevos = new Set(elegidos)
+  if (nuevos.has(clave)) nuevos.delete(clave)
+  else nuevos.add(clave)
+  return BENEFICIOS_FILTRO.map((b) => b.clave).filter((c) => nuevos.has(c))
+}
+
+/**
+ * Lo que dice el disparador del filtro: «Todos», el nombre del único elegido,
+ * «2x1 y Regalo» con dos, y «3 tipos» con más (no cabría en la píldora).
+ */
+export function etiquetaBeneficios(elegidos: readonly BeneficioFiltro[]): string | null {
+  const nombres = BENEFICIOS_FILTRO.filter((b) => elegidos.includes(b.clave)).map((b) => b.etiqueta)
+  if (nombres.length === 0) return null
+  if (nombres.length <= 2) return nombres.join(' y ')
+  return `${nombres.length} tipos`
+}
+
+/**
+ * CUÁNDO SE PUEDE USAR UNA PROMOCIÓN (07/12/2026, filtro «Disponible ahora»).
+ * Lo justo para saber si vale en un instante, sin el texto: el tipo, los días
+ * (`dias_semana`), las franjas horarias y las fechas de vigencia. Lo calcula
+ * `datos-publicos.ts` de las promociones vigentes; el instante lo pone el
+ * navegador, porque el catálogo sale de caché.
+ */
+export type UsoBeneficio = {
+  tipo: string
+  dias: number[] | null
+  franjas: FranjaPromocion[] | null
+  /** `fecha_inicio`/`fecha_fin`, fechas civiles 'YYYY-MM-DD' (`null` = sin límite). */
+  desde: string | null
+  hasta: string | null
+}
+
+/**
+ * ¿Se puede usar ESTE beneficio en este instante, en hora de Colombia? Mira
+ * las fechas (el catálogo se guarda un minuto y puede cruzar la medianoche) y
+ * luego días y franjas con la MISMA regla que la caja (`aplicaAhora`).
+ */
+export function usoDisponibleAhora(uso: UsoBeneficio, instante: Date): boolean {
+  const { fecha } = ahoraEnBogota(instante)
+  if (uso.desde && fecha < uso.desde) return false
+  if (uso.hasta && fecha > uso.hasta) return false
+  return aplicaAhora(uso.dias, uso.franjas ?? undefined, instante)
 }
 
 export type FiltrosDirectorio = {
@@ -75,10 +136,18 @@ export type FiltrosDirectorio = {
    */
   soloFavoritos: boolean
   /**
-   * Un tipo de beneficio (`?beneficio=regalo`), o `null` = todos. Solo lo
-   * ofrece el portal de miembros; en el público el parámetro se lee igual.
+   * Los tipos de beneficio elegidos (`?beneficio=dos_por_uno,regalo`); vacía =
+   * todos. Dentro de los tipos, O: «2x1 y Regalo» enseña los comercios con
+   * cualquiera de los dos. Solo lo ofrece el portal de miembros; en el
+   * público el parámetro se lee igual.
    */
-  beneficio: BeneficioFiltro | null
+  beneficios: BeneficioFiltro[]
+  /**
+   * Solo los comercios con un beneficio que se pueda usar EN ESTE MOMENTO
+   * (`?ahora=1`): vigente, del día de hoy y dentro de su franja horaria. Con
+   * tipos elegidos, tiene que ser uno de ESOS el que vale ahora.
+   */
+  ahora: boolean
 }
 
 /**
@@ -119,6 +188,8 @@ export type ComercioFiltrable = {
   ciudades: string[]
   /** Los tipos de sus promociones vigentes (`porcentaje`, `regalo`…). */
   tiposBeneficio?: readonly string[]
+  /** Cuándo vale cada promoción vigente: lo necesita «Disponible ahora». */
+  usosBeneficio?: readonly UsoBeneficio[]
 }
 
 type ParametrosCrudos = Record<string, string | string[] | undefined>
@@ -191,7 +262,8 @@ export function leerFiltrosDirectorio(params: ParametrosCrudos): FiltrosDirector
     ciudadId: idOnulo(primero(params.ciudad_id)),
     orden: orden === 'za' ? 'za' : ORDEN_POR_DEFECTO,
     soloFavoritos: primero(params.favoritos) === '1',
-    beneficio: esBeneficioFiltro(primero(params.beneficio)) ? (primero(params.beneficio) as BeneficioFiltro) : null,
+    beneficios: leerBeneficios(params.beneficio),
+    ahora: primero(params.ahora) === '1',
   }
 }
 
@@ -209,7 +281,8 @@ export function parametrosDirectorio(filtros: FiltrosDirectorio): Record<string,
   if (filtros.ciudadId !== null) params.ciudad_id = String(filtros.ciudadId)
   if (filtros.orden !== ORDEN_POR_DEFECTO) params.orden = filtros.orden
   if (filtros.soloFavoritos) params.favoritos = '1'
-  if (filtros.beneficio) params.beneficio = filtros.beneficio
+  if (filtros.beneficios.length > 0) params.beneficio = filtros.beneficios.join(',')
+  if (filtros.ahora) params.ahora = '1'
   return params
 }
 
@@ -281,6 +354,13 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
   filtros: FiltrosDirectorio,
   /** Para saber qué categoría afina cada subcategoría elegida. */
   categoriaDe: CategoriaDeSubcategoria = new Map(),
+  /**
+   * El instante de «Disponible ahora». `null` mientras no se sabe (el
+   * servidor y la hidratación: el catálogo sale de caché y la hora la pone el
+   * navegador): entonces «ahora» no filtra todavía, y los tipos elegidos
+   * siguen filtrando.
+   */
+  instante: Date | null = null,
 ): T[] {
   const busqueda = normalizarNombre(filtros.q)
 
@@ -303,11 +383,27 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
       return !elegidas || (fila.subcategoriaId !== null && elegidas.has(fila.subcategoriaId))
     })
 
+  /*
+    EL BENEFICIO se mira PROMOCIÓN A PROMOCIÓN: con «2x1» y «Disponible
+    ahora», el comercio entra si su 2x1 vale ahora — no si tiene un 2x1 el
+    sábado y un regalo que vale hoy.
+  */
+  const tipos = new Set<string>(filtros.beneficios)
+  const filtraAhora = filtros.ahora && instante !== null
+  const casaBeneficio = (c: ComercioFiltrable) => {
+    if (!filtraAhora) {
+      return tipos.size === 0 || (c.tiposBeneficio ?? []).some((t) => tipos.has(t))
+    }
+    return (c.usosBeneficio ?? []).some(
+      (u) => (tipos.size === 0 || tipos.has(u.tipo)) && usoDisponibleAhora(u, instante),
+    )
+  }
+
   const filtrados = comercios.filter(
     (c) =>
       casaCategoria(c) &&
       (filtros.ciudadId === null || c.ciudadIds.includes(filtros.ciudadId)) &&
-      (filtros.beneficio === null || (c.tiposBeneficio ?? []).includes(filtros.beneficio)) &&
+      casaBeneficio(c) &&
       casaBusqueda(c, busqueda),
   )
 
@@ -323,7 +419,8 @@ export function hayFiltros(filtros: FiltrosDirectorio): boolean {
     filtros.subcategoriaIds.length > 0 ||
     filtros.ciudadId !== null ||
     filtros.soloFavoritos ||
-    filtros.beneficio !== null
+    filtros.beneficios.length > 0 ||
+    filtros.ahora
   )
 }
 

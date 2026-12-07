@@ -1209,10 +1209,27 @@ píldora más, «Beneficio: Todos», entre Ciudad y Ordenar, SOLO con `socio`
 Regalo (`BENEFICIOS_FILTRO`, los cuatro de `tipos_beneficio`), y solo los
 tipos que tiene algún comercio. Un comercio cuenta para un tipo si tiene una
 promoción VIGENTE de él (`ComercioVitrina.tiposBeneficio`, que calcula
-`leerCatalogoPublico`; clave de caché `publico-catalogo-v3`). En la URL va
+`leerCatalogoPublico`; clave de caché `publico-catalogo-v4`). En la URL va
 en `?beneficio=` y se combina con Y con los demás filtros
 (`lib/publico/directorio.ts`, probado). Vista previa con el catálogo real y
 sin sesión: `/dev/directorio-socio`.
+**Desde el 07/12/2026 se eligen VARIOS tipos y hay «Disponible ahora»**
+(«un filtro para que les aparezcan los comercios que cuentan con beneficios
+en ese momento; y poder aplicar 2: 2x1, regalo, %…»). El menú «Beneficio»
+marca y desmarca cada tipo SIN cerrarse (`MenuItem marcado`,
+`menuitemcheckbox`; «Todos» limpia y cierra), entre tipos va O, y el
+disparador dice «2x1 y Regalo» o «3 tipos» (`etiquetaBeneficios`); en la URL,
+`?beneficio=dos_por_uno,regalo` (el de un solo tipo sigue valiendo).
+«Disponible ahora» es un interruptor junto a Favoritos (`?ahora=1`,
+`aria-pressed`): deja los comercios con una promoción que vale EN ESTE
+MINUTO —fechas, días y franja horaria, hora de Colombia, la misma regla que
+la caja (`aplicaAhora`)—, y con tipos elegidos tiene que ser uno de ESOS el
+que vale ahora (se mira promoción a promoción, `usoDisponibleAhora`). El
+catálogo trae para eso `usosBeneficio` (lee `promociones` con `select('*')`
+por `franjas_horarias`); el Portal Público lo recibe vacío (`sinUsos`). El
+catálogo sale de caché, así que la hora la pone el navegador
+(`useInstanteAlMinuto`): en el servidor «ahora» aún no filtra. No mira el
+horario de la sede, solo el del beneficio.
 
 **La píldora del directorio es UNA** (12/11/2026: «que el apartado de
 filtros esté todo alineado, con el mismo estilo y efectos»). Los filtros

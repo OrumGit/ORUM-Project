@@ -4,15 +4,17 @@ import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } fro
 import { flushSync } from 'react-dom'
 import Image from 'next/image'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { ArrowUpDown, ChevronDown, Heart, LayoutGrid, MapPin, Search, Tag } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, Clock, Heart, LayoutGrid, MapPin, Search, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, MenuItem } from '@/components/ui/menu'
 import { EmptyState } from '@/components/ui/feedback'
 import fotoMarca from '@/components/ui/marca/foto-hero.webp'
 import type { CatalogoPublico } from '@/lib/publico/datos-publicos'
 import {
+  alternarBeneficio,
   alternarCategoria,
   BENEFICIOS_FILTRO,
+  etiquetaBeneficios,
   ETIQUETAS_ORDEN,
   filtrarDirectorio,
   hayFiltros,
@@ -30,6 +32,7 @@ import { SubcategoriasDirectorio } from './subcategorias-directorio'
 import { BotonFavorito, useFavoritos } from './favoritos'
 import { TarjetaDirectorio } from './tarjeta-directorio'
 import { atributosDesborde, useDesborde } from './use-desborde'
+import { useInstanteAlMinuto } from './use-minuto'
 import estilos from './directorio-comercios.module.css'
 
 /*
@@ -140,7 +143,11 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
     directorio.categorias.flatMap((c) => c.subcategorias.map((s) => [s.id, c.id] as const)),
   )
 
-  const filtrados = filtrarDirectorio(directorio.comercios, filtros, categoriaDe)
+  /* El minuto de «Disponible ahora»: el catálogo sale de caché, así que la
+     hora la pone el navegador (`null` en el servidor: ahí no filtra aún). */
+  const instante = useInstanteAlMinuto()
+
+  const filtrados = filtrarDirectorio(directorio.comercios, filtros, categoriaDe, instante)
   const comercios = idsFavoritos ? filtrados.filter((c) => idsFavoritos.has(c.id)) : filtrados
 
   /* La ciudad elegida puede no existir ya (un enlace viejo): se muestra
@@ -151,10 +158,15 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
   const desbordeFiltros = useDesborde(filaFiltros)
 
   /* EL FILTRO «BENEFICIO» (12/11/2026), solo en el portal de miembros: los
-     tipos que de verdad tiene algún comercio del directorio, en su orden. */
+     tipos que de verdad tiene algún comercio del directorio, en su orden.
+     Desde el 07/12/2026 se eligen VARIOS («2x1 y Regalo»). */
   const tiposPresentes = new Set(directorio.comercios.flatMap((c) => c.tiposBeneficio ?? []))
   const beneficios = socio ? BENEFICIOS_FILTRO.filter((b) => tiposPresentes.has(b.clave)) : []
-  const beneficioActual = BENEFICIOS_FILTRO.find((b) => b.clave === filtros.beneficio)
+  const beneficioActual = etiquetaBeneficios(filtros.beneficios)
+  /* «DISPONIBLE AHORA» (07/12/2026: «que si le dan, les aparezcan los
+     comercios que cuentan con beneficios en ese momento»). Solo el socio, y
+     solo si algún comercio tiene beneficios. */
+  const conAhora = socio && tiposPresentes.size > 0
 
   /**
    * Aplica un cambio de filtros SIN ir al servidor. Parte de la URL de este
@@ -299,7 +311,10 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
             )}
             {filtros.orden !== 'az' && <input type="hidden" name="orden" value={filtros.orden} />}
             {soloFavoritos && <input type="hidden" name="favoritos" value="1" />}
-            {filtros.beneficio && <input type="hidden" name="beneficio" value={filtros.beneficio} />}
+            {filtros.beneficios.length > 0 && (
+              <input type="hidden" name="beneficio" value={filtros.beneficios.join(',')} />
+            )}
+            {filtros.ahora && <input type="hidden" name="ahora" value="1" />}
             <button type="submit" className={estilos.botonBuscar} aria-label="Buscar">
               <Search size={18} aria-hidden="true" />
             </button>
@@ -341,6 +356,28 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
                 </span>
                 Favoritos
                 {soloFavoritos && <span className="sr-only"> (filtro activo)</span>}
+              </a>
+            )}
+            {/* «Disponible ahora»: un interruptor, como Favoritos. Con él, solo
+                los comercios con un beneficio que se puede usar en este
+                momento (su día y su franja horaria, en hora de Colombia). */}
+            {conAhora && (
+              <a
+                href={hrefDirectorio(filtros, { ahora: !filtros.ahora }, base)}
+                className={[estilos.disparador, estilos.ahora].join(' ')}
+                data-activa={filtros.ahora ? '' : undefined}
+                aria-pressed={filtros.ahora}
+                role="button"
+                onClick={(e) => {
+                  if (!clicNormal(e)) return
+                  e.preventDefault()
+                  cambiar((f) => ({ ahora: !f.ahora }))
+                }}
+              >
+                <span className={estilos.disparadorIcono} aria-hidden="true">
+                  <Clock size={15} />
+                </span>
+                Disponible ahora
               </a>
             )}
             {/* Con una sola ciudad el menú sigue estando: es el filtro que el
@@ -392,27 +429,36 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
                     <span className={estilos.disparadorIcono} aria-hidden="true">
                       <Tag size={15} />
                     </span>
-                    <span className={estilos.textoLargo}>Beneficio: {beneficioActual?.etiqueta ?? 'Todos'}</span>
-                    <span className={estilos.textoCorto}>{beneficioActual?.etiqueta ?? 'Beneficio'}</span>
+                    <span className={estilos.textoLargo}>Beneficio: {beneficioActual ?? 'Todos'}</span>
+                    <span className={estilos.textoCorto}>
+                      <span className="sr-only">Beneficio: </span>
+                      {beneficioActual ?? 'Beneficio'}
+                    </span>
                     <ChevronDown size={14} aria-hidden="true" className={estilos.chevron} />
                   </button>
                 }
               >
+                {/* «Todos» limpia y cierra; cada tipo se marca y se desmarca
+                    con el menú abierto, para poder elegir dos o más. */}
                 <MenuItem
-                  href={hrefDirectorio(filtros, { beneficio: null }, base)}
+                  href={hrefDirectorio(filtros, { beneficios: [] }, base)}
                   scroll={false}
-                  selected={!beneficioActual}
-                  onSelect={() => cambiar(() => ({ beneficio: null }))}
+                  selected={filtros.beneficios.length === 0}
+                  onSelect={() => cambiar(() => ({ beneficios: [] }))}
                 >
                   Todos
                 </MenuItem>
                 {beneficios.map((b) => (
                   <MenuItem
                     key={b.clave}
-                    href={hrefDirectorio(filtros, { beneficio: b.clave }, base)}
+                    href={hrefDirectorio(
+                      filtros,
+                      { beneficios: alternarBeneficio(filtros.beneficios, b.clave) },
+                      base,
+                    )}
                     scroll={false}
-                    selected={b.clave === beneficioActual?.clave}
-                    onSelect={() => cambiar(() => ({ beneficio: b.clave }))}
+                    marcado={filtros.beneficios.includes(b.clave)}
+                    onSelect={() => cambiar((f) => ({ beneficios: alternarBeneficio(f.beneficios, b.clave) }))}
                   >
                     {b.etiqueta}
                   </MenuItem>
@@ -562,11 +608,13 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
           />
         ) : hayFiltros(filtros) ? (
           <EmptyState
-            title="Ningún comercio coincide"
+            title={filtros.ahora ? 'Ningún beneficio disponible en este momento' : 'Ningún comercio coincide'}
             description={
-              socio
-                ? 'Prueba con otra categoría, otra ciudad, otro beneficio u otra búsqueda.'
-                : 'Prueba con otra categoría, otra ciudad u otra búsqueda.'
+              filtros.ahora
+                ? 'Hay beneficios que solo valen ciertos días u horas. Vuelve más tarde o quita «Disponible ahora».'
+                : socio
+                  ? 'Prueba con otra categoría, otra ciudad, otro beneficio u otra búsqueda.'
+                  : 'Prueba con otra categoría, otra ciudad u otra búsqueda.'
             }
             icon={<Search aria-hidden="true" />}
             actions={

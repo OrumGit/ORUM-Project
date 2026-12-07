@@ -49,7 +49,7 @@ const BORDE = 8 // margen mínimo respecto al borde de la ventana
   inicial al abrir caería en otra parte.
 */
 const SELECTOR_OPCIONES =
-  '[role="menuitem"]:not(:disabled), [role="menuitemradio"]:not(:disabled)'
+  '[role="menuitem"]:not(:disabled), [role="menuitemradio"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)'
 
 type DropdownMenuProps = {
   /** Elemento que abre el menú. Recibe los atributos de popover. */
@@ -299,6 +299,13 @@ type MenuItemProps = {
    * segundo portador; sin él la única señal sería el estado ARIA, invisible.
    */
   selected?: boolean
+  /**
+   * Opción que se MARCA Y DESMARCA dentro de una elección de VARIAS (los
+   * tipos de beneficio del directorio, 07/12/2026). Pasa a
+   * `menuitemcheckbox` con `aria-checked`, lleva el mismo check visible y NO
+   * cierra el menú: se pueden marcar dos seguidas.
+   */
+  marcado?: boolean
   /** Rojo. Reserva `true` para acciones que borran o revocan. */
   destructive?: boolean
   disabled?: boolean
@@ -317,6 +324,7 @@ export function MenuItem({
   submit = false,
   icon,
   selected,
+  marcado,
   destructive = false,
   disabled = false,
   children,
@@ -330,14 +338,17 @@ export function MenuItem({
     elemento.closest<HTMLElement>('[popover]')?.hidePopover()
   }
 
-  const excluyente = selected !== undefined
+  const multiple = marcado !== undefined
+  const excluyente = !multiple && selected !== undefined
+  const rol = multiple ? 'menuitemcheckbox' : excluyente ? 'menuitemradio' : 'menuitem'
+  const elegido = multiple ? marcado : excluyente ? selected : undefined
 
   const contenido = (
     <>
       {icon && <span className={styles.itemIcono}>{icon}</span>}
       {children}
       {/* Decorativo: quien lo necesita ya lo tiene en `aria-checked`. */}
-      {selected && (
+      {elegido && (
         <span className={styles.itemMarca} aria-hidden="true">
           <Check size={15} />
         </span>
@@ -356,11 +367,11 @@ export function MenuItem({
       <Link
         href={href}
         scroll={scroll}
-        role={excluyente ? 'menuitemradio' : 'menuitem'}
-        aria-checked={excluyente ? selected : undefined}
+        role={rol}
+        aria-checked={elegido}
         className={clase}
         onClick={(e) => {
-          cerrarMenu(e.currentTarget)
+          if (!multiple) cerrarMenu(e.currentTarget)
           /*
             Con `onSelect`, el enlace es el RESPALDO sin JavaScript y la
             acción la resuelve quien lo usa (el directorio filtra en el
@@ -380,13 +391,13 @@ export function MenuItem({
   return (
     <button
       type={submit ? 'submit' : 'button'}
-      role={excluyente ? 'menuitemradio' : 'menuitem'}
-      aria-checked={excluyente ? selected : undefined}
+      role={rol}
+      aria-checked={elegido}
       className={clase}
       disabled={disabled}
       onClick={(e) => {
         onSelect?.()
-        cerrarMenu(e.currentTarget)
+        if (!multiple) cerrarMenu(e.currentTarget)
       }}
     >
       {contenido}

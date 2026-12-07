@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
+  alternarBeneficio,
   alternarCategoria,
+  etiquetaBeneficios,
+  usoDisponibleAhora,
+  type UsoBeneficio,
   filtrarFavoritos,
   compararNombres,
   filtrarDirectorio,
@@ -23,7 +27,8 @@ const SIN_FILTROS: FiltrosDirectorio = {
   ciudadId: null,
   orden: 'az',
   soloFavoritos: false,
-  beneficio: null,
+  beneficios: [],
+  ahora: false,
 }
 
 function comercio(
@@ -63,7 +68,8 @@ describe('leerFiltrosDirectorio', () => {
       ciudadId: 7,
       orden: 'za',
       soloFavoritos: false,
-      beneficio: null,
+      beneficios: [],
+      ahora: false,
     })
   })
 
@@ -371,30 +377,137 @@ describe('varias categorías', () => {
 })
 
 describe('filtro por beneficio (portal de miembros)', () => {
-  it('lee el tipo de la URL y descarta lo que no es un tipo', () => {
-    expect(leerFiltrosDirectorio({ beneficio: 'regalo' }).beneficio).toBe('regalo')
-    expect(leerFiltrosDirectorio({ beneficio: 'dos_por_uno' }).beneficio).toBe('dos_por_uno')
-    expect(leerFiltrosDirectorio({ beneficio: 'gratis' }).beneficio).toBeNull()
+  it('lee los tipos de la URL: uno, varios con comas o repetidos, en su orden y sin inventados', () => {
+    expect(leerFiltrosDirectorio({ beneficio: 'regalo' }).beneficios).toEqual(['regalo'])
+    expect(leerFiltrosDirectorio({ beneficio: 'regalo,dos_por_uno' }).beneficios).toEqual([
+      'dos_por_uno',
+      'regalo',
+    ])
+    expect(leerFiltrosDirectorio({ beneficio: ['regalo', 'porcentaje,regalo'] }).beneficios).toEqual([
+      'porcentaje',
+      'regalo',
+    ])
+    expect(leerFiltrosDirectorio({ beneficio: 'gratis' }).beneficios).toEqual([])
+    expect(leerFiltrosDirectorio({ beneficio: 'gratis,regalo' }).beneficios).toEqual(['regalo'])
   })
 
-  it('va a la URL y cuenta como filtro', () => {
-    expect(hrefDirectorio(SIN_FILTROS, { beneficio: 'porcentaje' }, '/miembros')).toBe(
+  it('va a la URL con comas y cuenta como filtro', () => {
+    expect(hrefDirectorio(SIN_FILTROS, { beneficios: ['porcentaje'] }, '/miembros')).toBe(
       '/miembros?beneficio=porcentaje',
     )
-    expect(hayFiltros({ ...SIN_FILTROS, beneficio: 'regalo' })).toBe(true)
+    expect(hrefDirectorio(SIN_FILTROS, { beneficios: ['dos_por_uno', 'regalo'] }, '/miembros')).toBe(
+      '/miembros?beneficio=dos_por_uno,regalo',
+    )
+    expect(hayFiltros({ ...SIN_FILTROS, beneficios: ['regalo'] })).toBe(true)
   })
 
-  it('deja solo los comercios con una promoción vigente de ese tipo', () => {
+  it('alternarBeneficio enciende y apaga, en el orden de siempre', () => {
+    expect(alternarBeneficio([], 'regalo')).toEqual(['regalo'])
+    expect(alternarBeneficio(['regalo'], 'dos_por_uno')).toEqual(['dos_por_uno', 'regalo'])
+    expect(alternarBeneficio(['dos_por_uno', 'regalo'], 'regalo')).toEqual(['dos_por_uno'])
+  })
+
+  it('etiquetaBeneficios dice lo elegido sin que se salga de la píldora', () => {
+    expect(etiquetaBeneficios([])).toBeNull()
+    expect(etiquetaBeneficios(['regalo'])).toBe('Regalo')
+    expect(etiquetaBeneficios(['regalo', 'dos_por_uno'])).toBe('2x1 y Regalo')
+    expect(etiquetaBeneficios(['regalo', 'dos_por_uno', 'porcentaje'])).toBe('3 tipos')
+  })
+
+  it('deja los comercios con una promoción vigente de CUALQUIERA de los tipos', () => {
     const lista = [
       comercio('Café', { tiposBeneficio: ['porcentaje', 'regalo'] }),
       comercio('Bar', { tiposBeneficio: ['dos_por_uno'] }),
       comercio('Spa'),
     ]
-    const nombres = (beneficio: FiltrosDirectorio['beneficio']) =>
-      filtrarDirectorio(lista, { ...SIN_FILTROS, beneficio }).map((c) => c.nombre)
-    expect(nombres('regalo')).toEqual(['Café'])
-    expect(nombres('dos_por_uno')).toEqual(['Bar'])
-    expect(nombres('monto_fijo')).toEqual([])
-    expect(nombres(null)).toEqual(['Bar', 'Café', 'Spa'])
+    const nombres = (beneficios: FiltrosDirectorio['beneficios']) =>
+      filtrarDirectorio(lista, { ...SIN_FILTROS, beneficios }).map((c) => c.nombre)
+    expect(nombres(['regalo'])).toEqual(['Café'])
+    expect(nombres(['dos_por_uno'])).toEqual(['Bar'])
+    expect(nombres(['dos_por_uno', 'regalo'])).toEqual(['Bar', 'Café'])
+    expect(nombres(['monto_fijo'])).toEqual([])
+    expect(nombres([])).toEqual(['Bar', 'Café', 'Spa'])
+  })
+})
+
+describe('filtro «Disponible ahora» (portal de miembros)', () => {
+  // Martes 8 de diciembre de 2026, 10:00 a. m. en Bogotá (15:00 UTC).
+  const MARTES_10AM = new Date('2026-12-08T15:00:00Z')
+  // El mismo martes a las 8:00 p. m. en Bogotá (01:00 UTC del miércoles).
+  const MARTES_8PM = new Date('2026-12-09T01:00:00Z')
+
+  const uso = (extra: Partial<UsoBeneficio> = {}): UsoBeneficio => ({
+    tipo: 'porcentaje',
+    dias: null,
+    franjas: null,
+    desde: null,
+    hasta: null,
+    ...extra,
+  })
+
+  it('lee ?ahora=1, va a la URL y cuenta como filtro', () => {
+    expect(leerFiltrosDirectorio({ ahora: '1' }).ahora).toBe(true)
+    expect(leerFiltrosDirectorio({ ahora: 'si' }).ahora).toBe(false)
+    expect(hrefDirectorio(SIN_FILTROS, { ahora: true }, '/miembros')).toBe('/miembros?ahora=1')
+    expect(hayFiltros({ ...SIN_FILTROS, ahora: true })).toBe(true)
+  })
+
+  it('un beneficio sin días ni franjas vale siempre', () => {
+    expect(usoDisponibleAhora(uso(), MARTES_10AM)).toBe(true)
+  })
+
+  it('mira el día de la semana en hora de Colombia', () => {
+    expect(usoDisponibleAhora(uso({ dias: [2] }), MARTES_10AM)).toBe(true)
+    expect(usoDisponibleAhora(uso({ dias: [6, 7] }), MARTES_10AM)).toBe(false)
+    // A las 8 p. m. de Bogotá en UTC ya es miércoles: sigue siendo martes.
+    expect(usoDisponibleAhora(uso({ dias: [2] }), MARTES_8PM)).toBe(true)
+  })
+
+  it('mira la franja horaria', () => {
+    const manana = uso({ dias: [2], franjas: [{ dias: [2], desde: '08:00', hasta: '11:00' }] })
+    expect(usoDisponibleAhora(manana, MARTES_10AM)).toBe(true)
+    expect(usoDisponibleAhora(manana, MARTES_8PM)).toBe(false)
+  })
+
+  it('mira las fechas de vigencia', () => {
+    expect(usoDisponibleAhora(uso({ desde: '2026-12-09' }), MARTES_10AM)).toBe(false)
+    expect(usoDisponibleAhora(uso({ hasta: '2026-12-07' }), MARTES_10AM)).toBe(false)
+    expect(usoDisponibleAhora(uso({ desde: '2026-12-08', hasta: '2026-12-08' }), MARTES_10AM)).toBe(true)
+  })
+
+  const lista = [
+    comercio('Café', {
+      tiposBeneficio: ['dos_por_uno', 'regalo'],
+      // El 2x1 solo el sábado; el regalo, todos los días.
+      usosBeneficio: [uso({ tipo: 'dos_por_uno', dias: [6] }), uso({ tipo: 'regalo' })],
+    }),
+    comercio('Bar', {
+      tiposBeneficio: ['dos_por_uno'],
+      usosBeneficio: [
+        uso({ tipo: 'dos_por_uno', franjas: [{ dias: [2], desde: '18:00', hasta: '22:00' }] }),
+      ],
+    }),
+    comercio('Spa'),
+  ]
+  const nombres = (cambios: Partial<FiltrosDirectorio>, instante: Date | null) =>
+    filtrarDirectorio(lista, { ...SIN_FILTROS, ...cambios }, new Map(), instante).map((c) => c.nombre)
+
+  it('deja solo los comercios con un beneficio que vale en este instante', () => {
+    expect(nombres({ ahora: true }, MARTES_10AM)).toEqual(['Café'])
+    expect(nombres({ ahora: true }, MARTES_8PM)).toEqual(['Bar', 'Café'])
+  })
+
+  it('con tipos elegidos, tiene que ser uno de ESOS el que vale ahora', () => {
+    // El Café tiene 2x1, pero el martes solo vale su regalo.
+    expect(nombres({ ahora: true, beneficios: ['dos_por_uno'] }, MARTES_10AM)).toEqual([])
+    expect(nombres({ ahora: true, beneficios: ['dos_por_uno'] }, MARTES_8PM)).toEqual(['Bar'])
+    expect(nombres({ ahora: true, beneficios: ['dos_por_uno', 'regalo'] }, MARTES_10AM)).toEqual([
+      'Café',
+    ])
+  })
+
+  it('sin instante (servidor) «ahora» aún no filtra, y los tipos sí', () => {
+    expect(nombres({ ahora: true }, null)).toEqual(['Bar', 'Café', 'Spa'])
+    expect(nombres({ ahora: true, beneficios: ['regalo'] }, null)).toEqual(['Café'])
   })
 })

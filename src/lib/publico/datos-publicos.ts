@@ -15,7 +15,13 @@ import { armarBeneficiosFicha, type BeneficioSocio } from '@/lib/comercios/benef
 import { TOPE_PUBLICIDAD, textoAlternativo } from '@/lib/publicidad/publicidad'
 import { leerEncuadrePrevia, type EncuadrePrevia } from '@/lib/videos/video'
 import { hoyISO } from '@/lib/shared/fecha'
-import { compararNombres, ordenarCategorias, type CategoriaDeComercio } from './directorio'
+import { normalizarFranjas } from '@/lib/comercios/franjas-promocion'
+import {
+  compararNombres,
+  ordenarCategorias,
+  type CategoriaDeComercio,
+  type UsoBeneficio,
+} from './directorio'
 import { catalogoPara, faltaColumnaVisibilidad, leerVisibilidad, type Visibilidad } from '@/lib/comercios/visibilidad'
 import { prepararPlanes, type PlanPublico } from './planes'
 
@@ -227,6 +233,12 @@ export type ComercioVitrina = {
    * miembros (12/11/2026).
    */
   tiposBeneficio: string[]
+  /**
+   * Cuándo vale cada promoción vigente —días, franjas y fechas—: el filtro
+   * «Disponible ahora» del portal de miembros (07/12/2026). El Portal Público
+   * no lo usa y lo recibe vacío (`sinUsos`): no viaja a su página.
+   */
+  usosBeneficio: UsoBeneficio[]
 }
 
 /** Una opción de filtro del directorio: una categoría o una ciudad. */
@@ -337,7 +349,9 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
     await Promise.all([
       supabase
         .from('promociones')
-        .select('comercio_id, valor, tipo_beneficio_id, activo, fecha_inicio, fecha_fin')
+        // `*`: trae `franjas_horarias` si la migración 20261028120000 está
+        // aplicada, y no falla si no lo está («Disponible ahora» la necesita).
+        .select('*')
         .eq('activo', true)
         .is('deleted_at', null)
         .in('comercio_id', ids)
@@ -378,6 +392,7 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
 
   const beneficioPorComercio = new Map<number, string>()
   const tiposPorComercio = new Map<number, Set<string>>()
+  const usosPorComercio = new Map<number, UsoBeneficio[]>()
   for (const p of promociones ?? []) {
     // Una promoción caducada no se anuncia: la caja del comercio la rechazaría.
     if (!esPromocionVigente(p.activo, p.fecha_inicio, p.fecha_fin, hoy)) continue
@@ -385,6 +400,15 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
     if (codigo) {
       if (!tiposPorComercio.has(p.comercio_id)) tiposPorComercio.set(p.comercio_id, new Set())
       tiposPorComercio.get(p.comercio_id)!.add(codigo)
+      const usos = usosPorComercio.get(p.comercio_id) ?? []
+      usos.push({
+        tipo: codigo,
+        dias: p.dias_semana ?? null,
+        franjas: normalizarFranjas((p as { franjas_horarias?: unknown }).franjas_horarias),
+        desde: p.fecha_inicio,
+        hasta: p.fecha_fin,
+      })
+      usosPorComercio.set(p.comercio_id, usos)
     }
     if (beneficioPorComercio.has(p.comercio_id)) continue
     const tipoCodigo = codigoTipo.get(p.tipo_beneficio_id)
@@ -428,6 +452,7 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
       portadaUrl: (c.portada_url ?? '').trim() || null,
       visible: leerVisibilidad(c),
       tiposBeneficio: Array.from(tiposPorComercio.get(c.id) ?? []).sort(),
+      usosBeneficio: usosPorComercio.get(c.id) ?? [],
     }
   })
 
@@ -445,8 +470,9 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
 const catalogoEnCache = unstable_cache(
   () => circuito.ejecutar('catalogo', leerCatalogoPublico),
   // v3 (12/11/2026): cada comercio trae `tiposBeneficio`; una copia vieja no
-  // lo tenía y el filtro «Beneficio» la dejaría vacía.
-  ['publico-catalogo-v3'],
+  // lo tenía y el filtro «Beneficio» la dejaría vacía. v4 (07/12/2026):
+  // `usosBeneficio`, para «Disponible ahora».
+  ['publico-catalogo-v4'],
   OPCIONES_CACHE,
 )
 const cargarCatalogoPublico = cache(() =>
@@ -462,7 +488,7 @@ const cargarCatalogoPublico = cache(() =>
  * total del club.
  */
 export const obtenerVitrinaPublica = cache(async (): Promise<DatosVitrina> => {
-  const { comercios } = catalogoPara(await cargarCatalogoPublico(), 'publico')
+  const { comercios } = sinUsos(catalogoPara(await cargarCatalogoPublico(), 'publico'))
 
   /*
     Delante, quien tiene algo que enseñar. Una tarjeta de «destacados» sin
@@ -541,9 +567,17 @@ export const obtenerPublicidadPublica = cache(
     conRespaldo(() => publicidadEnCache(), null, 'la publicidad'),
 )
 
+/**
+ * El catálogo SIN los horarios de las promociones: el Portal Público no
+ * filtra por «Disponible ahora», y así esa lista no viaja a su página.
+ */
+function sinUsos(catalogo: CatalogoPublico): CatalogoPublico {
+  return { ...catalogo, comercios: catalogo.comercios.map((c) => ({ ...c, usosBeneficio: [] })) }
+}
+
 /** El directorio del Portal Público, con sus opciones de filtro. */
 export const obtenerDirectorioPublico = cache(
-  async (): Promise<CatalogoPublico> => catalogoPara(await cargarCatalogoPublico(), 'publico'),
+  async (): Promise<CatalogoPublico> => sinUsos(catalogoPara(await cargarCatalogoPublico(), 'publico')),
 )
 
 /**
