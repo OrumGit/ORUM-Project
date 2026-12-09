@@ -1,6 +1,6 @@
 import { normalizarNombre } from '../comercios/iconos-categoria'
 import { aplicaAhora, type FranjaPromocion } from '../comercios/franjas-promocion'
-import { ahoraEnBogota } from '../comercios/horario'
+import { ahoraEnBogota, estadoAhora, type HorarioSucursal } from '../comercios/horario'
 
 /* ==========================================================================
    EL DIRECTORIO PÚBLICO  ·  filtrar y ordenar, sin tocar la base
@@ -111,6 +111,32 @@ export function usoDisponibleAhora(uso: UsoBeneficio, instante: Date): boolean {
   return aplicaAhora(uso.dias, uso.franjas ?? undefined, instante)
 }
 
+/**
+ * UNA SEDE DEL COMERCIO, para «Disponible ahora» (09/12/2026: «que también
+ * tenga en cuenta el horario de la sede»). Su ciudad y su horario de atención
+ * (`sucursal_horarios`); `[]` = la sede no tiene horario cargado.
+ */
+export type SedeHorario = { ciudadId: number; horario: HorarioSucursal }
+
+/**
+ * ¿Hay alguna sede del comercio ATENDIENDO en este instante? Con una ciudad
+ * elegida, solo cuentan sus sedes de esa ciudad. La hora del almuerzo cuenta
+ * como cerrado. Lo que NO sabemos no esconde a nadie: una sede sin horario
+ * cargado —o un comercio sin sedes leídas— se da por abierta, como la ficha,
+ * que sin horario no dice «Cerrado».
+ */
+export function sedeAbiertaAhora(
+  sedes: readonly SedeHorario[] | undefined,
+  ciudadId: number | null,
+  instante: Date,
+): boolean {
+  const deLaCiudad = (sedes ?? []).filter((s) => ciudadId === null || s.ciudadId === ciudadId)
+  if (deLaCiudad.length === 0) return true
+  return deLaCiudad.some(
+    (s) => s.horario.length === 0 || estadoAhora(s.horario, instante).tipo === 'abierto',
+  )
+}
+
 export type FiltrosDirectorio = {
   /** Texto libre, ya recortado. Cadena vacía = sin búsqueda. */
   q: string
@@ -190,6 +216,8 @@ export type ComercioFiltrable = {
   tiposBeneficio?: readonly string[]
   /** Cuándo vale cada promoción vigente: lo necesita «Disponible ahora». */
   usosBeneficio?: readonly UsoBeneficio[]
+  /** Sus sedes con su horario: «Disponible ahora» pide que alguna esté abierta. */
+  sedes?: readonly SedeHorario[]
 }
 
 type ParametrosCrudos = Record<string, string | string[] | undefined>
@@ -386,7 +414,9 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
   /*
     EL BENEFICIO se mira PROMOCIÓN A PROMOCIÓN: con «2x1» y «Disponible
     ahora», el comercio entra si su 2x1 vale ahora — no si tiene un 2x1 el
-    sábado y un regalo que vale hoy.
+    sábado y un regalo que vale hoy. Y además alguna de sus sedes tiene que
+    estar atendiendo (en la ciudad elegida, si hay una): un beneficio que
+    «vale» a las 11 de la noche no sirve si el local cerró a las 8.
   */
   const tipos = new Set<string>(filtros.beneficios)
   const filtraAhora = filtros.ahora && instante !== null
@@ -394,8 +424,10 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
     if (!filtraAhora) {
       return tipos.size === 0 || (c.tiposBeneficio ?? []).some((t) => tipos.has(t))
     }
-    return (c.usosBeneficio ?? []).some(
-      (u) => (tipos.size === 0 || tipos.has(u.tipo)) && usoDisponibleAhora(u, instante),
+    return (
+      (c.usosBeneficio ?? []).some(
+        (u) => (tipos.size === 0 || tipos.has(u.tipo)) && usoDisponibleAhora(u, instante),
+      ) && sedeAbiertaAhora(c.sedes, filtros.ciudadId, instante)
     )
   }
 

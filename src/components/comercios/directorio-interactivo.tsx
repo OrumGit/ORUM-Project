@@ -611,7 +611,7 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
             title={filtros.ahora ? 'Ningún beneficio disponible en este momento' : 'Ningún comercio coincide'}
             description={
               filtros.ahora
-                ? 'Hay beneficios que solo valen ciertos días u horas. Vuelve más tarde o quita «Disponible ahora».'
+                ? 'Hay beneficios que solo valen ciertos días u horas, y locales que a esta hora están cerrados. Vuelve más tarde o quita «Disponible ahora».'
                 : socio
                   ? 'Prueba con otra categoría, otra ciudad, otro beneficio u otra búsqueda.'
                   : 'Prueba con otra categoría, otra ciudad u otra búsqueda.'

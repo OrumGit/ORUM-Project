@@ -4,6 +4,8 @@ import {
   alternarCategoria,
   etiquetaBeneficios,
   usoDisponibleAhora,
+  sedeAbiertaAhora,
+  type SedeHorario,
   type UsoBeneficio,
   filtrarFavoritos,
   compararNombres,
@@ -509,5 +511,83 @@ describe('filtro «Disponible ahora» (portal de miembros)', () => {
   it('sin instante (servidor) «ahora» aún no filtra, y los tipos sí', () => {
     expect(nombres({ ahora: true }, null)).toEqual(['Bar', 'Café', 'Spa'])
     expect(nombres({ ahora: true, beneficios: ['regalo'] }, null)).toEqual(['Café'])
+  })
+  /* ---------------------- el horario de la sede ---------------------- */
+
+  // Abre de lunes a sábado de 9:00 a 6:00 p. m., con almuerzo de 12 a 2.
+  const deOficina: SedeHorario['horario'] = [1, 2, 3, 4, 5, 6].map((dia) => ({
+    dia,
+    abre: '09:00',
+    cierra: '18:00',
+    almuerzoDesde: '12:00',
+    almuerzoHasta: '14:00',
+  }))
+  // Abre todos los días de 5:00 p. m. a 2:00 a. m.
+  const deNoche: SedeHorario['horario'] = [1, 2, 3, 4, 5, 6, 7].map((dia) => ({
+    dia,
+    abre: '17:00',
+    cierra: '02:00',
+    almuerzoDesde: null,
+    almuerzoHasta: null,
+  }))
+  const TULUA = 1
+  const BUGA = 2
+
+  it('una sede abierta basta; la hora del almuerzo cuenta como cerrado', () => {
+    const sedes = [{ ciudadId: TULUA, horario: deOficina }]
+    expect(sedeAbiertaAhora(sedes, null, MARTES_10AM)).toBe(true)
+    expect(sedeAbiertaAhora(sedes, null, MARTES_8PM)).toBe(false)
+    // Martes 1:00 p. m. en Bogotá: almorzando.
+    expect(sedeAbiertaAhora(sedes, null, new Date('2026-12-08T18:00:00Z'))).toBe(false)
+    expect(
+      sedeAbiertaAhora([...sedes, { ciudadId: BUGA, horario: deNoche }], null, MARTES_8PM),
+    ).toBe(true)
+  })
+
+  it('mira el horario pasada la medianoche', () => {
+    // Miércoles 1:00 a. m. en Bogotá: sigue la noche del martes.
+    const miercoles1am = new Date('2026-12-09T06:00:00Z')
+    expect(sedeAbiertaAhora([{ ciudadId: TULUA, horario: deNoche }], null, miercoles1am)).toBe(true)
+  })
+
+  it('con una ciudad elegida, solo cuentan sus sedes', () => {
+    const sedes = [
+      { ciudadId: TULUA, horario: deOficina },
+      { ciudadId: BUGA, horario: deNoche },
+    ]
+    expect(sedeAbiertaAhora(sedes, TULUA, MARTES_8PM)).toBe(false)
+    expect(sedeAbiertaAhora(sedes, BUGA, MARTES_8PM)).toBe(true)
+  })
+
+  it('lo que no se sabe no esconde: sin horario cargado o sin sedes, abierta', () => {
+    expect(sedeAbiertaAhora([{ ciudadId: TULUA, horario: [] }], null, MARTES_8PM)).toBe(true)
+    expect(sedeAbiertaAhora([], null, MARTES_8PM)).toBe(true)
+    expect(sedeAbiertaAhora(undefined, null, MARTES_8PM)).toBe(true)
+  })
+
+  it('el beneficio que vale ahora no basta si el local está cerrado', () => {
+    const conSedes = [
+      comercio('Café', {
+        ciudadIds: [TULUA],
+        usosBeneficio: [uso({ tipo: 'regalo' })],
+        sedes: [{ ciudadId: TULUA, horario: deOficina }],
+      }),
+      comercio('Bar', {
+        ciudadIds: [TULUA],
+        usosBeneficio: [uso({ tipo: 'dos_por_uno' })],
+        sedes: [{ ciudadId: TULUA, horario: deNoche }],
+      }),
+      comercio('Spa', { ciudadIds: [TULUA], usosBeneficio: [uso()] }),
+    ]
+    const ver = (instante: Date) =>
+      filtrarDirectorio(conSedes, { ...SIN_FILTROS, ahora: true }, new Map(), instante).map(
+        (c) => c.nombre,
+      )
+    expect(ver(MARTES_10AM)).toEqual(['Café', 'Spa'])
+    expect(ver(MARTES_8PM)).toEqual(['Bar', 'Spa'])
+    // Sin «Disponible ahora» el horario no esconde a nadie.
+    expect(
+      filtrarDirectorio(conSedes, SIN_FILTROS, new Map(), MARTES_8PM).map((c) => c.nombre),
+    ).toEqual(['Bar', 'Café', 'Spa'])
   })
 })

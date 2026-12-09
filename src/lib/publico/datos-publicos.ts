@@ -20,6 +20,7 @@ import {
   compararNombres,
   ordenarCategorias,
   type CategoriaDeComercio,
+  type SedeHorario,
   type UsoBeneficio,
 } from './directorio'
 import { catalogoPara, faltaColumnaVisibilidad, leerVisibilidad, type Visibilidad } from '@/lib/comercios/visibilidad'
@@ -239,6 +240,12 @@ export type ComercioVitrina = {
    * no lo usa y lo recibe vacío (`sinUsos`): no viaja a su página.
    */
   usosBeneficio: UsoBeneficio[]
+  /**
+   * Sus sedes activas con su horario de atención: «Disponible ahora» pide
+   * además que alguna esté abierta (09/12/2026). Como `usosBeneficio`, el
+   * Portal Público lo recibe vacío.
+   */
+  sedes: SedeHorario[]
 }
 
 /** Una opción de filtro del directorio: una categoría o una ciudad. */
@@ -359,7 +366,7 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
       supabase.from('tipos_beneficio').select('id, codigo').limit(100),
       supabase
         .from('sucursales')
-        .select('comercio_id, ciudad_id')
+        .select('id, comercio_id, ciudad_id')
         .eq('activo', true)
         .is('deleted_at', null)
         .in('comercio_id', ids)
@@ -371,6 +378,13 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
   const sucursales = exigir(rSucursales, 'las sucursales')
   const ciudades = exigir(rCiudades, 'las ciudades')
 
+  /* Los horarios de las sedes, para «Disponible ahora». Nunca lanza: sin la
+     tabla (o si falla) llegan vacíos y ninguna sede se da por cerrada. */
+  const horarios = await leerHorariosDeSucursales(
+    supabase,
+    (sucursales ?? []).map((s) => s.id),
+  )
+
   const logoDeMarca = new Map((marcas ?? []).map((m) => [m.id, m.logo_url]))
   const nombreCategoria = new Map((categorias ?? []).map((c) => [c.id, c.nombre]))
   const nombreSubcategoria = new Map(
@@ -381,7 +395,11 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
 
   const ciudadesPorComercio = new Map<number, Set<number>>()
   const ciudadesDelClub = new Set<number>()
+  const sedesPorComercio = new Map<number, SedeHorario[]>()
   for (const s of sucursales ?? []) {
+    const sedes = sedesPorComercio.get(s.comercio_id) ?? []
+    sedes.push({ ciudadId: s.ciudad_id, horario: horarios.get(s.id) ?? [] })
+    sedesPorComercio.set(s.comercio_id, sedes)
     if (!nombreCiudad.has(s.ciudad_id)) continue
     if (!ciudadesPorComercio.has(s.comercio_id)) {
       ciudadesPorComercio.set(s.comercio_id, new Set())
@@ -453,6 +471,7 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
       visible: leerVisibilidad(c),
       tiposBeneficio: Array.from(tiposPorComercio.get(c.id) ?? []).sort(),
       usosBeneficio: usosPorComercio.get(c.id) ?? [],
+      sedes: sedesPorComercio.get(c.id) ?? [],
     }
   })
 
@@ -471,8 +490,9 @@ const catalogoEnCache = unstable_cache(
   () => circuito.ejecutar('catalogo', leerCatalogoPublico),
   // v3 (12/11/2026): cada comercio trae `tiposBeneficio`; una copia vieja no
   // lo tenía y el filtro «Beneficio» la dejaría vacía. v4 (07/12/2026):
-  // `usosBeneficio`, para «Disponible ahora».
-  ['publico-catalogo-v4'],
+  // `usosBeneficio`, para «Disponible ahora». v5 (09/12/2026): `sedes`, con
+  // su horario, para que «Disponible ahora» mire también si atienden.
+  ['publico-catalogo-v5'],
   OPCIONES_CACHE,
 )
 const cargarCatalogoPublico = cache(() =>
@@ -568,11 +588,14 @@ export const obtenerPublicidadPublica = cache(
 )
 
 /**
- * El catálogo SIN los horarios de las promociones: el Portal Público no
+ * El catálogo SIN los horarios de las promociones ni los de las sedes: el Portal Público no
  * filtra por «Disponible ahora», y así esa lista no viaja a su página.
  */
 function sinUsos(catalogo: CatalogoPublico): CatalogoPublico {
-  return { ...catalogo, comercios: catalogo.comercios.map((c) => ({ ...c, usosBeneficio: [] })) }
+  return {
+    ...catalogo,
+    comercios: catalogo.comercios.map((c) => ({ ...c, usosBeneficio: [], sedes: [] })),
+  }
 }
 
 /** El directorio del Portal Público, con sus opciones de filtro. */
