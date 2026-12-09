@@ -2495,6 +2495,77 @@ de una imagen.
   sí. Un `.mov` en HEVC del iPhone no lo abren todos los navegadores: el
   editor lo dice y pide otro archivo.
 
+**AVISOS DE BENEFICIOS en el teléfono del socio** (09/12/2026: «enviar
+notificaciones diarias de los beneficios a quien tenga la app de ORUM
+instalada, sobre todo en iOS; mensajes personalizados por beneficio; que
+la app pregunte primero y que no se sature»). Notificaciones Web Push a la
+app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
+
+- **Cuántos y cuándo** (aprobado el 09/12/2026): hasta 5 al día, a horas
+  AL AZAR entre las 8:00 a. m. y las 9:00 p. m. de Colombia —mañana
+  (8–12) uno de comida o servicio; tarde (12–6) uno de comida y uno de
+  servicio; noche (6–9) dos de comida—, con 1 h 30 min o más entre uno y
+  otro. «Pocos» = hasta 2 (tarde cualquiera + noche comida). Lógica pura y
+  probada en `lib/avisos/tramos.ts`.
+- **Qué beneficio**: uno que valga AHORA (o dentro de 45–90 min) con la
+  sede atendiendo (`disponibleCerca`: `usoDisponibleAhora` +
+  `sedeAbiertaAhora`); nunca el mismo comercio el mismo día ni dos días
+  seguidos, ni la misma promoción en 7 días (30 si es de frecuencia baja);
+  primero los favoritos, luego el plan del fin de semana (viernes y sábado
+  en la tarde, servicio), luego los que valen pocos días, luego el resto
+  (`lib/avisos/elegir.ts`). Comida o servicio sale de las categorías
+  (`grupos.ts`).
+- **El texto**: cada promoción tiene su mensaje propio
+  (`mensajes-propios.ts`, por id) y solo se usa si la promoción sigue
+  siendo la misma (tipo, valor, días y franjas: `mensajeSigueValiendo`); si
+  cambió, o es nueva, va una plantilla por tipo y categoría
+  (`mensajes.ts`). La mimosa de cumpleaños (26) y el chocolate cuando
+  llueve (85) nunca se anuncian (`PROMOCIONES_SIN_AVISO`). **Una promoción
+  nueva no necesita nada**: sale con plantilla; si se quiere un mensaje
+  propio, se añade a `MENSAJES_PROPIOS` con su `segun`.
+- **El freno** (`freno.ts`): 10 avisos seguidos sin tocar → pasa a
+  «Pocos»; 24 → se pausa hasta que el socio pulse «Reanudar» en la campana.
+  Tocar un aviso lo anota el service worker (`/api/avisos/tocado`).
+- **Pregunta ORUM antes que el teléfono** (texto aprobado el 09/12/2026):
+  la tarjeta «¿Te avisamos de tus beneficios?» (`PreguntaAvisos`) va en el
+  Inicio, encima del aviso de la novedad, desde la SEGUNDA visita, con la
+  app que admite avisos y el permiso sin rechazar; «Ahora no» la calla 30
+  días y, a la segunda, para siempre (`debePreguntar`, puro y probado). El
+  permiso del sistema se pide DENTRO del toque de «Sí, avísame»
+  (`suscribir`, primera línea): en el iPhone, rechazado una vez ya no se
+  vuelve a preguntar. La campana de la cabecera (`BotonAvisos` +
+  `VentanaAvisos`, dos piezas como el carnet) enciende, apaga, cambia
+  cuántos (desde mañana), reanuda y manda uno de prueba (3 por hora); a un
+  iPhone sin la app instalada le explica cómo instalarla.
+- **El envío**: Vercel Cron llama a `/api/avisos` cada 10 minutos
+  (`vercel.json`, con `CRON_SECRET`). Cada corrida sortea el día de quien
+  aún no lo tiene (una fila por aviso en `avisos_envios`, `programado`) y
+  envía lo que ya tocó: lo reclama con un cambio atómico
+  `programado → enviando`, elige el beneficio EN ESE MOMENTO y lo manda a
+  todos los teléfonos del socio. Más de 40 min tarde = `vencido` (no se
+  manda un «hoy hasta las 12» a las 12:30). Una suscripción que contesta
+  404/410 se borra. Al activar a media tarde, el resto del día se sortea
+  en el acto. **Cerrar sesión borra la suscripción de ese teléfono**
+  (cookie `orum_aviso`, solo la clave de la suscripción).
+- **El interruptor general son variables de Vercel**: `AVISOS_MODO`
+  (`apagado` por defecto · `piloto` · `todos`), `AVISOS_PILOTO` (números de
+  carnet) y `AVISOS_EN_SECO=1` (calcula y anota, no envía). Más las llaves
+  `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+  Todas en `.env.example`. Apagado, el portal no enseña nada.
+- **Base**: `supabase/migrations/20261209120000_avisos_beneficios.sql`, SE
+  APLICA A MANO (`avisos_preferencias`, `avisos_suscripciones`,
+  `avisos_envios`; RLS sin políticas, solo `service_role`); comprobación en
+  `supabase/verificacion/avisos_beneficios_verificacion.sql`. Sin ella, el
+  portal no enseña nada y la tarea responde «Falta la migración».
+- **El service worker** (`public/sw.js`, `orum-v3`) pinta el aviso
+  (`push`) y al tocarlo abre la ficha del comercio en la app
+  (`notificationclick`). Sigue siendo ES2017 a mano.
+- Vista previa sin enviar nada, con el catálogo real en solo lectura:
+  `/dev/avisos` (la tarjeta `?tarjeta=`, la ventana `?ventana=` y lo que
+  recibiría un socio varios días seguidos: `?dias=7`, `?cantidad=pocos`,
+  `?semilla=`).
+- ⚠️ **Sin probar en un teléfono real** (ver «Deuda conocida» #20).
+
 **Una contraseña NUEVA tiene que ser segura** (27/10/2026: «que el
 usuario no pueda poner una contraseña insegura»; con las fuentes oficiales:
 NIST SP 800-63B-4 §3.1.1.2 y el Authentication Cheat Sheet de OWASP). Hay
@@ -3099,6 +3170,14 @@ existe antes. Con Node 20 el instalador falla con `No such built-in module`.
     (su última consulta tiene que salir vacía). **Una política nueva sobre
     datos de socios usa `es_super_admin()`, nunca `es_admin()` ni
     `es_administracion()`.**
+20. **Los avisos de beneficios (09/12/2026) no se han probado en un
+    teléfono real** ni con sesión: falta aplicar la migración
+    `20261209120000`, crear las llaves VAPID y `CRON_SECRET` en Vercel,
+    encender `AVISOS_MODO=piloto` con unos pocos carnets (primero con
+    `AVISOS_EN_SECO=1`), y comprobar en un iPhone con la app instalada
+    (iOS 16.4+) y en un Android que la tarjeta pregunta, que el permiso sale,
+    que el de prueba llega y que tocarlo abre la ficha. Se miró en
+    `/dev/avisos` (1280 y 375 px) con datos falsos y el catálogo real.
 18. **Los navegadores antiguos no se han probado en un teléfono real**
     (01/12/2026), ni con sesión: entrar, vender en la caja, guardar en el
     panel y escanear con la cámara. Tampoco en un iPhone antiguo (Safari 12

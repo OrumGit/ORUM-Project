@@ -7,6 +7,9 @@ import { TopComerciosSocio } from '@/components/comercios/top-comercios'
 import { obtenerAnunciosVisibles } from '@/lib/anuncios/consultas'
 import { hayTop } from '@/lib/comercios/top-comercios'
 import { leerTopComercios } from '@/lib/comercios/top-comercios-datos'
+import { PreguntaAvisos, type PreferenciasPregunta } from '@/components/avisos/pregunta-avisos'
+import { admiteSocio, leerConfigAvisos } from '@/lib/avisos/pregunta'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export const metadata = { title: 'Comercios y beneficios · ORUM' }
 
@@ -40,7 +43,7 @@ export default async function MiembrosHomePage() {
   const miembro = await requireMiembroVigente()
   const supabase = await createClient()
 
-  const [{ directorio, top }, { data: filasFavoritos }, novedades] = await Promise.all([
+  const [{ directorio, top }, { data: filasFavoritos }, novedades, avisos] = await Promise.all([
     /* El top se cruza con el catálogo (nombre, logo, categorías), así que
        espera al directorio —que sale de caché—; mientras tanto corren las
        otras dos lecturas. */
@@ -68,6 +71,7 @@ export default async function MiembrosHomePage() {
       también filtra).
     */
     obtenerAnunciosVisibles(supabase, 'miembros'),
+    leerPreguntaAvisos(miembro.id, miembro.numeroMembresia),
   ])
   const favoritos = (filasFavoritos ?? []).map((f) => f.comercio_id)
 
@@ -83,10 +87,32 @@ export default async function MiembrosHomePage() {
       favoritos={favoritos}
       aviso={
         <>
+          {avisos && <PreguntaAvisos preferencias={avisos} />}
           <AvisoNovedad novedad={novedades[0] ?? null} href="/miembros/novedades" />
           {hayTop(top) && <TopComerciosSocio top={top} />}
         </>
       }
     />
   )
+}
+
+/*
+  LO QUE LA TARJETA «¿TE AVISAMOS…?» NECESITA DEL SERVIDOR (09/12/2026): si
+  dijo «Ahora no» o los apagó. Lo demás (permiso, suscripción, visitas) lo
+  mira el teléfono. `null` = este socio no ve avisos (modo apagado o fuera del
+  piloto), o la tabla aún no existe.
+*/
+async function leerPreguntaAvisos(miembroId: number, numero: string): Promise<PreferenciasPregunta | null> {
+  if (!admiteSocio(leerConfigAvisos(process.env), numero)) return null
+  const { data, error } = await createAdminClient({ tiempoMaximoMs: 5_000 })
+    .from('avisos_preferencias')
+    .select('activos, rechazos, ultimo_rechazo_at, apagados_at')
+    .eq('miembro_id', miembroId)
+    .maybeSingle()
+  if (error) return null
+  return {
+    rechazos: data?.rechazos ?? 0,
+    ultimoRechazo: data?.ultimo_rechazo_at ?? null,
+    apagadosAMano: Boolean(data?.apagados_at) && !data?.activos,
+  }
 }

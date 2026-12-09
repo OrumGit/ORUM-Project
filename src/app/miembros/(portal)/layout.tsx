@@ -10,6 +10,8 @@ import { PieSitio } from '@/components/pie/pie-sitio'
 import { AvisoInstalar } from '@/components/pwa/instalar-movil'
 import { WhatsAppFlotante } from '@/components/ui/whatsapp-flotante'
 import { TransicionesDeRuta } from '@/components/ui/transiciones-ruta'
+import { BotonAvisos, VentanaAvisos } from '@/components/avisos/ventana-avisos'
+import { admiteSocio, leerConfigAvisos } from '@/lib/avisos/pregunta'
 import escaparate from '@/app/(publico)/escaparate.module.css'
 import { cerrarSesionMiembro } from '../login/actions'
 import { BotonCarnet, ProveedorCarnet, VentanaCarnet } from './_components/boton-carnet'
@@ -56,6 +58,9 @@ export default async function MiembrosLayout({
     obtenerDatosCarnet(perfil.userId),
   ])
   const soporte = config?.valor ?? null
+  /* Los avisos de beneficios (09/12/2026): solo con membresía vigente y si el
+     socio está en el modo encendido (`AVISOS_MODO`, `AVISOS_PILOTO`). */
+  const avisos = carnet !== null && admiteSocio(leerConfigAvisos(process.env), carnet.numeroMembresia)
 
   return (
     /*
@@ -76,6 +81,8 @@ export default async function MiembrosLayout({
             las píldoras de contorno se lean sobre negro. */}
         <div className={[styles.acciones, escaparate.sobreFoto].join(' ')}>
           {carnet && <BotonCarnet />}
+
+          {avisos && <BotonAvisos />}
 
           {/* Solo en móvil: desde 768px la navegación ya trae «Movimientos».
               Solo icono; el nombre accesible lo dice `aria-label`. */}
@@ -134,6 +141,7 @@ export default async function MiembrosLayout({
         salía oscura. Aquí hereda el claro del portal (el carnet pinta su negro).
       */}
       {carnet && <VentanaCarnet datos={carnet} />}
+      {avisos && <VentanaAvisos />}
     </div>
     </ProveedorCarnet>
   )

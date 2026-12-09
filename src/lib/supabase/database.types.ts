@@ -24,6 +24,19 @@ export type EstadoMembresia = 'activa' | 'vencida' | 'cancelada' | 'suspendida'
 
 type Timestamp = string // timestamptz llega como ISO string
 
+/** Los estados de un aviso de beneficios (`avisos_envios.estado`). */
+export type EstadoAvisoEnvio =
+  | 'programado'
+  | 'enviando'
+  | 'enviado'
+  | 'sin_candidato'
+  | 'sin_destino'
+  | 'fallido'
+  | 'seco'
+  | 'vencido'
+  | 'omitido'
+  | 'prueba'
+
 export type Database = {
   public: {
     Tables: {
@@ -759,6 +772,105 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      /** Avisos de beneficios: una fila por socio (20261209120000, a mano). Solo `service_role`. */
+      avisos_preferencias: {
+        Row: {
+          miembro_id: number
+          activos: boolean
+          cantidad: 'normal' | 'pocos'
+          rechazos: number
+          ultimo_rechazo_at: Timestamp | null
+          apagados_at: Timestamp | null
+          reanudados_at: Timestamp | null
+          created_at: Timestamp
+          updated_at: Timestamp
+        }
+        Insert: {
+          miembro_id: number
+          activos?: boolean
+          cantidad?: 'normal' | 'pocos'
+          rechazos?: number
+          ultimo_rechazo_at?: Timestamp | null
+          apagados_at?: Timestamp | null
+          reanudados_at?: Timestamp | null
+          created_at?: Timestamp
+          updated_at?: Timestamp
+        }
+        Update: Partial<Database['public']['Tables']['avisos_preferencias']['Insert']>
+        Relationships: []
+      }
+      /** Avisos de beneficios: una fila por teléfono (20261209120000, a mano). Solo `service_role`. */
+      avisos_suscripciones: {
+        Row: {
+          id: number
+          miembro_id: number
+          clave: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          plataforma: string | null
+          fallos: number
+          ultimo_envio_at: Timestamp | null
+          created_at: Timestamp
+          updated_at: Timestamp
+        }
+        Insert: {
+          id?: number
+          miembro_id: number
+          clave?: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          plataforma?: string | null
+          fallos?: number
+          ultimo_envio_at?: Timestamp | null
+          created_at?: Timestamp
+          updated_at?: Timestamp
+        }
+        Update: Partial<Database['public']['Tables']['avisos_suscripciones']['Insert']>
+        Relationships: []
+      }
+      /** Avisos de beneficios: cada aviso del día (20261209120000, a mano). Solo `service_role`. */
+      avisos_envios: {
+        Row: {
+          id: number
+          miembro_id: number
+          fecha: string
+          orden: number | null
+          tramo: 'manana' | 'tarde' | 'noche'
+          tipo: 'comida' | 'servicio' | 'cualquiera'
+          programado_para: Timestamp
+          estado: EstadoAvisoEnvio
+          procesado_at: Timestamp | null
+          comercio_id: number | null
+          promocion_id: number | null
+          titulo: string | null
+          cuerpo: string | null
+          clave: string
+          tocado_at: Timestamp | null
+          created_at: Timestamp
+        }
+        Insert: {
+          id?: number
+          miembro_id: number
+          fecha: string
+          orden?: number | null
+          tramo: 'manana' | 'tarde' | 'noche'
+          tipo: 'comida' | 'servicio' | 'cualquiera'
+          programado_para: Timestamp
+          estado?: EstadoAvisoEnvio
+          procesado_at?: Timestamp | null
+          comercio_id?: number | null
+          promocion_id?: number | null
+          titulo?: string | null
+          cuerpo?: string | null
+          clave?: string
+          tocado_at?: Timestamp | null
+          created_at?: Timestamp
+        }
+        Update: Partial<Database['public']['Tables']['avisos_envios']['Insert']>
+        Relationships: []
       }
       /** Copia temporal de las solicitudes de aliado (20261128120000, a mano). Solo `service_role`. */
       solicitudes_aliado: {

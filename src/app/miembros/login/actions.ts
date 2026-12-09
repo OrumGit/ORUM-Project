@@ -1,11 +1,14 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPerfilActual } from '@/lib/auth/auth'
 import { ERROR_TURNSTILE, verificarTurnstileDeFormulario } from '@/lib/auth/turnstile-request'
 import { cupoDeLogin, ERROR_LIMITE_LOGIN, reiniciarLogin } from '@/lib/auth/limitador'
 import { resolverCorreoPorNumeroMembresia } from '@/lib/miembros/auth-miembro'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { COOKIE_AVISOS } from '@/lib/avisos/telefono'
 
 export type LoginMiembroState = { error?: string }
 
@@ -63,7 +66,28 @@ export async function iniciarSesionMiembro(
 
 /** Cierra la sesión actual y vuelve al login de miembros. */
 export async function cerrarSesionMiembro() {
+  await olvidarAvisosDeEsteTelefono()
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect('/miembros/login')
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Al cerrar sesión, este teléfono deja de recibir los avisos de beneficios
+ * del socio (un teléfono prestado no sigue avisando a otro). Lo dice la
+ * cookie que dejó `activarAvisos`; sin ella, o sin la tabla, no hace nada.
+ */
+async function olvidarAvisosDeEsteTelefono() {
+  try {
+    const almacen = await cookies()
+    const clave = almacen.get(COOKIE_AVISOS)?.value
+    if (!clave) return
+    almacen.delete(COOKIE_AVISOS)
+    if (!UUID.test(clave)) return
+    await createAdminClient({ tiempoMaximoMs: 5_000 }).from('avisos_suscripciones').delete().eq('clave', clave)
+  } catch (e) {
+    console.error('[avisos] olvidar el teléfono al salir:', (e as Error)?.message)
+  }
 }
