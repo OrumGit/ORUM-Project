@@ -1,8 +1,8 @@
 /* ==========================================================================
-   EL HORARIO DE ATENCIÓN DE UNA SEDE  ·  cuarta versión (29/10/2026)
-   Una fila más de la sede, como la dirección y el teléfono: el reloj dorado
-   a la izquierda, el estado en una frase y la semana en dos columnas. Peso
-   normal en todo; solo la palabra del estado lleva color.
+   EL HORARIO DE ATENCIÓN DE UNA SEDE  ·  quinta versión (09/12/2026)
+   En la ficha, UNA fila como la dirección y el teléfono: el reloj dorado, el
+   estado en una frase y «Ver horario». La semana, en una ventana encima.
+   Peso normal en todo; solo la palabra del estado lleva color.
    ========================================================================== */
 
 .horario {
@@ -19,18 +19,14 @@
   color: var(--brand);
 }
 
-.cuerpo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.linea {
+  margin: 0;
   min-width: 0;
+  color: var(--text-2);
 }
 
-/* --- El estado: una frase ----------------------------------------------------- */
-
-.estado {
-  margin: 0;
-  color: var(--text-2);
+.separador {
+  color: var(--text-3);
 }
 
 /* La palabra lleva el color; el texto la dice igual. */
@@ -47,57 +43,174 @@
   color: var(--warning);
 }
 
-/* --- La semana ------------------------------------------------------------------ */
+/* --- «Ver horario»: un enlace de la ficha que abre la ventana ----------------- */
 
-.semana {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 2px var(--space-5);
+.ver {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--brand);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  /* `translate` sin `scale`: desactiva el acuse global de globals.css §4b. */
+  scale: 1;
+  transition:
+    translate var(--dur-fast) var(--ease-out),
+    text-decoration-color var(--dur-fast) var(--ease-out);
+}
+
+/* Se ve pequeño; se toca grande. */
+.ver::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--tap-min));
+  height: var(--tap-min);
+  translate: -50% -50%;
+}
+
+.verIcono {
+  flex-shrink: 0;
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+
+.ver:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+@media (hover: hover) {
+  .ver:hover {
+    translate: 0 -1px;
+    text-decoration-color: currentColor;
+  }
+
+  .ver:hover .verIcono {
+    translate: 2px 0;
+  }
+}
+
+.ver:active {
+  translate: 0 1px;
+}
+
+/* --- La ventana ------------------------------------------------------------------ */
+
+.ventana {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* El estado de ahora, arriba y en grande: lo primero que se pregunta. */
+.ahora {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   margin: 0;
+  font-size: var(--t-body-size);
+  line-height: 1.45;
 }
 
-.fila {
-  display: contents;
+.ahoraIcono {
+  flex-shrink: 0;
+  margin-top: calc((1lh - 18px) / 2);
+  color: var(--brand);
 }
 
-.dias {
+.ahoraTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ahoraDetalle {
+  font-size: var(--t-callout-size);
   color: var(--text-2);
 }
 
-.horas {
+/* Un día por renglón, separados por un filo fino. */
+.dias {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-callout-size);
+  line-height: 1.45;
+}
+
+.dia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-2);
+}
+
+.dias > .dia:last-child {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* El día, y debajo «Hoy» si lo es: al lado no cabría en 320 px. */
+.diaNombre {
   display: flex;
   flex-direction: column;
-  margin: 0;
+  min-width: 0;
+}
+
+/* Las horas, alineadas a la derecha y un turno por renglón. */
+.diaHoras {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
+.cerrado {
+  color: var(--text-3);
+}
+
 .pausa {
+  font-size: var(--t-footnote-size);
   color: var(--text-3);
 }
 
-.hoy {
-  color: var(--text-3);
-}
-
-/* Con varias filas y ya sabido qué día es: hoy en tinta plena, el resto un
-   paso más claro. Sin negrita. */
-.semana[data-marca-hoy] .fila:not([data-hoy]) .horas {
-  color: var(--text-2);
-}
-
-.fila[data-hoy] .dias {
+/* Hoy: peso y la palabra «Hoy». Nunca un relleno. */
+.dia[data-hoy] {
   color: var(--text);
 }
 
-/* Estrecho: los días encima de sus horas. */
-@media (max-width: 360px) {
-  .semana {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0;
-  }
+.dia[data-hoy] .diaNombre,
+.dia[data-hoy] .diaHoras {
+  font-weight: 600;
+}
 
-  .horas {
-    margin-bottom: var(--space-1);
-  }
+.dia[data-hoy] .pausa {
+  font-weight: 400;
+}
+
+.marcaHoy {
+  font-size: var(--t-footnote-size);
+  font-weight: 600;
+  color: var(--brand);
+}
+
+/* Los festivos, un poco aparte: no son un día de la semana. */
+.dia[data-festivos] {
+  margin-top: var(--space-3);
 }

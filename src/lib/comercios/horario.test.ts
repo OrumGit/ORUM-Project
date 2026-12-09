@@ -11,6 +11,7 @@ import {
   normalizarHora,
   partesEstado,
   resumenHorario,
+  semanaCompleta,
   sinCortarHoras,
   textoEstado,
   textoGrupo,
@@ -333,5 +334,60 @@ describe('para leer, sin abreviar', () => {
       pausa: null,
     })
     expect(jornadaLegible(dia(1, null, null)).cerrado).toBe(true)
+  })
+})
+
+describe('semanaCompleta (la ventana del horario)', () => {
+  const fila = (dia: number, abre: string | null, cierra: string | null, alm?: [string, string]) => ({
+    dia,
+    abre,
+    cierra,
+    almuerzoDesde: alm?.[0] ?? null,
+    almuerzoHasta: alm?.[1] ?? null,
+  })
+  // Lunes a viernes con almuerzo; sábado corto; domingo sin fila; festivos cerrado.
+  const horario = [
+    ...[1, 2, 3, 4, 5].map((d) => fila(d, '08:00', '18:00', ['12:00', '14:00'])),
+    fila(6, '09:00', '13:00'),
+    fila(DIA_FESTIVOS, null, null),
+  ]
+
+  it('los siete días por su nombre, en orden, y los festivos aparte', () => {
+    const { dias, festivos } = semanaCompleta(horario, null)
+    expect(dias.map((d) => d.nombre)).toEqual([
+      'Lunes',
+      'Martes',
+      'Miércoles',
+      'Jueves',
+      'Viernes',
+      'Sábado',
+      'Domingo',
+    ])
+    expect(festivos?.nombre).toBe('Festivos')
+    expect(festivos?.cerrado).toBe(true)
+    expect(dias.some((d) => d.esHoy)).toBe(false)
+  })
+
+  it('cada día dice sus turnos y su almuerzo; sin fila, cerrado', () => {
+    const { dias } = semanaCompleta(horario, null)
+    expect(dias[0].turnos).toEqual(['8:00 a. m. – 12:00 p. m.', '2:00 p. m. – 6:00 p. m.'])
+    expect(dias[0].almuerzo).toBe('Almuerzo 12:00 – 2:00 p. m.')
+    expect(dias[5]).toMatchObject({ cerrado: false, turnos: ['9:00 a. m. – 1:00 p. m.'], almuerzo: null })
+    expect(dias[6]).toMatchObject({ cerrado: true, turnos: [] })
+  })
+
+  it('señala hoy; si hoy es festivo y hay fila de festivos, esa', () => {
+    // Miércoles 9 de diciembre de 2026.
+    expect(semanaCompleta(horario, '2026-12-09').dias.filter((d) => d.esHoy).map((d) => d.nombre)).toEqual([
+      'Miércoles',
+    ])
+    // Martes 8 de diciembre: festivo (Inmaculada Concepción).
+    const festivo = semanaCompleta(horario, '2026-12-08')
+    expect(festivo.festivos?.esHoy).toBe(true)
+    expect(festivo.dias.some((d) => d.esHoy)).toBe(false)
+    // Sin fila de festivos, el festivo se rige por su día.
+    const sinFestivos = semanaCompleta(horario.slice(0, -1), '2026-12-08')
+    expect(sinFestivos.festivos).toBeNull()
+    expect(sinFestivos.dias.find((d) => d.esHoy)?.nombre).toBe('Martes')
   })
 })

@@ -1372,6 +1372,20 @@ función `reemplazar_horario_sucursal` (`service_role`), que además toca
   renglón (`jornadaLegible`, `rangoCompleto`) y el almuerzo dicho con
   palabras. Todo texto con horas se pinta con
   `sinCortarHoras` (no parte «a. m.» ni un rango).
+  **Quinta versión, 09/12/2026: la semana YA NO va en la ficha** («ocupan
+  demasiado espacio y dañan el diseño; que se vea solo si está abierto o
+  no, y un "ver más" que abra una ventana encima con el horario completo»).
+  En la ficha queda UNA fila: «Abierto ahora · cierra a las 2:00 p. m. ·
+  Ver horario ›» (antes de saber la hora, «Horario de atención · Ver
+  horario»). «Ver horario» abre un `Overlay` (diálogo en el ordenador,
+  hoja en el teléfono; funciona también encima de la ficha que ya abre
+  encima) con la dirección de la sede, el estado de ahora arriba y CADA
+  DÍA por su nombre, de lunes a domingo, y los festivos al final
+  (`semanaCompleta`, pura y probada): un turno por renglón a la derecha,
+  el almuerzo corto debajo («Almuerzo 12:00 – 2:00 p. m.») y hoy con peso
+  y la palabra «Hoy» debajo del día, nunca con un relleno. Un día sin fila
+  se lee «Cerrado». **No vuelvas a pintar la semana en la ficha.** Vale
+  para las dos fichas (la del socio y la pública), que son la misma.
 - **La sede, una fila por dato** (28/10/2026): dirección, teléfono y horario,
   cada uno con su icono DORADO a la izquierda y el texto en TINTA. **El
   teléfono va como la dirección** —enlace en tinta con el subrayado fino,
@@ -1451,7 +1465,12 @@ lectura que el horario de la sede: el calendario dorado, una frase de
 estado donde solo la PALABRA lleva su color (`partesDisponibilidad`:
 «Disponible ahora · hasta las 9:30 a. m.», «Disponible hoy», «Hoy desde
 las 6:00 p. m.», «Hoy no disponible»; de cliente, `useInstanteAlMinuto`) y
-debajo los días con sus horas (`cuandoUsarlo`), en peso normal; y
+debajo los días con sus horas (`cuandoUsarlo`), en peso normal —días a
+la izquierda y horas a la derecha, y si no caben en un renglón las horas
+BAJAN al siguiente (09/12/2026: era una rejilla con los días en `auto` y,
+con «Martes, miércoles, sábado y domingo», «Todo el día» se partía palabra
+a palabra y se salía de la tarjeta; la vista previa del panel tenía el
+mismo fallo)—; y
 «Condiciones: …» pequeño y gris. **No vuelvas al recuadro hundido, al
 rótulo «CUÁNDO PUEDES USARLO» en versales, a la píldora con punto ni a la
 negrita.** La caja del comercio sigue con el texto corto del cajero

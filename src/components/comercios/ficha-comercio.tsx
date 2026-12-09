@@ -182,7 +182,12 @@ export function FichaComercio({
                     </p>
                   )}
 
-                  {s.horario && s.horario.length > 0 && <HorarioSede horario={s.horario} />}
+                  {s.horario && s.horario.length > 0 && (
+                    <HorarioSede
+                      horario={s.horario}
+                      lugar={s.direccion ? `${s.direccion}${s.ciudadNombre ? `, ${s.ciudadNombre}` : ''}` : s.nombre}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
