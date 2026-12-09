@@ -2537,6 +2537,17 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   `VentanaAvisos`, dos piezas como el carnet) enciende, apaga, cambia
   cuántos (desde mañana), reanuda y manda uno de prueba (3 por hora); a un
   iPhone sin la app instalada le explica cómo instalarla.
+  **TOCAR LA CAMPANA YA ACTIVA** (09/12/2026, primera prueba en un
+  teléfono: «le doy a activar y no aparece nada; que de una el celular me
+  pida activar»): si el teléfono aún no ha preguntado, el permiso se pide
+  en el mismo toque de la campana; si ya dio permiso y ese teléfono no está
+  suscrito, se suscribe solo. Solo se queda quieta si el socio los apagó a
+  mano o el permiso está rechazado. Todo pasa por `activarEnEsteTelefono`
+  (`push-cliente.ts`), que usan la campana, el interruptor y la tarjeta, y
+  **ningún fallo es mudo**: cada motivo tiene su texto (`textoDelFallo`),
+  con código para los que tiene que ver el equipo (A1 sin llave pública en
+  la compilación, A2 el service worker no llegó —ahora se registra ahí
+  mismo si faltaba—, A3 el teléfono rechazó la suscripción).
 - **El envío**: Vercel Cron llama a `/api/avisos` cada 10 minutos
   (`vercel.json`, con `CRON_SECRET`). Cada corrida sortea el día de quien
   aún no lo tiene (una fila por aviso en `avisos_envios`, `programado`) y

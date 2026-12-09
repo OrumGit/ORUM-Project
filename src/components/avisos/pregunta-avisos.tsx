@@ -4,16 +4,16 @@ import { useEffect, useId, useState } from 'react'
 import { BellRing, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Radio } from '@/components/ui/toggle'
-import { activarAvisos, decirAhoraNo } from '@/app/miembros/(portal)/avisos-actions'
+import { decirAhoraNo } from '@/app/miembros/(portal)/avisos-actions'
 import { ahoraEnBogota } from '@/lib/comercios/horario'
 import { contarVisita, debePreguntar, leerVisitas } from '@/lib/avisos/pregunta'
 import type { CantidadAvisos } from '@/lib/avisos/tramos'
 import {
+  activarEnEsteTelefono,
   avisosSoportados,
   guardarTextoVisitas,
   leerTextoVisitas,
   permisoActual,
-  suscribir,
   suscripcionActual,
 } from './push-cliente'
 import estilos from './avisos.module.css'
@@ -83,21 +83,14 @@ export function PreguntaAvisos({
 
   async function aceptar() {
     if (vistaPrevia) return
+    // Pide el permiso en su primera línea: sigue dentro del toque.
+    const pendiente = activarEnEsteTelefono(cantidad)
     setFase('trabajando')
     setError('')
-    // `suscribir` pide el permiso en su primera línea: sigue dentro del toque.
-    const r = await suscribir()
-    if (!r.ok) {
-      setFase(r.motivo === 'denegado' ? 'denegado' : 'error')
-      if (r.motivo !== 'denegado') setError('Tu teléfono no dejó activar los avisos. Inténtalo de nuevo.')
-      return
-    }
-    const guardado = await activarAvisos({ ...r.datos, cantidad })
-    if (guardado.ok) setFase('lista')
-    else {
-      setFase('error')
-      setError(guardado.error)
-    }
+    const r = await pendiente
+    if (r.ok) return setFase('lista')
+    setFase(r.motivo === 'denegado' ? 'denegado' : 'error')
+    if (r.motivo !== 'denegado') setError(r.texto)
   }
 
   async function ahoraNo() {

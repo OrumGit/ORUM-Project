@@ -7,7 +7,6 @@ import { Overlay } from '@/components/ui/overlay'
 import { Radio, Switch } from '@/components/ui/toggle'
 import { Skeleton } from '@/components/ui/feedback'
 import {
-  activarAvisos,
   apagarAvisos,
   cambiarCantidadAvisos,
   enviarAvisoDePrueba,
@@ -17,13 +16,13 @@ import {
 } from '@/app/miembros/(portal)/avisos-actions'
 import type { CantidadAvisos } from '@/lib/avisos/tramos'
 import {
+  activarEnEsteTelefono,
   avisosSoportados,
   cancelarSuscripcion,
   EVENTO_ABRIR_AVISOS,
   faltaInstalarEnIPhone,
   pedirVentanaAvisos,
   permisoActual,
-  suscribir,
   suscripcionActual,
 } from './push-cliente'
 import estilos from './avisos.module.css'
@@ -56,6 +55,7 @@ export function BotonAvisos({ className }: { className?: string }) {
 
 type Vista =
   | { tipo: 'cargando' }
+  | { tipo: 'activando' }
   | { tipo: 'instalar' }
   | { tipo: 'no-soportado' }
   | { tipo: 'error' }
@@ -72,11 +72,34 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
 
   useEffect(() => {
     if (vistaPrevia) return
+    // Se atiende EN el toque de la campana (el evento es síncrono). Encargo
+    // del 09/12/2026: «que de una el celular me pida activar la
+    // notificación». Si el teléfono aún no ha preguntado, pregunta ya; si ya
+    // dio permiso y este teléfono no está suscrito, se suscribe solo. Solo
+    // se queda quieto si el socio los apagó a mano o el permiso se rechazó.
     const abrir = () => {
       setAbierta(true)
       setMensaje(null)
+      if (avisosSoportados() && permisoActual() === 'default') {
+        setVista({ tipo: 'activando' })
+        void activarEnEsteTelefono('normal').then(async (r) => {
+          if (!r.ok) setMensaje({ tono: 'error', texto: r.texto })
+          else setMensaje({ tono: 'ok', texto: 'Listo, tus avisos quedaron activados.' })
+          setVista(await cargar())
+        })
+        return
+      }
       setVista({ tipo: 'cargando' })
-      void cargar().then(setVista)
+      void cargar().then(async (v) => {
+        const activarSolo =
+          v.tipo === 'listo' && v.permiso === 'granted' && !v.estado.suscritoAqui && !v.estado.apagadosAMano
+        if (!activarSolo) return setVista(v)
+        setVista({ tipo: 'activando' })
+        const r = await activarEnEsteTelefono(v.estado.cantidad)
+        if (!r.ok) setMensaje({ tono: 'error', texto: r.texto })
+        else setMensaje({ tono: 'ok', texto: 'Listo, tus avisos quedaron activados.' })
+        setVista(await cargar())
+      })
     }
     window.addEventListener(EVENTO_ABRIR_AVISOS, abrir)
     return () => window.removeEventListener(EVENTO_ABRIR_AVISOS, abrir)
@@ -88,17 +111,14 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
 
   async function encender() {
     if (vistaPrevia) return
+    // `activarEnEsteTelefono` pide el permiso en su primera línea: sigue
+    // dentro del toque. Nada de esperas antes.
+    const cantidad = vista.tipo === 'listo' ? vista.estado.cantidad : 'normal'
+    const pendiente = activarEnEsteTelefono(cantidad)
     setOcupado(true)
     setMensaje(null)
-    const cantidad = vista.tipo === 'listo' ? vista.estado.cantidad : 'normal'
-    // Pide el permiso en su primera línea: sigue dentro del toque.
-    const r = await suscribir()
-    if (r.ok) {
-      const guardado = await activarAvisos({ ...r.datos, cantidad })
-      if (!guardado.ok) setMensaje({ tono: 'error', texto: guardado.error })
-    } else if (r.motivo === 'fallo') {
-      setMensaje({ tono: 'error', texto: 'Tu teléfono no dejó activar los avisos. Inténtalo de nuevo.' })
-    }
+    const r = await pendiente
+    setMensaje(r.ok ? { tono: 'ok', texto: 'Listo, tus avisos quedaron activados.' } : { tono: 'error', texto: r.texto })
     await recargar()
     setOcupado(false)
   }
@@ -161,6 +181,15 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
           <div aria-busy="true" aria-label="Cargando tus avisos" className={estilos.cargando}>
             <Skeleton height="44px" />
             <Skeleton height="88px" />
+          </div>
+        )}
+
+        {vista.tipo === 'activando' && (
+          <div aria-busy="true" className={estilos.cargando}>
+            <p className={estilos.texto} role="status">
+              Activando tus avisos… Si el teléfono pregunta, toca <strong>Permitir</strong>.
+            </p>
+            <Skeleton height="44px" />
           </div>
         )}
 

@@ -52,6 +52,7 @@ const VENTANAS: Record<string, VistaPreviaAvisos> = {
   denegado: { tipo: 'listo', permiso: 'denied', estado: base({}) },
   instalar: { tipo: 'instalar' },
   cargando: { tipo: 'cargando' },
+  activando: { tipo: 'activando' },
 }
 
 function base(p: Partial<Extract<VistaPreviaAvisos, { tipo: 'listo' }>['estado']>) {
