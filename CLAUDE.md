@@ -2541,6 +2541,14 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
 - **El freno** (`freno.ts`): 10 avisos seguidos sin tocar → pasa a
   «Pocos»; 24 → se pausa hasta que el socio pulse «Reanudar» en la campana.
   Tocar un aviso lo anota el service worker (`/api/avisos/tocado`).
+- **SOLO EN EL TELÉFONO** (10/12/2026, tras ver un error al activarlos en
+  un PC: «avisos solo en el teléfono; en el ordenador no se ofrecen»). En
+  un ordenador no sale la tarjeta, Configuración no lista «Ajustes de
+  avisos», la bandeja no ofrece activarlos ni ajustarlos (sí enseña lo que
+  llegó al teléfono) y `suscribir` no suscribe nada. Teléfono = iPhone,
+  iPad o Android (`esTelefono`, `avisosEnEsteAparato` en `push-cliente.ts`;
+  `useEnTelefono` en `estado-aqui.ts`, `false` en el servidor). No vuelvas
+  a ofrecerlos en el ordenador sin que el propietario lo pida.
 - **Pregunta ORUM antes que el teléfono** (texto aprobado el 09/12/2026):
   la tarjeta «¿Te avisamos de tus beneficios?» (`PreguntaAvisos`) va en el
   Inicio, encima del aviso de la novedad, desde la SEGUNDA visita, con la
@@ -2565,8 +2573,9 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   la compilación, A2 el service worker no llegó —ahora se registra ahí
   mismo si faltaba—, A3 el navegador rechazó la suscripción).
   **El texto dice el aparato y la causa** (10/12/2026, primer reporte desde
-  un PC: «Tu teléfono no dejó activar los avisos (código A3)»): en un
-  ordenador habla de «este navegador», no de «tu teléfono», y el error de
+  un PC: «Tu teléfono no dejó activar los avisos (código A3)»; desde ese día
+  el PC ya no los ofrece, pero los textos siguen sabiendo hablar de «este
+  navegador»), y el error de
   `pushManager.subscribe` se clasifica (`lib/avisos/fallo-suscripcion.ts`,
   puro y probado): `AbortError` = no llegó a su servicio de avisos (A3-S;
   en Brave, que lo trae apagado, dice qué activar; en un PC, la VPN, el

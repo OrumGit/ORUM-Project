@@ -38,6 +38,21 @@ export function avisosSoportados(): boolean {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 }
 
+/**
+ * ¿Es un teléfono (o una tableta)? Los avisos son SOLO del teléfono
+ * (10/12/2026, encargo del propietario tras ver el error en un PC: «avisos
+ * solo en el teléfono; en el ordenador no se ofrecen»). En un ordenador no se
+ * pregunta, no se ofrecen los ajustes ni se suscribe nada.
+ */
+export function esTelefono(): boolean {
+  return esIOS() || esAndroid()
+}
+
+/** Avisos posibles AQUÍ: un teléfono cuyo navegador (o app) los admite. */
+export function avisosEnEsteAparato(): boolean {
+  return esTelefono() && avisosSoportados()
+}
+
 export function permisoActual(): PermisoAvisos {
   if (typeof window === 'undefined' || !('Notification' in window)) return 'default'
   const p = Notification.permission
@@ -131,7 +146,7 @@ export function textoDelFallo(motivo: MotivoFallo, detalle?: string): string {
  * toque: en el iPhone, un permiso pedido fuera de un gesto se ignora.
  */
 export async function suscribir(): Promise<ResultadoSuscribir> {
-  if (!avisosSoportados()) return { ok: false, motivo: 'no-soportado' }
+  if (!avisosEnEsteAparato()) return { ok: false, motivo: 'no-soportado' }
   // Lo primero, antes de cualquier espera: sigue dentro del gesto.
   const permiso = await Notification.requestPermission()
   if (permiso !== 'granted') return { ok: false, motivo: permiso === 'denied' ? 'denegado' : 'cerrado' }

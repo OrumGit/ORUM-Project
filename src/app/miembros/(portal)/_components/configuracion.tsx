@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Overlay } from '@/components/ui/overlay'
 import { FormularioCambiarContrasena } from '@/components/auth/formulario-cambiar-contrasena'
 import { pedirVentanaAvisos } from '@/components/avisos/push-cliente'
-import { useAvisosActivosAqui } from '@/components/avisos/estado-aqui'
+import { useAvisosActivosAqui, useEnTelefono } from '@/components/avisos/estado-aqui'
 import menu from '@/app/(publico)/_components/menu-movil-publico.module.css'
 import { cambiarMiContrasena } from '../cuenta-actions'
 import estilos from './menu-portal.module.css'
@@ -51,9 +51,12 @@ function useEvento(nombre: string, alOirlo: () => void) {
 /* --- Las filas (menú del teléfono y ventana del ordenador) ----------------- */
 
 export function FilasConfiguracion({ conAvisos, alElegir }: { conAvisos: boolean; alElegir: () => void }) {
+  // Los avisos solo se ofrecen en el teléfono (10/12/2026): en el ordenador,
+  // Configuración es la contraseña.
+  const enTelefono = useEnTelefono()
   return (
     <ul className={menu.lista}>
-      {conAvisos && <FilaAjustesAvisos alElegir={alElegir} />}
+      {conAvisos && enTelefono && <FilaAjustesAvisos alElegir={alElegir} />}
       <li>
         <button
           type="button"

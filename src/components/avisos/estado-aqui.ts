@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { avisosSoportados, permisoActual, suscripcionActual } from './push-cliente'
+import { avisosEnEsteAparato, esTelefono, permisoActual, suscripcionActual } from './push-cliente'
 
 /*
   ¿ESTE TELÉFONO RECIBE AVISOS?  ·  el puntico de la campana (10/12/2026)
@@ -27,7 +27,7 @@ export async function refrescarAvisosAqui(): Promise<void> {
   leyendo = true
   try {
     const ahora =
-      avisosSoportados() && permisoActual() === 'granted' ? (await suscripcionActual()) !== null : false
+      avisosEnEsteAparato() && permisoActual() === 'granted' ? (await suscripcionActual()) !== null : false
     if (ahora !== activos) {
       activos = ahora
       avisar()
@@ -43,6 +43,16 @@ function suscribirse(oyente: () => void) {
   return () => {
     oyentes.delete(oyente)
   }
+}
+
+const sinCambios = () => () => {}
+
+/**
+ * ¿Es un teléfono? Los avisos solo se OFRECEN ahí (10/12/2026). El servidor
+ * no lo sabe y pinta `false`: lo que depende de esto aparece al hidratar.
+ */
+export function useEnTelefono(): boolean {
+  return useSyncExternalStore(sinCambios, esTelefono, () => false)
 }
 
 /** `true` si este teléfono recibe avisos; `null` mientras no se sabe. */

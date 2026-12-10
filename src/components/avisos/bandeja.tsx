@@ -18,7 +18,7 @@ import {
 } from '@/lib/avisos/bandeja'
 import { EASE_OUT } from '@/lib/shared/motion'
 import { pedirVentanaAvisos } from './push-cliente'
-import { useAvisosActivosAqui } from './estado-aqui'
+import { useAvisosActivosAqui, useEnTelefono } from './estado-aqui'
 import { ponerSinVer, useAvisosSinVer } from './bandeja-estado'
 import estilos from './bandeja.module.css'
 
@@ -101,6 +101,9 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
   const [saliendo, setSaliendo] = useState<Map<number, number>>(new Map())
   const [mensaje, setMensaje] = useState<string | null>(null)
   const activosAqui = useAvisosActivosAqui()
+  // Los ajustes de avisos solo se ofrecen en el teléfono (10/12/2026); en el
+  // ordenador la bandeja enseña lo que llegó al teléfono, sin más.
+  const enTelefono = useEnTelefono()
 
   // FLIP: dónde estaba cada pieza antes de quitar una.
   const piezas = useRef(new Map<string, HTMLElement>())
@@ -220,29 +223,33 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
       width="480px"
       detent="large"
       footer={
-        <div className={estilos.pie}>
-          <Button
-            variant="ghost"
-            size="sm"
-            pildora
-            icon={<Settings size={15} aria-hidden="true" />}
-            onClick={irAAjustes}
-          >
-            Ajustes de avisos
-          </Button>
-          {hay && vista.sePuedeLimpiar && (
-            <Button
-              variant="secondary"
-              size="sm"
-              pildora
-              icon={<Eraser size={15} aria-hidden="true" />}
-              disabled={saliendo.size > 0}
-              onClick={() => void limpiar('todos')}
-            >
-              Limpiar todo
-            </Button>
-          )}
-        </div>
+        enTelefono || (hay && vista.sePuedeLimpiar) ? (
+          <div className={estilos.pie}>
+            {enTelefono && (
+              <Button
+                variant="ghost"
+                size="sm"
+                pildora
+                icon={<Settings size={15} aria-hidden="true" />}
+                onClick={irAAjustes}
+              >
+                Ajustes de avisos
+              </Button>
+            )}
+            {hay && vista.sePuedeLimpiar && (
+              <Button
+                variant="secondary"
+                size="sm"
+                pildora
+                icon={<Eraser size={15} aria-hidden="true" />}
+                disabled={saliendo.size > 0}
+                onClick={() => void limpiar('todos')}
+              >
+                Limpiar todo
+              </Button>
+            )}
+          </div>
+        ) : undefined
       }
     >
       <div className={estilos.ventana}>
@@ -276,7 +283,7 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
             <p className={estilos.vacioTexto}>
               Aquí verás los beneficios que te avisemos durante el día. Los quitas cuando quieras.
             </p>
-            {activosAqui === false && (
+            {enTelefono && activosAqui === false && (
               <Button variant="secondary" size="sm" pildora onClick={irAAjustes}>
                 Activar avisos en este teléfono
               </Button>

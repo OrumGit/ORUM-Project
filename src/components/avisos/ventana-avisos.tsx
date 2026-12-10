@@ -16,9 +16,11 @@ import {
 import type { CantidadAvisos } from '@/lib/avisos/tramos'
 import {
   activarEnEsteTelefono,
+  avisosEnEsteAparato,
   avisosSoportados,
   cancelarSuscripcion,
   EVENTO_ABRIR_AVISOS,
+  esTelefono,
   faltaInstalarEnIPhone,
   permisoActual,
   suscripcionActual,
@@ -45,6 +47,7 @@ type Vista =
   | { tipo: 'activando' }
   | { tipo: 'instalar' }
   | { tipo: 'no-soportado' }
+  | { tipo: 'en-el-telefono' }
   | { tipo: 'error' }
   | { tipo: 'listo'; estado: EstadoAvisosSocio; permiso: 'default' | 'granted' | 'denied' }
 
@@ -67,7 +70,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
     const abrir = () => {
       setAbierta(true)
       setMensaje(null)
-      if (avisosSoportados() && permisoActual() === 'default') {
+      if (avisosEnEsteAparato() && permisoActual() === 'default') {
         setVista({ tipo: 'activando' })
         void activarEnEsteTelefono('normal').then(async (r) => {
           if (!r.ok) setMensaje({ tono: 'error', texto: r.texto })
@@ -184,6 +187,13 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
           <p className={estilos.texto}>
             En el iPhone, los avisos llegan a la app de ORUM. Instálala primero: toca <strong>Compartir</strong> y
             luego <strong>Añadir a pantalla de inicio</strong>. Ábrela desde ahí y vuelve a esta ventana.
+          </p>
+        )}
+
+        {vista.tipo === 'en-el-telefono' && (
+          <p className={estilos.texto}>
+            Los avisos de beneficios llegan a tu <strong>teléfono</strong>. Abre ORUM en tu celular, instala la app y
+            actívalos desde ahí.
           </p>
         )}
 
@@ -310,6 +320,7 @@ function Contenido({
 }
 
 async function cargar(): Promise<Vista> {
+  if (!esTelefono()) return { tipo: 'en-el-telefono' }
   if (!avisosSoportados()) return { tipo: faltaInstalarEnIPhone() ? 'instalar' : 'no-soportado' }
   // El estado de «Avisos» del menú sigue a lo que acaba de pasar.
   void refrescarAvisosAqui()

@@ -10,7 +10,7 @@ import { contarVisita, debePreguntar, leerVisitas } from '@/lib/avisos/pregunta'
 import type { CantidadAvisos } from '@/lib/avisos/tramos'
 import {
   activarEnEsteTelefono,
-  avisosSoportados,
+  avisosEnEsteAparato,
   guardarTextoVisitas,
   leerTextoVisitas,
   permisoActual,
@@ -60,7 +60,8 @@ export function PreguntaAvisos({
     const hoy = ahoraEnBogota(new Date()).fecha
     const visitas = contarVisita(leerVisitas(leerTextoVisitas()), hoy)
     guardarTextoVisitas(JSON.stringify(visitas))
-    if (!avisosSoportados()) return
+    // Solo en el teléfono: en el ordenador no se ofrecen (10/12/2026).
+    if (!avisosEnEsteAparato()) return
     let vigente = true
     void suscripcionActual().then((sub) => {
       if (!vigente) return
