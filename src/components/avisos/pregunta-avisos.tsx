@@ -15,6 +15,7 @@ import {
   leerTextoVisitas,
   permisoActual,
   suscripcionActual,
+  textoDelFallo,
 } from './push-cliente'
 import { refrescarAvisosAqui } from './estado-aqui'
 import estilos from './avisos.module.css'
@@ -142,8 +143,7 @@ export function PreguntaAvisos({
         {fase === 'denegado' ? (
           <>
             <p className={estilos.nota} role="alert">
-              Tu teléfono no dejó enviar avisos a ORUM. Si cambias de idea, actívalos en los Ajustes del
-              teléfono, en Notificaciones → ORUM.
+              {textoDelFallo('denegado')}
             </p>
             <div className={estilos.botones}>
               <Button variant="ghost" pildora onClick={() => setFase('oculta')}>

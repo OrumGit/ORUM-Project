@@ -2563,7 +2563,17 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   **ningún fallo es mudo**: cada motivo tiene su texto (`textoDelFallo`),
   con código para los que tiene que ver el equipo (A1 sin llave pública en
   la compilación, A2 el service worker no llegó —ahora se registra ahí
-  mismo si faltaba—, A3 el teléfono rechazó la suscripción).
+  mismo si faltaba—, A3 el navegador rechazó la suscripción).
+  **El texto dice el aparato y la causa** (10/12/2026, primer reporte desde
+  un PC: «Tu teléfono no dejó activar los avisos (código A3)»): en un
+  ordenador habla de «este navegador», no de «tu teléfono», y el error de
+  `pushManager.subscribe` se clasifica (`lib/avisos/fallo-suscripcion.ts`,
+  puro y probado): `AbortError` = no llegó a su servicio de avisos (A3-S;
+  en Brave, que lo trae apagado, dice qué activar; en un PC, la VPN, el
+  antivirus o la red de trabajo), `NotAllowedError` = bloqueado (dice cómo
+  permitirlo), `InvalidStateError` = suscripción vieja con otra llave (se
+  borra y se reintenta sola); cualquier otro lleva su nombre en el código
+  («A3 · TypeError»).
 - **LA CAMPANA ES LA BANDEJA** (10/12/2026: «que en la campana aparezcan
   las notificaciones que no he visto y poder limpiarlas, con animaciones»).
   `BotonNotificaciones`, al lado del carnet en todos los anchos, lleva el

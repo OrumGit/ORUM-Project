@@ -4,6 +4,15 @@ import { esAndroid, esIOS, esStandalone } from '@/components/pwa/instalable'
 import type { PermisoAvisos } from '@/lib/avisos/pregunta'
 import { activarAvisos, type DatosSuscripcion } from '@/app/miembros/(portal)/avisos-actions'
 import type { CantidadAvisos } from '@/lib/avisos/tramos'
+import {
+  causaDelError,
+  motivoDeLaCausa,
+  textoDelFallo as textoSegunAparato,
+  type Aparato,
+  type MotivoFallo,
+} from '@/lib/avisos/fallo-suscripcion'
+
+export type { MotivoFallo }
 
 /*
   LOS AVISOS EN EL TELÉFONO  ·  09/12/2026
@@ -97,35 +106,24 @@ function base64url(buffer: ArrayBuffer | null): string {
 
 export type ResultadoSuscribir =
   | { ok: true; datos: Omit<DatosSuscripcion, 'cantidad'> }
-  | { ok: false; motivo: MotivoFallo }
+  | { ok: false; motivo: MotivoFallo; detalle?: string }
+
+/** Teléfono u ordenador, y si es Brave: cambia el texto del problema. */
+function aparatoActual(): Aparato {
+  return {
+    telefono: esIOS() || esAndroid(),
+    brave: typeof navigator !== 'undefined' && 'brave' in navigator,
+  }
+}
 
 /**
- * Por qué no se pudo. Cada uno se DICE (`textoDelFallo`): el primer intento
- * en un teléfono real dejaba el interruptor apagado sin una palabra.
+ * Por qué no se pudo, dicho a la persona y con lo que puede hacer. Cada
+ * motivo se DICE: el primer intento en un teléfono real dejaba el
+ * interruptor apagado sin una palabra. Los textos, en
+ * `lib/avisos/fallo-suscripcion.ts`.
  */
-export type MotivoFallo =
-  | 'no-soportado' // el navegador no tiene avisos (iPhone sin la app instalada)
-  | 'denegado' // el permiso está rechazado: solo se cambia en Ajustes
-  | 'cerrado' // el socio cerró la pregunta del teléfono sin elegir
-  | 'sin-llave' // falta NEXT_PUBLIC_VAPID_PUBLIC_KEY en la compilación
-  | 'sin-sw' // la app no terminó de cargar la pieza que recibe los avisos
-  | 'fallo' // el teléfono rechazó la suscripción
-
-export function textoDelFallo(motivo: MotivoFallo): string {
-  switch (motivo) {
-    case 'no-soportado':
-      return 'Este navegador no puede recibir avisos. En el iPhone, abre ORUM desde el icono de tu pantalla de inicio.'
-    case 'denegado':
-      return 'Tu teléfono tiene los avisos de ORUM bloqueados. Actívalos en Ajustes → Notificaciones → ORUM.'
-    case 'cerrado':
-      return 'No elegiste «Permitir». Vuelve a intentarlo y acepta cuando el teléfono pregunte.'
-    case 'sin-llave':
-      return 'Los avisos aún no están listos en ORUM (código A1). Avísanos.'
-    case 'sin-sw':
-      return 'La app no terminó de cargar (código A2). Ciérrala del todo, ábrela otra vez e inténtalo.'
-    case 'fallo':
-      return 'Tu teléfono no dejó activar los avisos (código A3). Inténtalo de nuevo.'
-  }
+export function textoDelFallo(motivo: MotivoFallo, detalle?: string): string {
+  return textoSegunAparato(motivo, aparatoActual(), detalle)
 }
 
 /**
@@ -142,22 +140,36 @@ export async function suscribir(): Promise<ResultadoSuscribir> {
   if (!llave) return { ok: false, motivo: 'sin-llave' }
   const r = await registro(10_000)
   if (!r) return { ok: false, motivo: 'sin-sw' }
+  const datosDe = (sub: PushSubscription) => ({
+    endpoint: sub.endpoint,
+    p256dh: base64url(sub.getKey('p256dh')),
+    auth: base64url(sub.getKey('auth')),
+    plataforma: plataformaActual(),
+  })
+
   try {
     const sub =
       (await r.pushManager.getSubscription()) ??
       (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: llave }))
-    return {
-      ok: true,
-      datos: {
-        endpoint: sub.endpoint,
-        p256dh: base64url(sub.getKey('p256dh')),
-        auth: base64url(sub.getKey('auth')),
-        plataforma: plataformaActual(),
-      },
-    }
+    return { ok: true, datos: datosDe(sub) }
   } catch (e) {
-    console.error('[avisos] no se pudo suscribir el teléfono:', (e as Error)?.name, (e as Error)?.message)
-    return { ok: false, motivo: 'fallo' }
+    const error = e as Error | undefined
+    console.error('[avisos] no se pudo suscribir:', error?.name, error?.message)
+    const causa = causaDelError(error?.name, error?.message)
+    // Una suscripción vieja hecha con OTRA llave: se borra y se vuelve a
+    // intentar, sin molestar a nadie.
+    if (causa === 'llave-distinta') {
+      try {
+        await (await r.pushManager.getSubscription())?.unsubscribe()
+        const sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: llave })
+        return { ok: true, datos: datosDe(sub) }
+      } catch (e2) {
+        const error2 = e2 as Error | undefined
+        console.error('[avisos] tampoco al reintentar:', error2?.name, error2?.message)
+        return { ok: false, motivo: motivoDeLaCausa(causaDelError(error2?.name, error2?.message)), detalle: error2?.name }
+      }
+    }
+    return { ok: false, motivo: motivoDeLaCausa(causa), detalle: error?.name }
   }
 }
 
@@ -170,7 +182,7 @@ export async function activarEnEsteTelefono(
   cantidad: CantidadAvisos,
 ): Promise<{ ok: true } | { ok: false; motivo: MotivoFallo | 'servidor'; texto: string }> {
   const r = await suscribir()
-  if (!r.ok) return { ok: false, motivo: r.motivo, texto: textoDelFallo(r.motivo) }
+  if (!r.ok) return { ok: false, motivo: r.motivo, texto: textoDelFallo(r.motivo, r.detalle) }
   try {
     const guardado = await activarAvisos({ ...r.datos, cantidad })
     return guardado.ok ? { ok: true } : { ok: false, motivo: 'servidor', texto: guardado.error }
