@@ -34,3 +34,12 @@ from public.avisos_envios
 where fecha = (now() at time zone 'America/Bogota')::date
 group by estado
 order by estado;
+
+-- 6. La bandeja (20261210120000_avisos_bandeja.sql): tienen que salir las dos
+--    columnas, `visto_at` y `oculto_at`.
+select column_name, data_type
+from information_schema.columns
+where table_schema = 'public'
+  and table_name = 'avisos_envios'
+  and column_name in ('visto_at', 'oculto_at')
+order by 1;

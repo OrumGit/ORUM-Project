@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
-import { Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Overlay } from '@/components/ui/overlay'
 import { Radio, Switch } from '@/components/ui/toggle'
@@ -21,46 +20,25 @@ import {
   cancelarSuscripcion,
   EVENTO_ABRIR_AVISOS,
   faltaInstalarEnIPhone,
-  pedirVentanaAvisos,
   permisoActual,
   suscripcionActual,
 } from './push-cliente'
-import { refrescarAvisosAqui, useAvisosActivosAqui } from './estado-aqui'
+import { refrescarAvisosAqui } from './estado-aqui'
 import estilos from './avisos.module.css'
 
 /*
-  «AVISOS DE BENEFICIOS»  ·  la campana de la cabecera (09/12/2026)
+  «AVISOS DE BENEFICIOS»  ·  los ajustes (09/12/2026)
   ---------------------------------------------------------------------------
   Donde el socio enciende, apaga, elige cuántos, reanuda tras la pausa del
-  freno y se manda uno de prueba. Dos piezas, como el carnet: el botón vive
-  en la cabecera negra y la ventana fuera de ella (un `<dialog>` hereda los
-  tokens de sus ancestros); se hablan con un evento (`pedirVentanaAvisos`).
+  freno y se manda uno de prueba. Hasta el 10/12/2026 la abría la campana;
+  desde entonces la campana abre la BANDEJA (`bandeja.tsx`) y esta ventana se
+  abre desde Configuración y desde el pie de la bandeja, con un evento
+  (`pedirVentanaAvisos`). Vive fuera de la cabecera negra: un `<dialog>`
+  hereda los tokens de sus ancestros.
 
   Lo que el teléfono no deja se explica en vez de esconderse: el iPhone sin
   la app instalada y el permiso rechazado.
 */
-
-/**
- * La campana. Con un PUNTO DORADO cuando este teléfono recibe los avisos
- * (10/12/2026: «no se evidencian muy bien»); el estado lo dice también el
- * nombre accesible, nunca el color solo.
- */
-export function BotonAvisos({ className }: { className?: string }) {
-  const activos = useAvisosActivosAqui()
-  return (
-    <Button
-      variant="secondary"
-      size="sm"
-      pildora
-      className={[className, estilos.campana].filter(Boolean).join(' ')}
-      icon={<Bell size={15} aria-hidden="true" />}
-      aria-label={activos ? 'Avisos de beneficios: activados' : 'Avisos de beneficios'}
-      onClick={pedirVentanaAvisos}
-    >
-      {activos && <span className={estilos.punto} aria-hidden="true" />}
-    </Button>
-  )
-}
 
 type Vista =
   | { tipo: 'cargando' }
@@ -81,7 +59,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
 
   useEffect(() => {
     if (vistaPrevia) return
-    // Se atiende EN el toque de la campana (el evento es síncrono). Encargo
+    // Se atiende EN el toque que la abre (el evento es síncrono). Encargo
     // del 09/12/2026: «que de una el celular me pida activar la
     // notificación». Si el teléfono aún no ha preguntado, pregunta ya; si ya
     // dio permiso y este teléfono no está suscrito, se suscribe solo. Solo
@@ -205,7 +183,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
         {vista.tipo === 'instalar' && (
           <p className={estilos.texto}>
             En el iPhone, los avisos llegan a la app de ORUM. Instálala primero: toca <strong>Compartir</strong> y
-            luego <strong>Añadir a pantalla de inicio</strong>. Ábrela desde ahí y vuelve a esta campana.
+            luego <strong>Añadir a pantalla de inicio</strong>. Ábrela desde ahí y vuelve a esta ventana.
           </p>
         )}
 
@@ -270,7 +248,7 @@ function Contenido({
     return (
       <p className={estilos.texto}>
         Tu teléfono no deja que ORUM te envíe avisos. Para recibirlos, actívalos en los Ajustes del teléfono, en{' '}
-        <strong>Notificaciones → ORUM</strong>, y vuelve a esta campana.
+        <strong>Notificaciones → ORUM</strong>, y vuelve a esta ventana.
       </p>
     )
   }
@@ -333,7 +311,7 @@ function Contenido({
 
 async function cargar(): Promise<Vista> {
   if (!avisosSoportados()) return { tipo: faltaInstalarEnIPhone() ? 'instalar' : 'no-soportado' }
-  // El punto de la campana sigue a lo que acaba de pasar.
+  // El estado de «Avisos» del menú sigue a lo que acaba de pasar.
   void refrescarAvisosAqui()
   try {
     const sub = await suscripcionActual()

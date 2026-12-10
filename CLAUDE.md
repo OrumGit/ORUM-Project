@@ -2533,21 +2533,43 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   días y, a la segunda, para siempre (`debePreguntar`, puro y probado). El
   permiso del sistema se pide DENTRO del toque de «Sí, avísame»
   (`suscribir`, primera línea): en el iPhone, rechazado una vez ya no se
-  vuelve a preguntar. La campana de la cabecera (`BotonAvisos` +
-  `VentanaAvisos`, dos piezas como el carnet) enciende, apaga, cambia
+  vuelve a preguntar. «Ajustes de avisos» (`VentanaAvisos`; hasta el
+  10/12/2026 la abría la campana, hoy Configuración y el pie de la
+  bandeja) enciende, apaga, cambia
   cuántos (desde mañana), reanuda y manda uno de prueba (3 por hora); a un
   iPhone sin la app instalada le explica cómo instalarla.
-  **TOCAR LA CAMPANA YA ACTIVA** (09/12/2026, primera prueba en un
+  **ABRIR LOS AJUSTES YA ACTIVA** (09/12/2026, primera prueba en un
   teléfono: «le doy a activar y no aparece nada; que de una el celular me
   pida activar»): si el teléfono aún no ha preguntado, el permiso se pide
-  en el mismo toque de la campana; si ya dio permiso y ese teléfono no está
+  en el mismo toque que abre la ventana; si ya dio permiso y ese teléfono no está
   suscrito, se suscribe solo. Solo se queda quieta si el socio los apagó a
   mano o el permiso está rechazado. Todo pasa por `activarEnEsteTelefono`
-  (`push-cliente.ts`), que usan la campana, el interruptor y la tarjeta, y
+  (`push-cliente.ts`), que usan los ajustes, el interruptor y la tarjeta, y
   **ningún fallo es mudo**: cada motivo tiene su texto (`textoDelFallo`),
   con código para los que tiene que ver el equipo (A1 sin llave pública en
   la compilación, A2 el service worker no llegó —ahora se registra ahí
   mismo si faltaba—, A3 el teléfono rechazó la suscripción).
+- **LA CAMPANA ES LA BANDEJA** (10/12/2026: «que en la campana aparezcan
+  las notificaciones que no he visto y poder limpiarlas, con animaciones»).
+  `BotonNotificaciones` lleva el NÚMERO de las sin ver (oro claro sobre la
+  cabecera negra, «9+» desde 10; su nombre accesible lo dice) y abre
+  `VentanaBandeja` (`components/avisos/bandeja.tsx`): los avisos que de
+  verdad se le mandaron (`enviado` y `prueba`) de los últimos 14 días,
+  hasta 30, agrupados en Hoy · Ayer · Antes, cada uno con su hora; tocar uno
+  lleva a la ficha del comercio. Abrirla los da por vistos (`visto_at`),
+  pero DENTRO siguen diciendo «Nuevo» (punto + palabra + peso) hasta
+  cerrarla. «Limpiar» uno (la X) o «Limpiar todo» los esconde
+  (`oculto_at`); NO se borran: el freno y el «no repetir» los necesitan.
+  Movimiento: entrada escalonada; la limpiada sale de lado y las de debajo
+  suben (FLIP, solo `transform`); «Limpiar todo» en cascada; vacía, «Estás
+  al día» con la campana que se balancea una vez. El número se pide al
+  montar, al volver a la app y cuando el service worker avisa de que llegó
+  uno (`postMessage` `orum-aviso`; `bandeja-estado.ts`). Lógica pura y
+  probada en `lib/avisos/bandeja.ts`; acciones en `avisos-actions.ts`
+  (`leerBandeja`, `contarAvisosSinVer`, `marcarBandejaVista`,
+  `limpiarAvisos`, filtradas por el socio de la sesión). Columnas en
+  `20261210120000_avisos_bandeja.sql`, SE APLICA A MANO; sin ella la bandeja
+  se lee, «sin ver» es «sin tocar» y «Limpiar» no sale.
 - **El envío**: Vercel Cron llama a `/api/avisos` cada 10 minutos
   (`vercel.json`, con `CRON_SECRET`). Cada corrida sortea el día de quien
   aún no lo tiene (una fila por aviso en `avisos_envios`, `programado`) y
@@ -2569,7 +2591,7 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   `supabase/verificacion/avisos_beneficios_verificacion.sql`. Sin ella, el
   portal no enseña nada y la tarea responde «Falta la migración».
 - **El service worker** (`public/sw.js`, `orum-v3`) pinta el aviso
-  (`push`) y al tocarlo abre la ficha del comercio en la app
+  (`push`, y avisa a la app abierta para el número de la campana) y al tocarlo abre la ficha del comercio en la app
   (`notificationclick`). Sigue siendo ES2017 a mano.
 - Vista previa sin enviar nada, con el catálogo real en solo lectura:
   `/dev/avisos` (la tarjeta `?tarjeta=`, la ventana `?ventana=` y lo que
@@ -2792,20 +2814,38 @@ la ruta activa** (encargo: «que no se resalten ni se subrayen»); la dice
 hamburguesa** (10/12/2026: «mejor un icono de hamburguesa que abra el menú
 como en cluborum.com, para evitar saturación»; con la campana de los avisos
 eran cuatro círculos y se cortaban). Bajo 768px: logo, carnet (lo que se usa
-en la caja, a un toque) y `BotonMenuPortal`; la campana y «Cerrar sesión»
-pasan al menú (`.soloEscritorio`). El menú (`MenuPortal`,
-`miembros/(portal)/_components/menu-portal.tsx`) es una `Sheet` FUERA de la
-cabecera negra (un `<dialog>` hereda sus tokens) y usa LA HOJA del menú de la
-fachada (`menu-movil-publico.module.css`): misma fila, tarjeta destacada,
-rótulos y entrada escalonada. Arriba, el carnet en la tarjeta destacada («Mi
-carnet, Daniela · Nº 0042»); «Navegar» (Inicio, Comercios, Movimientos, con
-«Estás aquí»); «Tu cuenta» (los avisos, con su estado en palabras y el punto
-dorado); y «Cerrar sesión» como botón. Abrir el carnet o los avisos desde ahí
-ocurre en el mismo toque (los avisos piden el permiso del teléfono). Desde
-768px nada cambia. **La campana lleva un PUNTO dorado cuando ese teléfono
-recibe los avisos** (`useAvisosActivosAqui`, `components/avisos/estado-aqui.ts`),
-y su nombre accesible lo dice. Vista previa: `/dev/avisos` (la cabecera y el
-menú, a 375 px).
+en la caja, a un toque) y `BotonMenuPortal`, que lleva un PUNTO dorado si hay
+notificaciones sin ver (y lo dice su nombre accesible); la campana, el
+engranaje y «Cerrar sesión» pasan al menú (`.soloEscritorio`). El menú
+(`MenuPortal`, `miembros/(portal)/_components/menu-portal.tsx`) es una
+`Sheet` FUERA de la cabecera negra (un `<dialog>` hereda sus tokens) y usa LA
+HOJA del menú de la fachada (`menu-movil-publico.module.css`): misma fila,
+tarjeta destacada, rótulos y entrada escalonada. Arriba, el carnet en la
+tarjeta destacada («Mi carnet, Daniela · Nº 0042»); «Navegar» (Comercios y
+Movimientos, con «Estás aquí»; **sin «Inicio»**, 10/12/2026: «no es
+necesario»); «Tu cuenta» (Notificaciones, con cuántas sin ver: abre la
+bandeja); «Configuración» («Ajustes de avisos» y «Cambiar contraseña»); y
+«Cerrar sesión» como botón. Abrir algo desde ahí ocurre en el mismo toque
+(los avisos piden el permiso del teléfono). **Hasta 1024px los botones de la
+cabecera van solo con icono** (con texto, a 768 «Cerrar sesión» se salía);
+desde 1024, «Carnet» y «Cerrar sesión» con su palabra. En el ordenador: la
+navegación, Carnet, la campana con su número, el engranaje y «Cerrar
+sesión». Vista previa: `/dev/avisos` (cabecera, menú, bandeja de ejemplo
+—`?bandeja=vacia`—, Configuración y contraseña).
+
+**CONFIGURACIÓN DEL SOCIO** (10/12/2026: «un apartado de configuración para
+cambio de contraseña y ajustes de notificaciones»;
+`miembros/(portal)/_components/configuracion.tsx`). Dos ajustes, cada uno
+ENCIMA: «Ajustes de avisos» (`VentanaAvisos`) y «Cambiar contraseña»
+(`VentanaContrasena`, con acuse al guardar). En el teléfono van directos
+en el menú; en el ordenador, el engranaje abre `VentanaConfiguracion` con
+las mismas filas (`FilasConfiguracion`). La contraseña usa el formulario y
+la lógica del panel, compartidos: `FormularioCambiarContrasena`
+(`components/auth/`, recibe la acción y qué hacer al guardar) y
+`cambiarContrasenaConSesion` (`lib/auth/cambiar-contrasena.ts`: pide la
+actual, gasta el cupo del acceso, rechaza las inseguras); la acción del
+socio es `cambiarMiContrasena` (`cuenta-actions.ts`). **Sin probar con una
+sesión de socio real.**
 
 **`QrCode` va en negro sobre blanco en los dos temas.** No es estética: invertirlo en
 oscuro rompe el escaneo en algunos lectores, y el fallo ocurre en la caja del comercio

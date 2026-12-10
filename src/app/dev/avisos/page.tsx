@@ -20,7 +20,14 @@ import { VentanaAvisos, type VistaPreviaAvisos } from '@/components/avisos/venta
 import { LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LogoOrum } from '@/components/ui/marca/marca'
-import { BotonAvisos } from '@/components/avisos/ventana-avisos'
+import { BotonNotificaciones, VentanaBandeja } from '@/components/avisos/bandeja'
+import type { AvisoBandeja } from '@/lib/avisos/bandeja'
+import {
+  BotonConfiguracion,
+  VentanaConfiguracion,
+  VentanaContrasena,
+} from '@/app/miembros/(portal)/_components/configuracion'
+import { PreviaSinVer } from './bandeja-previa'
 import { BotonCarnet, ProveedorCarnet } from '@/app/miembros/(portal)/_components/boton-carnet'
 import { PortalNav } from '@/app/miembros/(portal)/_components/portal-nav'
 import { BotonMenuPortal, MenuPortal } from '@/app/miembros/(portal)/_components/menu-portal'
@@ -78,12 +85,27 @@ function base(p: Partial<Extract<VistaPreviaAvisos, { tipo: 'listo' }>['estado']
 
 type Params = Promise<Record<string, string | string[] | undefined>>
 
+/** La bandeja de ejemplo: tres de hoy (dos sin ver), una de ayer y una de antes. */
+function bandejaDeEjemplo(ahora: number): AvisoBandeja[] {
+  const hace = (min: number) => new Date(ahora - min * 60_000).toISOString()
+  return [
+    { id: 1, titulo: '2x1 en hamburguesas hasta las 9:00 p. m.', cuerpo: 'En Mundo Burger, con tu carnet ORUM. Solo hoy en la noche.', comercioId: 1, llego: hace(4), sinVer: true },
+    { id: 2, titulo: '15% en tu corte de cabello', cuerpo: 'Bien Estar te espera esta tarde. Muestra tu carnet en la caja.', comercioId: 2, llego: hace(95), sinVer: true },
+    { id: 3, titulo: 'Un postre de regalo con tu almuerzo', cuerpo: 'Coraje: pide tu almuerzo y el postre va por cuenta de la casa.', comercioId: 3, llego: hace(300), sinVer: false },
+    { id: 4, titulo: '20% en café de especialidad', cuerpo: 'Farfala, todo el día. Ideal para la tarde.', comercioId: 4, llego: hace(60 * 26), sinVer: false },
+    { id: 5, titulo: 'Aviso de prueba', cuerpo: 'Así te llegarán los beneficios a este teléfono.', comercioId: null, llego: hace(60 * 24 * 4), sinVer: false },
+  ]
+}
+
 export default async function VistaPreviaAvisos({ searchParams }: { searchParams: Params }) {
   if (process.env.NODE_ENV === 'production') notFound()
   const p = await searchParams
   const uno = (k: string) => (typeof p[k] === 'string' ? (p[k] as string) : undefined)
 
   const tarjeta = TARJETAS.find((t) => t === uno('tarjeta')) ?? 'pregunta'
+  const ahora = new Date().getTime()
+  const bandejaVacia = uno('bandeja') === 'vacia'
+  const avisosDePrueba = bandejaDeEjemplo(ahora)
   const ventana = VENTANAS[uno('ventana') ?? '']
   const cantidad: CantidadAvisos = uno('cantidad') === 'pocos' ? 'pocos' : 'normal'
   const dias = Math.min(Math.max(Number(uno('dias')) || 3, 1), 14)
@@ -131,6 +153,7 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
 
   return (
     <ProveedorCarnet>
+    <PreviaSinVer n={bandejaVacia ? 0 : avisosDePrueba.filter((a) => a.sinVer).length} />
     <div className={portal.portal} data-theme="light">
       {/* La cabecera del portal con sus cuatro botones, para mirar que caben
           en el teléfono (10/12/2026). Copia de `miembros/(portal)/layout.tsx`:
@@ -142,7 +165,8 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
         <PortalNav />
         <div className={[portal.acciones, escaparate.sobreFoto].join(' ')}>
           <BotonCarnet className={portal.boton} claseTexto={portal.textoBoton} />
-          <BotonAvisos className={[portal.boton, portal.soloEscritorio].join(' ')} />
+          <BotonNotificaciones className={[portal.boton, portal.soloEscritorio].join(' ')} />
+          <BotonConfiguracion className={[portal.boton, portal.soloEscritorio].join(' ')} />
           <span className={portal.soloEscritorio}>
             <Button
               variant="secondary"
@@ -155,10 +179,14 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
               <span className={portal.textoBoton}>Cerrar sesión</span>
             </Button>
           </span>
-          <BotonMenuPortal className={[portal.boton, portal.soloMovil].join(' ')} />
+          <BotonMenuPortal className={[portal.boton, portal.soloMovil].join(' ')} conAvisos />
         </div>
       </header>
       <MenuPortal nombre="Daniela Gómez" numero="0042" conCarnet conAvisos />
+      {/* La bandeja de la campana con avisos de ejemplo (`?bandeja=vacia`). */}
+      <VentanaBandeja vistaPrevia={{ avisos: bandejaVacia ? [] : avisosDePrueba, ahora }} />
+      <VentanaConfiguracion conAvisos />
+      <VentanaContrasena />
       <main className={[portal.main, estilos.pagina].join(' ')}>
         <h1 className={estilos.h1}>Avisos de beneficios · vista previa</h1>
         <p className={estilos.ayuda}>Nada de esta página envía avisos ni escribe en la base.</p>

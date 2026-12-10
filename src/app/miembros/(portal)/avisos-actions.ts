@@ -20,6 +20,16 @@ import {
   varianteDelDia,
 } from '@/lib/avisos/tarea'
 import { COOKIE_AVISOS, leerPlataforma, OPCIONES_COOKIE_AVISOS } from '@/lib/avisos/telefono'
+import {
+  aAvisoBandeja,
+  ESTADOS_EN_BANDEJA,
+  faltaMigracionBandeja,
+  idsParaLimpiar,
+  inicioBandeja,
+  MAX_BANDEJA,
+  type AvisoBandeja,
+  type FilaBandeja,
+} from '@/lib/avisos/bandeja'
 
 /*
   LOS AVISOS DE BENEFICIOS DEL SOCIO  ·  09/12/2026
@@ -340,4 +350,107 @@ export async function enviarAvisoDePrueba(): Promise<ResultadoAvisos> {
   return resultados.includes('ok')
     ? { ok: true }
     : { ok: false, error: 'No pudimos entregarlo a tu teléfono. Desactiva y vuelve a activar los avisos.' }
+}
+
+/* ---------------------------------------------------------------- bandeja */
+/*
+  La campana (10/12/2026): los avisos que le llegaron al socio, los que no
+  ha visto y «Limpiar». Mismas reglas que todo lo de arriba: el socio sale de
+  la sesión y cada consulta filtra por SU `miembro_id`. Sin la migración de
+  la bandeja (`visto_at`, `oculto_at`) se lee igual y solo «Limpiar» avisa.
+*/
+
+const ESTADOS = [...ESTADOS_EN_BANDEJA]
+const SIN_MIGRACION_BANDEJA = 'Pronto podrás limpiar tus notificaciones. Inténtalo más tarde.'
+
+export type ResultadoBandeja =
+  | { ok: true; avisos: AvisoBandeja[]; sePuedeLimpiar: boolean }
+  | { ok: false; error: string }
+
+export async function leerBandeja(): Promise<ResultadoBandeja> {
+  const socio = await socioConAvisos()
+  if (!socio) return { ok: false, error: NO_DISPONIBLE }
+  const { admin, miembro } = socio
+  const consulta = () =>
+    admin
+      .from('avisos_envios')
+      .select('*')
+      .eq('miembro_id', miembro.id)
+      .in('estado', ESTADOS)
+      .gte('programado_para', inicioBandeja(new Date()))
+      .order('programado_para', { ascending: false })
+      .limit(MAX_BANDEJA)
+
+  let sePuedeLimpiar = true
+  let { data, error: e } = await consulta().is('oculto_at', null)
+  if (e && faltaMigracionBandeja(e)) {
+    sePuedeLimpiar = false
+    ;({ data, error: e } = await consulta())
+  }
+  if (e) {
+    const r = error(e, 'leer la bandeja')
+    return { ok: false, error: r.ok ? FALLO : r.error }
+  }
+  return { ok: true, avisos: ((data ?? []) as FilaBandeja[]).map(aAvisoBandeja), sePuedeLimpiar }
+}
+
+/** Cuántos sin ver: el número de la campana. `null` si no hay avisos para este socio. */
+export async function contarAvisosSinVer(): Promise<number | null> {
+  const socio = await socioConAvisos()
+  if (!socio) return null
+  const { admin, miembro } = socio
+  const consulta = () =>
+    admin
+      .from('avisos_envios')
+      .select('id', { count: 'exact', head: true })
+      .eq('miembro_id', miembro.id)
+      .in('estado', ESTADOS)
+      .gte('programado_para', inicioBandeja(new Date()))
+      .is('tocado_at', null)
+
+  let { count, error: e } = await consulta().is('visto_at', null).is('oculto_at', null)
+  if (e && faltaMigracionBandeja(e)) ({ count, error: e } = await consulta())
+  if (e) {
+    console.error('[avisos] contar sin ver:', e.message)
+    return null
+  }
+  return count ?? 0
+}
+
+/** Abrió la campana: lo que había dentro ya está visto. */
+export async function marcarBandejaVista(): Promise<void> {
+  const socio = await socioConAvisos()
+  if (!socio) return
+  const { error: e } = await socio.admin
+    .from('avisos_envios')
+    .update({ visto_at: new Date().toISOString() })
+    .eq('miembro_id', socio.miembro.id)
+    .in('estado', ESTADOS)
+    .is('visto_at', null)
+  if (e && !faltaMigracionBandeja(e)) console.error('[avisos] marcar vistos:', e.message)
+}
+
+/**
+ * «Limpiar»: uno, varios o todos (`'todos'`). No se borran: el freno y el
+ * «no repetir» los siguen necesitando; solo dejan de verse en la campana.
+ */
+export async function limpiarAvisos(cuales: number[] | 'todos'): Promise<ResultadoAvisos> {
+  const socio = await socioConAvisos()
+  if (!socio) return { ok: false, error: NO_DISPONIBLE }
+  const ids = cuales === 'todos' ? null : idsParaLimpiar(cuales)
+  if (cuales !== 'todos' && !ids) return { ok: false, error: FALLO }
+
+  const ahora = new Date().toISOString()
+  let consulta = socio.admin
+    .from('avisos_envios')
+    .update({ oculto_at: ahora })
+    .eq('miembro_id', socio.miembro.id)
+    .in('estado', ESTADOS)
+    .is('oculto_at', null)
+  if (ids) consulta = consulta.in('id', ids)
+
+  const { error: e } = await consulta
+  if (!e) return { ok: true }
+  if (faltaMigracionBandeja(e)) return { ok: false, error: SIN_MIGRACION_BANDEJA }
+  return error(e, 'limpiar la bandeja')
 }

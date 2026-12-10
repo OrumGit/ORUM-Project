@@ -208,7 +208,7 @@ export function guardarTextoVisitas(texto: string): void {
 export const EVENTO_ABRIR_AVISOS = 'orum:abrir-avisos'
 
 /**
- * Abre la ventana. Se llama desde el TOQUE de la campana, y el evento se
+ * Abre la ventana. Se llama desde el TOQUE que la pide (Configuración, el menú, la bandeja), y el evento se
  * atiende en el acto (es síncrono): la ventana puede pedir el permiso del
  * teléfono sin salirse del gesto.
  */

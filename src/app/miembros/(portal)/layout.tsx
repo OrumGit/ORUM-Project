@@ -10,13 +10,15 @@ import { PieSitio } from '@/components/pie/pie-sitio'
 import { AvisoInstalar } from '@/components/pwa/instalar-movil'
 import { WhatsAppFlotante } from '@/components/ui/whatsapp-flotante'
 import { TransicionesDeRuta } from '@/components/ui/transiciones-ruta'
-import { BotonAvisos, VentanaAvisos } from '@/components/avisos/ventana-avisos'
+import { VentanaAvisos } from '@/components/avisos/ventana-avisos'
+import { BotonNotificaciones, VentanaBandeja } from '@/components/avisos/bandeja'
 import { admiteSocio, leerConfigAvisos } from '@/lib/avisos/pregunta'
 import escaparate from '@/app/(publico)/escaparate.module.css'
 import { cerrarSesionMiembro } from '../login/actions'
 import { BotonCarnet, ProveedorCarnet, VentanaCarnet } from './_components/boton-carnet'
 import { PortalNav } from './_components/portal-nav'
 import { BotonMenuPortal, MenuPortal } from './_components/menu-portal'
+import { BotonConfiguracion, VentanaConfiguracion, VentanaContrasena } from './_components/configuracion'
 import styles from './portal.module.css'
 
 export const metadata = { title: 'Portal de Miembros · ORUM' }
@@ -83,9 +85,11 @@ export default async function MiembrosLayout({
         <div className={[styles.acciones, escaparate.sobreFoto].join(' ')}>
           {carnet && <BotonCarnet className={styles.boton} claseTexto={styles.textoBoton} />}
 
-          {/* En el teléfono, la campana y «Cerrar sesión» viven en el menú
-              (10/12/2026): la cabecera lleva solo el carnet y la hamburguesa. */}
-          {avisos && <BotonAvisos className={[styles.boton, styles.soloEscritorio].join(' ')} />}
+          {/* En el teléfono, la campana, la configuración y «Cerrar sesión»
+              viven en el menú (10/12/2026): la cabecera lleva solo el carnet y
+              la hamburguesa. La campana abre las notificaciones sin ver. */}
+          {avisos && <BotonNotificaciones className={[styles.boton, styles.soloEscritorio].join(' ')} />}
+          <BotonConfiguracion className={[styles.boton, styles.soloEscritorio].join(' ')} />
 
           <form action={cerrarSesionMiembro} className={styles.soloEscritorio}>
             <Button
@@ -103,7 +107,7 @@ export default async function MiembrosLayout({
             </Button>
           </form>
 
-          <BotonMenuPortal className={[styles.boton, styles.soloMovil].join(' ')} />
+          <BotonMenuPortal className={[styles.boton, styles.soloMovil].join(' ')} conAvisos={avisos} />
         </div>
       </header>
 
@@ -136,6 +140,9 @@ export default async function MiembrosLayout({
       */}
       {carnet && <VentanaCarnet datos={carnet} />}
       {avisos && <VentanaAvisos />}
+      {avisos && <VentanaBandeja />}
+      <VentanaConfiguracion conAvisos={avisos} />
+      <VentanaContrasena />
       <MenuPortal
         nombre={carnet?.nombre ?? null}
         numero={carnet?.numeroMembresia ?? null}

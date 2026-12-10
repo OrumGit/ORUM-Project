@@ -17,7 +17,7 @@
   respuesta de Supabase.
 
   v3 (09/12/2026): los AVISOS DE BENEFICIOS (`push` y `notificationclick`, al
-  final). ES2017 a mano, como el resto: este archivo no pasa por el
+  final). El 10/12/2026 `push` avisa también a la app abierta (la campana). ES2017 a mano, como el resto: este archivo no pasa por el
   compilador (lo comprueba `lib/compat/js.test.ts`).
 */
 
@@ -133,7 +133,15 @@ self.addEventListener('push', (evento) => {
     lang: 'es-CO',
     data: { url: datos.url || '/miembros', clave: datos.clave || null },
   }
-  evento.waitUntil(self.registration.showNotification(titulo, opciones))
+  // Y a la app, si está abierta: el número de la campana sube sin recargar
+  // (10/12/2026, `components/avisos/bandeja-estado.ts`).
+  const avisarALaApp = self.clients
+    .matchAll({ type: 'window', includeUncontrolled: true })
+    .then((ventanas) => {
+      ventanas.forEach((ventana) => ventana.postMessage({ tipo: 'orum-aviso' }))
+    })
+    .catch(() => null)
+  evento.waitUntil(Promise.all([self.registration.showNotification(titulo, opciones), avisarALaApp]))
 })
 
 /** Solo direcciones del propio sitio: un aviso nunca abre otra página. */

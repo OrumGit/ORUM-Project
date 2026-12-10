@@ -3,15 +3,17 @@
 import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowRight, Bell, ChevronRight, Home, IdCard, LogOut, Menu, Receipt, Store, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Bell, ChevronRight, IdCard, LogOut, Menu, Receipt, Store, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
-import { pedirVentanaAvisos } from '@/components/avisos/push-cliente'
-import { useAvisosActivosAqui } from '@/components/avisos/estado-aqui'
+import { pedirBandeja } from '@/components/avisos/bandeja'
+import { useAvisosSinVer } from '@/components/avisos/bandeja-estado'
+import { textoSinVer } from '@/lib/avisos/bandeja'
 import { esDestinoActivo } from '@/lib/miembros/navegacion-portal'
 import menu from '@/app/(publico)/_components/menu-movil-publico.module.css'
 import { cerrarSesionMiembro } from '../../login/actions'
 import { useAbrirCarnet } from './boton-carnet'
+import { FilasConfiguracion } from './configuracion'
 import estilos from './menu-portal.module.css'
 
 /*
@@ -32,21 +34,28 @@ import estilos from './menu-portal.module.css'
     1. EL CARNET, en la tarjeta destacada (como «Ver todos los comercios»
        en la fachada): con el nombre y el número del socio, abre el carnet
        encima.
-    2. «NAVEGAR»: Inicio, Comercios y Movimientos, filas con icono y flecha;
-       la de la página actual lo dice con `aria-current` y un «Estás aquí».
-    3. «TU CUENTA»: los avisos, con su estado en palabras y el punto dorado
-       si este teléfono los recibe.
-    4. Abajo, en la zona del pulgar, «Cerrar sesión» como botón: es una
+    2. «NAVEGAR»: Comercios y Movimientos, filas con icono y flecha; la de
+       la página actual lo dice con `aria-current` y un «Estás aquí».
+       Sin «Inicio» (10/12/2026: «no es necesario»: el logo ya lleva ahí).
+    3. «TU CUENTA»: las NOTIFICACIONES (la bandeja de la campana), con
+       cuántas hay sin ver.
+    4. «CONFIGURACIÓN»: los ajustes de los avisos y cambiar la contraseña
+       (`FilasConfiguracion`, las mismas filas que el engranaje del
+       ordenador).
+    5. Abajo, en la zona del pulgar, «Cerrar sesión» como botón: es una
        acción, no un destino.
+
+  La hamburguesa lleva un PUNTO DORADO si hay notificaciones sin ver (y su
+  nombre accesible lo dice): en el teléfono la campana vive aquí dentro.
 
   DOS PIEZAS, como el carnet y los avisos: el botón vive en la cabecera
   negra y la hoja FUERA de ella (un `<dialog>` hereda los tokens de sus
   ancestros y saldría oscura). Se hablan con un almacén mínimo, que además
   le da al botón su `aria-expanded`.
 
-  Abrir el carnet o los avisos desde aquí cierra el menú y abre la otra
-  ventana EN EL MISMO TOQUE: los avisos piden el permiso del teléfono, y en
-  el iPhone eso solo vale dentro del gesto.
+  Abrir el carnet, la bandeja o un ajuste desde aquí cierra el menú y abre
+  la otra ventana EN EL MISMO TOQUE: los avisos piden el permiso del
+  teléfono, y en el iPhone eso solo vale dentro del gesto.
 */
 
 /* --- El almacén: ¿está abierto? ------------------------------------------ */
@@ -77,27 +86,37 @@ function useMenuAbierto(): boolean {
 
 /* --- El botón de la cabecera ---------------------------------------------- */
 
-export function BotonMenuPortal({ className }: { className?: string }) {
+export function BotonMenuPortal({ className, conAvisos }: { className?: string; conAvisos: boolean }) {
+  return conAvisos ? <BotonMenuConAvisos className={className} /> : <BotonMenu className={className} sinVer={null} />
+}
+
+function BotonMenuConAvisos({ className }: { className?: string }) {
+  return <BotonMenu className={className} sinVer={useAvisosSinVer()} />
+}
+
+function BotonMenu({ className, sinVer }: { className?: string; sinVer: number | null }) {
   const estaAbierto = useMenuAbierto()
   return (
     <Button
       variant="secondary"
       size="sm"
       pildora
-      className={className}
+      className={[className, estilos.conPunto].filter(Boolean).join(' ')}
+      iconOnly
       icon={<Menu size={17} aria-hidden="true" />}
-      aria-label="Abrir menú"
+      aria-label={sinVer ? `Abrir menú (${textoSinVer(sinVer)})` : 'Abrir menú'}
       aria-haspopup="dialog"
       aria-expanded={estaAbierto}
       onClick={() => ponerAbierto(true)}
-    />
+    >
+      {sinVer ? <span key={sinVer} className={estilos.puntoCabecera} aria-hidden="true" /> : null}
+    </Button>
   )
 }
 
 /* --- La hoja --------------------------------------------------------------- */
 
 const DESTINOS: { href: string; texto: string; icono: LucideIcon }[] = [
-  { href: '/miembros', texto: 'Inicio', icono: Home },
   { href: '/miembros#comercios', texto: 'Comercios', icono: Store },
   { href: '/miembros/movimientos', texto: 'Movimientos', icono: Receipt },
 ]
@@ -116,7 +135,6 @@ export function MenuPortal({
   const estaAbierto = useMenuAbierto()
   const pathname = usePathname()
   const abrirCarnet = useAbrirCarnet()
-  const avisosActivos = useAvisosActivosAqui()
   const cerrar = () => ponerAbierto(false)
   const primerNombre = nombre?.trim().split(/\s+/)[0] ?? null
 
@@ -183,34 +201,17 @@ export function MenuPortal({
               Tu cuenta
             </p>
             <ul className={menu.lista}>
-              <li>
-                <button
-                  type="button"
-                  className={[menu.fila, estilos.filaBoton].join(' ')}
-                  onClick={() => {
-                    cerrar()
-                    // En el mismo toque: la ventana puede pedir el permiso.
-                    pedirVentanaAvisos()
-                  }}
-                >
-                  <span className={[menu.filaIcono, estilos.conPunto].join(' ')} aria-hidden="true">
-                    <Bell size={18} />
-                    {avisosActivos && <span className={estilos.punto} />}
-                  </span>
-                  <span className={[menu.filaTexto, estilos.textos].join(' ')}>
-                    Avisos de beneficios
-                    {avisosActivos !== null && (
-                      <span className={estilos.nota}>
-                        {avisosActivos ? 'Activados en este teléfono' : 'Desactivados'}
-                      </span>
-                    )}
-                  </span>
-                  <ChevronRight size={17} aria-hidden="true" className={menu.filaFlecha} />
-                </button>
-              </li>
+              <FilaNotificaciones alElegir={cerrar} />
             </ul>
           </section>
         )}
+
+        <section aria-labelledby="menu-portal-configuracion">
+          <p id="menu-portal-configuracion" className={menu.rotulo}>
+            Configuración
+          </p>
+          <FilasConfiguracion conAvisos={conAvisos} alElegir={cerrar} />
+        </section>
 
         <form action={cerrarSesionMiembro} className={menu.acciones}>
           <Button
@@ -226,5 +227,32 @@ export function MenuPortal({
         </form>
       </div>
     </Sheet>
+  )
+}
+
+/** «Notificaciones»: abre la bandeja de la campana, con cuántas hay sin ver. */
+function FilaNotificaciones({ alElegir }: { alElegir: () => void }) {
+  const sinVer = useAvisosSinVer()
+  return (
+    <li>
+      <button
+        type="button"
+        className={[menu.fila, estilos.filaBoton].join(' ')}
+        onClick={() => {
+          alElegir()
+          pedirBandeja()
+        }}
+      >
+        <span className={[menu.filaIcono, estilos.conPunto].join(' ')} aria-hidden="true">
+          <Bell size={18} />
+          {sinVer ? <span className={estilos.punto} /> : null}
+        </span>
+        <span className={[menu.filaTexto, estilos.textos].join(' ')}>
+          Notificaciones
+          {sinVer !== null && <span className={estilos.nota}>{textoSinVer(sinVer)}</span>}
+        </span>
+        <ChevronRight size={17} aria-hidden="true" className={menu.filaFlecha} />
+      </button>
+    </li>
   )
 }

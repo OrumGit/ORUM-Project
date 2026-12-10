@@ -159,34 +159,3 @@
   padding-block: var(--space-3);
   border-block: 1px solid var(--border-subtle);
 }
-
-/* ==========================================================================
-   EL PUNTO DE LA CAMPANA  ·  10/12/2026
-   Los avisos llegan a este teléfono. Oro claro sobre la cabecera negra; el
-   aro del color de la cabecera lo separa del borde del botón. Decorativo: el
-   estado lo dice el nombre accesible. No es un «hay algo nuevo»: no parpadea
-   ni late, solo aparece (una vez, con su brote).
-   ========================================================================== */
-.campana {
-  position: relative;
-}
-
-.punto {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
-  width: var(--space-2);
-  aspect-ratio: 1;
-  border-radius: var(--radius-full);
-  background: var(--gold-300);
-  box-shadow: 0 0 0 2px var(--franja-bg);
-  pointer-events: none;
-  animation: punto-brota var(--dur-slow) var(--ease-spring) backwards;
-}
-
-@keyframes punto-brota {
-  from {
-    opacity: 0;
-    scale: 0.6;
-  }
-}

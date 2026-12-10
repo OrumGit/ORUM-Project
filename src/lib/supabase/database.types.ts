@@ -849,6 +849,9 @@ export type Database = {
           cuerpo: string | null
           clave: string
           tocado_at: Timestamp | null
+          /** La bandeja (20261210120000, a mano): opcionales hasta aplicarla. */
+          visto_at?: Timestamp | null
+          oculto_at?: Timestamp | null
           created_at: Timestamp
         }
         Insert: {
@@ -867,6 +870,8 @@ export type Database = {
           cuerpo?: string | null
           clave?: string
           tocado_at?: Timestamp | null
+          visto_at?: Timestamp | null
+          oculto_at?: Timestamp | null
           created_at?: Timestamp
         }
         Update: Partial<Database['public']['Tables']['avisos_envios']['Insert']>
