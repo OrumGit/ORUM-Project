@@ -209,6 +209,15 @@
   padding-inline: var(--space-5);
 }
 
+/* Una píldora de SOLO ICONO es un círculo: sin el relleno de la píldora.
+   Va DESPUÉS de `.pildora.sm` y con su mismo peso, para ganarle: antes el
+   relleno (20 px por lado) ocupaba todo el interior del círculo de 36 y el
+   icono quedaba a 0 px de ancho —la campana y el engranaje del Portal de
+   Miembros salían como círculos vacíos en el ordenador (10/12/2026)—. */
+.pildora.iconOnly {
+  padding-inline: 0;
+}
+
 /* --- Variantes ------------------------------------------------------------ */
 
 /*

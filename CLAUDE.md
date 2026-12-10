@@ -1501,6 +1501,12 @@ franjas: `/dev/beneficios`.
 `DataList` `AccionEstado` `Copiar` · `PantallaAuth` `ComercioLogo` `QrCode` `WhatsAppButton`
 · `Agitar`
 
+**`Button pildora iconOnly` es un círculo** (10/12/2026: la campana y el
+engranaje del socio salían VACÍOS en el ordenador). `.pildora.sm` ponía
+20 px de relleno por lado dentro de un círculo de 36 y el icono quedaba a
+0 px; ahora `.pildora.iconOnly` quita ese relleno (va después y con el
+mismo peso). Si un botón redondo sale vacío, mide su `svg` antes de nada.
+
 **`SegmentedControl` habla como `Pestanas`** (29/10/2026: «no me gusta el
 diseño de este tipo de opciones»; antes era un carril con trazo y la
 elegida con filo dorado). Franja gris suave (`--surface-hueco`) sin borde,
