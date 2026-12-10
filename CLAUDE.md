@@ -1155,10 +1155,10 @@ después del corte. Favoritos, Ciudad y Ordenar siguen siendo píldoras, arriba.
 No vuelvas al botón que las escondía. **En el TELÉFONO, una fila de
 píldoras** (12/11/2026: «se ven muy grandes; que ocupen el menor espacio
 posible, pero que se sepa de qué es la categoría»): bajo 768 px de
-contenedor, cada categoría es una píldora (icono de 32 px a la izquierda y
-el NOMBRE ENTERO en un renglón, sin partir), en UNA sola fila que se
-desliza; lo elegido, con filo `--gold-600` en la píldora y anillo de 2px en
-el icono. Solo la tira: la ventana «Ver todas» y el ordenador siguen con
+contenedor, cada categoría es una píldora (icono dorado a la izquierda,
+SIN aro desde el 10/12/2026, y el NOMBRE ENTERO en un renglón, sin
+partir), en UNA sola fila que se desliza; la elegida, con filo
+`--gold-600` en la píldora, peso 700 y el acento de `Agitar`. Solo la tira: la ventana «Ver todas» y el ordenador siguen con
 los círculos en dos filas. **«Hay más si deslizas»** (12/11/2026):
 además del desvanecido del canto, la primera vez que la tira entra en
 pantalla con fichas más allá del borde, las fichas se ASOMAN a la izquierda
@@ -1259,7 +1259,7 @@ filtros esté todo alineado, con el mismo estilo y efectos»). Los filtros
 (`.disparador`), las categorías del teléfono (`.pista .opcion`) y las
 subcategorías (`.pildora`) miden 44 px, llevan el mismo filo (tinta al
 15 %), fondo blanco y `--shadow-card`, texto `--t-footnote-size` en 600 e
-icono de 28 px con anillo de 1,5px y glifo de 15; al apuntar suben 1px con
+icono dorado de 17 px SIN aro (10/12/2026); al apuntar suben 1px con
 `--shadow-raised` (SIN filo dorado), al presionar bajan con
 `--shadow-press`, y la elegida —también un filtro con valor, «Tuluá»— lleva
 filo `--gold-600` y 700. Sus tres filas del teléfono comparten relleno y
@@ -1271,7 +1271,7 @@ que siguen: `useDesborde` (`components/comercios/use-desborde.ts`, la de la
 tira, ahora compartida) pone `data-antes`/`data-despues` y la máscara es
 `[data-desliza]` en `globals.css` (la tira conserva sus propias reglas). La regla está escrita en
 `subcategorias-directorio.module.css`: si cambias una, cambia las tres.
-⚠️ **Excepción desde el 10/12/2026: los iconos de los FILTROS van sin aro**
+⚠️ **Desde el 10/12/2026 los iconos de las PÍLDORAS van sin aro**
 («no quiero que los iconos estén en ese círculo; añade animaciones para cada
 uno, interactivas y vistosas»). Favoritos, Disponible ahora, Ciudad, Beneficio
 y Ordenar llevan el icono dorado suelto (17 px) y cada uno su gesto al apuntar:
@@ -1279,7 +1279,12 @@ el corazón late, las manecillas del reloj dan la vuelta, el pin brinca, la
 etiqueta se balancea de su agujero y las flechas de ordenar se separan; la
 flecha del menú gira con el menú abierto. Al ELEGIR, `Agitar` da el acento
 (el corazón con `eje="latido"`, nuevo). Todo fuera con movimiento reducido.
-Las categorías y subcategorías conservan su icono en aro.
+El mismo día («también este»), las categorías del teléfono y las
+subcategorías: icono suelto que «saluda» al apuntar (se inclina, crece y
+vuelve), se encoge al tocarlo y se agita al elegirlo; la píldora de
+categoría del teléfono ya no lleva la marca ✓ (sin aro no hay canto donde
+montarla: lo dicen el filo, el peso y «(elegida)»). Los CÍRCULOS de 52 px
+de las categorías en el ordenador y en «Ver todas» no cambian.
 
 **En el teléfono los filtros van en UNA fila** (12/11/2026: «ocupan
 demasiado espacio; solamente una fila si es posible»; antes cada uno iba en

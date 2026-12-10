@@ -488,7 +488,7 @@
     gap: var(--space-2);
     width: auto;
     min-height: var(--tap-min);
-    padding: 0 var(--space-4) 0 var(--space-2);
+    padding: 0 var(--space-4);
     border: 1px solid color-mix(in srgb, var(--tinta-1) 15%, transparent);
     border-radius: var(--radius-full);
     background: var(--surface);
@@ -500,17 +500,20 @@
       translate var(--dur-fast) var(--ease-out);
   }
 
-  /* El icono, el de las demás píldoras: 28 px con anillo de 1,5px. */
+  /* El icono, el de las demás píldoras: dorado y SIN aro (10/12/2026,
+     «no quiero que los iconos estén en ese círculo»). */
   .pista .icono {
-    width: 28px;
-    height: 28px;
+    width: auto;
+    height: auto;
     flex: none;
-    box-shadow: inset 0 0 0 1.5px var(--brand);
+    background: none;
+    box-shadow: none;
   }
 
   .pista .icono svg {
-    width: 15px;
-    height: 15px;
+    display: block;
+    width: 17px;
+    height: 17px;
   }
 
   .pista .nombre {
@@ -521,18 +524,17 @@
     white-space: nowrap;
   }
 
-  /* La marca de «elegida», a la medida del círculo pequeño. */
+  /* Sin círculo no hay canto donde montar la marca: la elegida la dicen el
+     filo dorado, el peso, el acento al elegirla y «(elegida)» al lector,
+     como en los filtros. */
   .pista .marca {
-    top: -4px;
-    right: -4px;
-    width: 16px;
-    height: 16px;
+    display: none;
   }
 
-  /* Apuntar o presionar mueve la píldora entera, no el circulito. */
+  /* Presionar hunde la píldora entera; el icono se encoge bajo el dedo. */
   .pista .opcion:active .icono {
-    scale: 1;
-    box-shadow: inset 0 0 0 1.5px var(--brand);
+    scale: 0.88;
+    box-shadow: none;
   }
 
   .pista .opcion:active {
@@ -553,7 +555,7 @@
 
   .pista .opcion[data-activa] .icono {
     scale: 1;
-    box-shadow: inset 0 0 0 2px var(--gold-600);
+    box-shadow: none;
   }
 }
 
@@ -561,7 +563,7 @@
   @media (hover: hover) {
     .pista .opcion:hover .icono {
       scale: 1;
-      box-shadow: inset 0 0 0 1.5px var(--brand);
+      box-shadow: none;
     }
 
     /* Sin filo dorado al apuntar: sube 1px con un escalón más de sombra. */
@@ -573,5 +575,31 @@
     .pista .opcion[data-activa]:hover {
       box-shadow: inset 0 0 0 1px var(--gold-600), var(--shadow-raised);
     }
+  }
+}
+
+/* El gesto del icono en las píldoras del teléfono, el mismo de las
+   subcategorías: al apuntar saluda (se inclina, crece y vuelve). */
+@container contenido (max-width: 767px) {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .pista .opcion:hover .icono svg {
+      animation: saludar var(--dur-page) var(--ease-out);
+    }
+  }
+}
+
+@keyframes saludar {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  35% {
+    rotate: -14deg;
+    scale: 1.2;
+  }
+  65% {
+    rotate: 8deg;
+    scale: 1.05;
   }
 }

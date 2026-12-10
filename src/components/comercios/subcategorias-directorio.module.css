@@ -6,9 +6,10 @@
    estilo y efectos; los primeros son diferentes a las categorías»). Los
    filtros (`.disparador`), las categorías en el teléfono (`.pista .opcion`)
    y estas subcategorías comparten, por regla:
-     · 44 px de alto, relleno `0 --space-4 0 --space-2`, filo de tinta al
-       15 %, fondo blanco y `--shadow-card`; texto `--t-footnote-size` en 600;
-     · icono de 28 px con anillo de 1,5px en `--brand`;
+     · 44 px de alto, relleno `0 --space-4`, filo de tinta al 15 %, fondo
+       blanco y `--shadow-card`; texto `--t-footnote-size` en 600;
+     · icono dorado de 17 px SIN aro (10/12/2026: «no quiero que los iconos
+       estén en ese círculo»), con su gesto al apuntar y al tocar;
      · apuntar: sube 1px y `--shadow-raised`, SIN filo dorado; presionar:
        baja 1px y `--shadow-press`;
      · la elegida: filo `--gold-600` (y su anillo interior de 1px), en 700;
@@ -100,7 +101,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap-min);
-  padding: 0 var(--space-4) 0 var(--space-2);
+  padding: 0 var(--space-4);
 
   border: 1px solid color-mix(in srgb, var(--tinta-1) 15%, transparent);
   border-radius: var(--radius-full);
@@ -119,11 +120,6 @@
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out),
     translate var(--dur-fast) var(--ease-out);
-}
-
-/* «Todo» no lleva icono: su texto empieza donde empezaría el círculo. */
-.pildora:not(:has(.icono)) {
-  padding-left: var(--space-4);
 }
 
 @media (hover: hover) {
@@ -155,14 +151,50 @@
 }
 
 .icono {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
   flex-shrink: 0;
-  border-radius: var(--radius-full);
-  box-shadow: inset 0 0 0 1.5px var(--brand);
   color: var(--brand);
+}
+
+.icono svg {
+  display: block;
+}
+
+/* EL GESTO DEL ICONO (10/12/2026, «animaciones interactivas y vistosas»):
+   al apuntar, el icono saluda —se inclina, crece y vuelve—; al tocarlo, se
+   encoge bajo el dedo; al elegir, `Agitar` da el acento. Lo mismo en las
+   categorías del teléfono. Nada con movimiento reducido. */
+@media (prefers-reduced-motion: no-preference) {
+  .icono svg {
+    transition: scale var(--dur-press) var(--ease-out);
+  }
+
+  .pildora:active .icono svg {
+    scale: 0.88;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pildora:hover .icono svg {
+    animation: saludar var(--dur-page) var(--ease-out);
+  }
+}
+
+@keyframes saludar {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  35% {
+    rotate: -14deg;
+    scale: 1.2;
+  }
+  65% {
+    rotate: 8deg;
+    scale: 1.05;
+  }
 }
 
 .marca {
