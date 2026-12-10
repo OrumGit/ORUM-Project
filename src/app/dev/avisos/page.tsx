@@ -165,7 +165,7 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
         <PortalNav />
         <div className={[portal.acciones, escaparate.sobreFoto].join(' ')}>
           <BotonCarnet className={portal.boton} claseTexto={portal.textoBoton} />
-          <BotonNotificaciones className={[portal.boton, portal.soloEscritorio].join(' ')} />
+          <BotonNotificaciones className={portal.boton} />
           <BotonConfiguracion className={[portal.boton, portal.soloEscritorio].join(' ')} />
           <span className={portal.soloEscritorio}>
             <Button
@@ -179,7 +179,7 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
               <span className={portal.textoBoton}>Cerrar sesión</span>
             </Button>
           </span>
-          <BotonMenuPortal className={[portal.boton, portal.soloMovil].join(' ')} conAvisos />
+          <BotonMenuPortal className={[portal.boton, portal.soloMovil].join(' ')} />
         </div>
       </header>
       <MenuPortal nombre="Daniela Gómez" numero="0042" conCarnet conAvisos />

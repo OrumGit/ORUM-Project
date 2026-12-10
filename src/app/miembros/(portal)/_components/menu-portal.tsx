@@ -3,12 +3,9 @@
 import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowRight, Bell, ChevronRight, IdCard, LogOut, Menu, Receipt, Store, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ChevronRight, IdCard, LogOut, Menu, Receipt, Store, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
-import { pedirBandeja } from '@/components/avisos/bandeja'
-import { useAvisosSinVer } from '@/components/avisos/bandeja-estado'
-import { textoSinVer } from '@/lib/avisos/bandeja'
 import { esDestinoActivo } from '@/lib/miembros/navegacion-portal'
 import menu from '@/app/(publico)/_components/menu-movil-publico.module.css'
 import { cerrarSesionMiembro } from '../../login/actions'
@@ -37,16 +34,15 @@ import estilos from './menu-portal.module.css'
     2. «NAVEGAR»: Comercios y Movimientos, filas con icono y flecha; la de
        la página actual lo dice con `aria-current` y un «Estás aquí».
        Sin «Inicio» (10/12/2026: «no es necesario»: el logo ya lleva ahí).
-    3. «TU CUENTA»: las NOTIFICACIONES (la bandeja de la campana), con
-       cuántas hay sin ver.
-    4. «CONFIGURACIÓN»: los ajustes de los avisos y cambiar la contraseña
+    3. «CONFIGURACIÓN»: los ajustes de los avisos y cambiar la contraseña
        (`FilasConfiguracion`, las mismas filas que el engranaje del
        ordenador).
-    5. Abajo, en la zona del pulgar, «Cerrar sesión» como botón: es una
+    4. Abajo, en la zona del pulgar, «Cerrar sesión» como botón: es una
        acción, no un destino.
 
-  La hamburguesa lleva un PUNTO DORADO si hay notificaciones sin ver (y su
-  nombre accesible lo dice): en el teléfono la campana vive aquí dentro.
+  Las NOTIFICACIONES no van aquí: la campana está en la cabecera, al lado
+  del carnet, también en el teléfono (10/12/2026: «para que sea más fácil
+  su acceso»).
 
   DOS PIEZAS, como el carnet y los avisos: el botón vive en la cabecera
   negra y la hoja FUERA de ella (un `<dialog>` hereda los tokens de sus
@@ -86,31 +82,21 @@ function useMenuAbierto(): boolean {
 
 /* --- El botón de la cabecera ---------------------------------------------- */
 
-export function BotonMenuPortal({ className, conAvisos }: { className?: string; conAvisos: boolean }) {
-  return conAvisos ? <BotonMenuConAvisos className={className} /> : <BotonMenu className={className} sinVer={null} />
-}
-
-function BotonMenuConAvisos({ className }: { className?: string }) {
-  return <BotonMenu className={className} sinVer={useAvisosSinVer()} />
-}
-
-function BotonMenu({ className, sinVer }: { className?: string; sinVer: number | null }) {
+export function BotonMenuPortal({ className }: { className?: string }) {
   const estaAbierto = useMenuAbierto()
   return (
     <Button
       variant="secondary"
       size="sm"
       pildora
-      className={[className, estilos.conPunto].filter(Boolean).join(' ')}
       iconOnly
+      className={className}
       icon={<Menu size={17} aria-hidden="true" />}
-      aria-label={sinVer ? `Abrir menú (${textoSinVer(sinVer)})` : 'Abrir menú'}
+      aria-label="Abrir menú"
       aria-haspopup="dialog"
       aria-expanded={estaAbierto}
       onClick={() => ponerAbierto(true)}
-    >
-      {sinVer ? <span key={sinVer} className={estilos.puntoCabecera} aria-hidden="true" /> : null}
-    </Button>
+    />
   )
 }
 
@@ -195,17 +181,6 @@ export function MenuPortal({
           </ul>
         </nav>
 
-        {conAvisos && (
-          <section aria-labelledby="menu-portal-cuenta">
-            <p id="menu-portal-cuenta" className={menu.rotulo}>
-              Tu cuenta
-            </p>
-            <ul className={menu.lista}>
-              <FilaNotificaciones alElegir={cerrar} />
-            </ul>
-          </section>
-        )}
-
         <section aria-labelledby="menu-portal-configuracion">
           <p id="menu-portal-configuracion" className={menu.rotulo}>
             Configuración
@@ -227,32 +202,5 @@ export function MenuPortal({
         </form>
       </div>
     </Sheet>
-  )
-}
-
-/** «Notificaciones»: abre la bandeja de la campana, con cuántas hay sin ver. */
-function FilaNotificaciones({ alElegir }: { alElegir: () => void }) {
-  const sinVer = useAvisosSinVer()
-  return (
-    <li>
-      <button
-        type="button"
-        className={[menu.fila, estilos.filaBoton].join(' ')}
-        onClick={() => {
-          alElegir()
-          pedirBandeja()
-        }}
-      >
-        <span className={[menu.filaIcono, estilos.conPunto].join(' ')} aria-hidden="true">
-          <Bell size={18} />
-          {sinVer ? <span className={estilos.punto} /> : null}
-        </span>
-        <span className={[menu.filaTexto, estilos.textos].join(' ')}>
-          Notificaciones
-          {sinVer !== null && <span className={estilos.nota}>{textoSinVer(sinVer)}</span>}
-        </span>
-        <ChevronRight size={17} aria-hidden="true" className={menu.filaFlecha} />
-      </button>
-    </li>
   )
 }

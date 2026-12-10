@@ -2551,8 +2551,9 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   mismo si faltaba—, A3 el teléfono rechazó la suscripción).
 - **LA CAMPANA ES LA BANDEJA** (10/12/2026: «que en la campana aparezcan
   las notificaciones que no he visto y poder limpiarlas, con animaciones»).
-  `BotonNotificaciones` lleva el NÚMERO de las sin ver (oro claro sobre la
-  cabecera negra, «9+» desde 10; su nombre accesible lo dice) y abre
+  `BotonNotificaciones`, al lado del carnet en todos los anchos, lleva el
+  NÚMERO de las sin ver (oro claro sobre la cabecera negra, «9+» desde 10;
+  su nombre accesible lo dice) y abre
   `VentanaBandeja` (`components/avisos/bandeja.tsx`): los avisos que de
   verdad se le mandaron (`enviado` y `prueba`) de los últimos 14 días,
   hasta 30, agrupados en Hoy · Ayer · Antes, cada uno con su hora; tocar uno
@@ -2810,28 +2811,29 @@ CSS enseña uno u otro según `.cabeceraInicio`. La navegación de escritorio ya
 la ruta activa** (encargo: «que no se resalten ni se subrayen»); la dice
 `aria-current`, y la barra inferior de móvil la sigue marcando.
 
-**En el TELÉFONO la cabecera del socio lleva DOS botones: el carnet y la
-hamburguesa** (10/12/2026: «mejor un icono de hamburguesa que abra el menú
-como en cluborum.com, para evitar saturación»; con la campana de los avisos
-eran cuatro círculos y se cortaban). Bajo 768px: logo, carnet (lo que se usa
-en la caja, a un toque) y `BotonMenuPortal`, que lleva un PUNTO dorado si hay
-notificaciones sin ver (y lo dice su nombre accesible); la campana, el
-engranaje y «Cerrar sesión» pasan al menú (`.soloEscritorio`). El menú
-(`MenuPortal`, `miembros/(portal)/_components/menu-portal.tsx`) es una
-`Sheet` FUERA de la cabecera negra (un `<dialog>` hereda sus tokens) y usa LA
-HOJA del menú de la fachada (`menu-movil-publico.module.css`): misma fila,
-tarjeta destacada, rótulos y entrada escalonada. Arriba, el carnet en la
-tarjeta destacada («Mi carnet, Daniela · Nº 0042»); «Navegar» (Comercios y
-Movimientos, con «Estás aquí»; **sin «Inicio»**, 10/12/2026: «no es
-necesario»); «Tu cuenta» (Notificaciones, con cuántas sin ver: abre la
-bandeja); «Configuración» («Ajustes de avisos» y «Cambiar contraseña»); y
-«Cerrar sesión» como botón. Abrir algo desde ahí ocurre en el mismo toque
-(los avisos piden el permiso del teléfono). **Hasta 1024px los botones de la
-cabecera van solo con icono** (con texto, a 768 «Cerrar sesión» se salía);
-desde 1024, «Carnet» y «Cerrar sesión» con su palabra. En el ordenador: la
-navegación, Carnet, la campana con su número, el engranaje y «Cerrar
-sesión». Vista previa: `/dev/avisos` (cabecera, menú, bandeja de ejemplo
-—`?bandeja=vacia`—, Configuración y contraseña).
+**En el TELÉFONO la cabecera del socio lleva TRES botones: el carnet, la
+campana y la hamburguesa** (10/12/2026: «mejor un icono de hamburguesa que
+abra el menú como en cluborum.com, para evitar saturación»; y el mismo día,
+«la campana no en el menú, sino al lado del carnet, para que sea más fácil
+su acceso»). Bajo 768px: logo, carnet (lo que se usa en la caja, a un
+toque), la campana con su número (`BotonNotificaciones`) y
+`BotonMenuPortal`; el engranaje y «Cerrar sesión» pasan al menú
+(`.soloEscritorio`). Caben a 320px. El menú (`MenuPortal`,
+`miembros/(portal)/_components/menu-portal.tsx`) es una `Sheet` FUERA de la
+cabecera negra (un `<dialog>` hereda sus tokens) y usa LA HOJA del menú de la
+fachada (`menu-movil-publico.module.css`): misma fila, tarjeta destacada,
+rótulos y entrada escalonada. Arriba, el carnet en la tarjeta destacada («Mi
+carnet, Daniela · Nº 0042»); «Navegar» (Comercios y Movimientos, con «Estás
+aquí»; **sin «Inicio»**, 10/12/2026: «no es necesario»); «Configuración»
+(«Ajustes de avisos» y «Cambiar contraseña»); y «Cerrar sesión» como botón.
+**Las notificaciones NO van en el menú**: no le vuelvas a poner la fila ni
+el punto en la hamburguesa. Abrir algo desde el menú ocurre en el mismo
+toque (los ajustes de avisos piden el permiso del teléfono). **Hasta 1024px
+los botones de la cabecera van solo con icono** (con texto, a 768 «Cerrar
+sesión» se salía); desde 1024, «Carnet» y «Cerrar sesión» con su palabra. En
+el ordenador: la navegación, Carnet, la campana con su número, el engranaje
+y «Cerrar sesión». Vista previa: `/dev/avisos` (cabecera, menú, bandeja de
+ejemplo —`?bandeja=vacia`—, Configuración y contraseña).
 
 **CONFIGURACIÓN DEL SOCIO** (10/12/2026: «un apartado de configuración para
 cambio de contraseña y ajustes de notificaciones»;

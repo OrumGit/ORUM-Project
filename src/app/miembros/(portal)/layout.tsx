@@ -85,10 +85,10 @@ export default async function MiembrosLayout({
         <div className={[styles.acciones, escaparate.sobreFoto].join(' ')}>
           {carnet && <BotonCarnet className={styles.boton} claseTexto={styles.textoBoton} />}
 
-          {/* En el teléfono, la campana, la configuración y «Cerrar sesión»
-              viven en el menú (10/12/2026): la cabecera lleva solo el carnet y
-              la hamburguesa. La campana abre las notificaciones sin ver. */}
-          {avisos && <BotonNotificaciones className={[styles.boton, styles.soloEscritorio].join(' ')} />}
+          {/* La campana va al lado del carnet en TODOS los anchos (10/12/2026:
+              «para que sea más fácil su acceso»); abre las notificaciones. En
+              el teléfono, la configuración y «Cerrar sesión» viven en el menú. */}
+          {avisos && <BotonNotificaciones className={styles.boton} />}
           <BotonConfiguracion className={[styles.boton, styles.soloEscritorio].join(' ')} />
 
           <form action={cerrarSesionMiembro} className={styles.soloEscritorio}>
@@ -107,7 +107,7 @@ export default async function MiembrosLayout({
             </Button>
           </form>
 
-          <BotonMenuPortal className={[styles.boton, styles.soloMovil].join(' ')} conAvisos={avisos} />
+          <BotonMenuPortal className={[styles.boton, styles.soloMovil].join(' ')} />
         </div>
       </header>
 
