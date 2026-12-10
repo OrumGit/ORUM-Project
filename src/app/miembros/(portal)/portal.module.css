@@ -296,14 +296,53 @@
   }
 }
 
-/* En un teléfono estrecho «Cerrar sesión» queda solo con su icono: el
-   nombre lo sigue diciendo `aria-label`. */
+/* «Cerrar sesión» de la Herramienta de Comercios, que importa esta hoja: en
+   un teléfono estrecho queda solo con su icono. */
 .textoCerrar {
   display: none;
 }
 
 @media (min-width: 480px) {
   .textoCerrar {
+    display: inline;
+  }
+}
+
+/* EN EL TELÉFONO, LA CABECERA VA SOLO CON ICONOS (10/12/2026: con la
+   campana de los avisos, «Carnet» y «Cerrar sesión» con texto, la fila se
+   salía por la derecha y el último botón quedaba cortado). Bajo 768px cada
+   acción es un círculo de 44px (`--tap-min`) con su icono; el nombre lo
+   dice `aria-label`. Desde 768px, «Carnet» y «Cerrar sesión» recuperan su
+   palabra. La clase va dos veces para ganarle a `.pildora.sm` del botón. */
+.textoBoton {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .acciones .boton.boton {
+    width: var(--tap-min);
+    min-height: var(--tap-min);
+    padding: 0;
+    gap: 0;
+  }
+}
+
+/* En los teléfonos más estrechos (320px) los cuatro círculos de 44 se salían
+   8px: bajan a 40 y se juntan. Lo que se TOCA sigue midiendo 44 (`.sm::after`
+   del botón). */
+@media (max-width: 359.98px) {
+  .acciones {
+    gap: var(--space-1);
+  }
+
+  .acciones .boton.boton {
+    width: calc(var(--tap-min) - var(--space-1));
+    min-height: calc(var(--tap-min) - var(--space-1));
+  }
+}
+
+@media (min-width: 768px) {
+  .textoBoton {
     display: inline;
   }
 }

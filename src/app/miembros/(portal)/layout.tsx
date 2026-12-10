@@ -80,9 +80,9 @@ export default async function MiembrosLayout({
         {/* `sobreFoto`: el mismo ámbito que usa la cabecera pública para que
             las píldoras de contorno se lean sobre negro. */}
         <div className={[styles.acciones, escaparate.sobreFoto].join(' ')}>
-          {carnet && <BotonCarnet />}
+          {carnet && <BotonCarnet className={styles.boton} claseTexto={styles.textoBoton} />}
 
-          {avisos && <BotonAvisos />}
+          {avisos && <BotonAvisos className={styles.boton} />}
 
           {/* Solo en móvil: desde 768px la navegación ya trae «Movimientos».
               Solo icono; el nombre accesible lo dice `aria-label`. */}
@@ -91,7 +91,7 @@ export default async function MiembrosLayout({
             variant="secondary"
             size="sm"
             pildora
-            className={styles.soloMovil}
+            className={[styles.soloMovil, styles.boton].join(' ')}
             icon={<Receipt size={15} aria-hidden="true" />}
             aria-label="Mis movimientos"
           />
@@ -102,12 +102,13 @@ export default async function MiembrosLayout({
               variant="secondary"
               size="sm"
               pildora
+              className={styles.boton}
               icon={<LogOut size={15} aria-hidden="true" />}
               aria-label="Cerrar sesión"
             >
-              {/* En un teléfono estrecho queda solo el icono: el nombre
-                  accesible lo sigue diciendo `aria-label`. */}
-              <span className={styles.textoCerrar}>Cerrar sesión</span>
+              {/* En el teléfono queda solo el icono: el nombre accesible
+                  lo sigue diciendo `aria-label`. */}
+              <span className={styles.textoBoton}>Cerrar sesión</span>
             </Button>
           </form>
         </div>

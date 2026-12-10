@@ -114,7 +114,11 @@ function useCarnet(): Estado {
   return estado
 }
 
-export function BotonCarnet() {
+/**
+ * `claseTexto`: la cabecera esconde la palabra en el teléfono (queda el
+ * icono, y `aria-label` sigue diciendo «Carnet»).
+ */
+export function BotonCarnet({ className, claseTexto }: { className?: string; claseTexto?: string }) {
   const { abrir } = useCarnet()
 
   return (
@@ -122,11 +126,13 @@ export function BotonCarnet() {
       variant="secondary"
       size="sm"
       pildora
+      className={className}
       icon={<IdCard size={15} aria-hidden="true" />}
       onClick={abrir}
       aria-haspopup="dialog"
+      aria-label="Carnet"
     >
-      Carnet
+      <span className={claseTexto}>Carnet</span>
     </Button>
   )
 }
