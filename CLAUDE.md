@@ -2788,6 +2788,25 @@ CSS enseña uno u otro según `.cabeceraInicio`. La navegación de escritorio ya
 la ruta activa** (encargo: «que no se resalten ni se subrayen»); la dice
 `aria-current`, y la barra inferior de móvil la sigue marcando.
 
+**En el TELÉFONO la cabecera del socio lleva DOS botones: el carnet y la
+hamburguesa** (10/12/2026: «mejor un icono de hamburguesa que abra el menú
+como en cluborum.com, para evitar saturación»; con la campana de los avisos
+eran cuatro círculos y se cortaban). Bajo 768px: logo, carnet (lo que se usa
+en la caja, a un toque) y `BotonMenuPortal`; la campana y «Cerrar sesión»
+pasan al menú (`.soloEscritorio`). El menú (`MenuPortal`,
+`miembros/(portal)/_components/menu-portal.tsx`) es una `Sheet` FUERA de la
+cabecera negra (un `<dialog>` hereda sus tokens) y usa LA HOJA del menú de la
+fachada (`menu-movil-publico.module.css`): misma fila, tarjeta destacada,
+rótulos y entrada escalonada. Arriba, el carnet en la tarjeta destacada («Mi
+carnet, Daniela · Nº 0042»); «Navegar» (Inicio, Comercios, Movimientos, con
+«Estás aquí»); «Tu cuenta» (los avisos, con su estado en palabras y el punto
+dorado); y «Cerrar sesión» como botón. Abrir el carnet o los avisos desde ahí
+ocurre en el mismo toque (los avisos piden el permiso del teléfono). Desde
+768px nada cambia. **La campana lleva un PUNTO dorado cuando ese teléfono
+recibe los avisos** (`useAvisosActivosAqui`, `components/avisos/estado-aqui.ts`),
+y su nombre accesible lo dice. Vista previa: `/dev/avisos` (la cabecera y el
+menú, a 375 px).
+
 **`QrCode` va en negro sobre blanco en los dos temas.** No es estética: invertirlo en
 oscuro rompe el escaneo en algunos lectores, y el fallo ocurre en la caja del comercio
 delante del cliente. Ese es el único sitio del sistema con colores literales.

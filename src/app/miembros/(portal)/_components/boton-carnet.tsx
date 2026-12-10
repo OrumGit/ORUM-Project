@@ -114,6 +114,11 @@ function useCarnet(): Estado {
   return estado
 }
 
+/** Abrir el carnet desde otra pieza (el menú del teléfono). */
+export function useAbrirCarnet(): () => void {
+  return useCarnet().abrir
+}
+
 /**
  * `claseTexto`: la cabecera esconde la palabra en el teléfono (queda el
  * icono, y `aria-label` sigue diciendo «Carnet»).

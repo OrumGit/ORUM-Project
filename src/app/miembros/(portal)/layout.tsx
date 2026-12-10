@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { LogOut, Receipt } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { requireRolMiembro } from '@/lib/miembros/requerir-miembro'
 import { obtenerDatosCarnet } from '@/lib/miembros/datos-carnet'
 import { createClient } from '@/lib/supabase/server'
@@ -16,6 +16,7 @@ import escaparate from '@/app/(publico)/escaparate.module.css'
 import { cerrarSesionMiembro } from '../login/actions'
 import { BotonCarnet, ProveedorCarnet, VentanaCarnet } from './_components/boton-carnet'
 import { PortalNav } from './_components/portal-nav'
+import { BotonMenuPortal, MenuPortal } from './_components/menu-portal'
 import styles from './portal.module.css'
 
 export const metadata = { title: 'Portal de Miembros · ORUM' }
@@ -82,21 +83,11 @@ export default async function MiembrosLayout({
         <div className={[styles.acciones, escaparate.sobreFoto].join(' ')}>
           {carnet && <BotonCarnet className={styles.boton} claseTexto={styles.textoBoton} />}
 
-          {avisos && <BotonAvisos className={styles.boton} />}
+          {/* En el teléfono, la campana y «Cerrar sesión» viven en el menú
+              (10/12/2026): la cabecera lleva solo el carnet y la hamburguesa. */}
+          {avisos && <BotonAvisos className={[styles.boton, styles.soloEscritorio].join(' ')} />}
 
-          {/* Solo en móvil: desde 768px la navegación ya trae «Movimientos».
-              Solo icono; el nombre accesible lo dice `aria-label`. */}
-          <Button
-            href="/miembros/movimientos"
-            variant="secondary"
-            size="sm"
-            pildora
-            className={[styles.soloMovil, styles.boton].join(' ')}
-            icon={<Receipt size={15} aria-hidden="true" />}
-            aria-label="Mis movimientos"
-          />
-
-          <form action={cerrarSesionMiembro}>
+          <form action={cerrarSesionMiembro} className={styles.soloEscritorio}>
             <Button
               type="submit"
               variant="secondary"
@@ -111,6 +102,8 @@ export default async function MiembrosLayout({
               <span className={styles.textoBoton}>Cerrar sesión</span>
             </Button>
           </form>
+
+          <BotonMenuPortal className={[styles.boton, styles.soloMovil].join(' ')} />
         </div>
       </header>
 
@@ -143,6 +136,12 @@ export default async function MiembrosLayout({
       */}
       {carnet && <VentanaCarnet datos={carnet} />}
       {avisos && <VentanaAvisos />}
+      <MenuPortal
+        nombre={carnet?.nombre ?? null}
+        numero={carnet?.numeroMembresia ?? null}
+        conCarnet={carnet !== null}
+        conAvisos={avisos}
+      />
     </div>
     </ProveedorCarnet>
   )

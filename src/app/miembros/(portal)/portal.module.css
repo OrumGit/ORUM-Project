@@ -289,9 +289,17 @@
   }
 }
 
-/* «Mis movimientos» solo con icono, y solo donde no hay barra de navegación. */
+/* Lo que solo va en el teléfono (la hamburguesa) y lo que solo va en el
+   ordenador (la campana y «Cerrar sesión»: en el teléfono viven en el menú,
+   10/12/2026). Clase doble: le gana al `display` del botón. */
 @media (min-width: 768px) {
-  .soloMovil {
+  .soloMovil.soloMovil {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .soloEscritorio.soloEscritorio {
     display: none;
   }
 }

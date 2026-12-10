@@ -25,6 +25,7 @@ import {
   permisoActual,
   suscripcionActual,
 } from './push-cliente'
+import { refrescarAvisosAqui, useAvisosActivosAqui } from './estado-aqui'
 import estilos from './avisos.module.css'
 
 /*
@@ -39,17 +40,25 @@ import estilos from './avisos.module.css'
   la app instalada y el permiso rechazado.
 */
 
+/**
+ * La campana. Con un PUNTO DORADO cuando este teléfono recibe los avisos
+ * (10/12/2026: «no se evidencian muy bien»); el estado lo dice también el
+ * nombre accesible, nunca el color solo.
+ */
 export function BotonAvisos({ className }: { className?: string }) {
+  const activos = useAvisosActivosAqui()
   return (
     <Button
       variant="secondary"
       size="sm"
       pildora
-      className={className}
+      className={[className, estilos.campana].filter(Boolean).join(' ')}
       icon={<Bell size={15} aria-hidden="true" />}
-      aria-label="Avisos de beneficios"
+      aria-label={activos ? 'Avisos de beneficios: activados' : 'Avisos de beneficios'}
       onClick={pedirVentanaAvisos}
-    />
+    >
+      {activos && <span className={estilos.punto} aria-hidden="true" />}
+    </Button>
   )
 }
 
@@ -324,6 +333,8 @@ function Contenido({
 
 async function cargar(): Promise<Vista> {
   if (!avisosSoportados()) return { tipo: faltaInstalarEnIPhone() ? 'instalar' : 'no-soportado' }
+  // El punto de la campana sigue a lo que acaba de pasar.
+  void refrescarAvisosAqui()
   try {
     const sub = await suscripcionActual()
     const estado = await leerEstadoAvisos(sub?.endpoint ?? null)

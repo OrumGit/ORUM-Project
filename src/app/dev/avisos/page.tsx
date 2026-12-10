@@ -17,12 +17,13 @@ import {
 } from '@/lib/avisos/tramos'
 import { PreguntaAvisos } from '@/components/avisos/pregunta-avisos'
 import { VentanaAvisos, type VistaPreviaAvisos } from '@/components/avisos/ventana-avisos'
-import { LogOut, Receipt } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LogoOrum } from '@/components/ui/marca/marca'
 import { BotonAvisos } from '@/components/avisos/ventana-avisos'
 import { BotonCarnet, ProveedorCarnet } from '@/app/miembros/(portal)/_components/boton-carnet'
 import { PortalNav } from '@/app/miembros/(portal)/_components/portal-nav'
+import { BotonMenuPortal, MenuPortal } from '@/app/miembros/(portal)/_components/menu-portal'
 import escaparate from '@/app/(publico)/escaparate.module.css'
 import portal from '@/app/miembros/(portal)/portal.module.css'
 import estilos from './avisos-dev.module.css'
@@ -141,28 +142,23 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
         <PortalNav />
         <div className={[portal.acciones, escaparate.sobreFoto].join(' ')}>
           <BotonCarnet className={portal.boton} claseTexto={portal.textoBoton} />
-          <BotonAvisos className={portal.boton} />
-          <Button
-            href="/dev/avisos"
-            variant="secondary"
-            size="sm"
-            pildora
-            className={[portal.soloMovil, portal.boton].join(' ')}
-            icon={<Receipt size={15} aria-hidden="true" />}
-            aria-label="Mis movimientos"
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            pildora
-            className={portal.boton}
-            icon={<LogOut size={15} aria-hidden="true" />}
-            aria-label="Cerrar sesión"
-          >
-            <span className={portal.textoBoton}>Cerrar sesión</span>
-          </Button>
+          <BotonAvisos className={[portal.boton, portal.soloEscritorio].join(' ')} />
+          <span className={portal.soloEscritorio}>
+            <Button
+              variant="secondary"
+              size="sm"
+              pildora
+              className={portal.boton}
+              icon={<LogOut size={15} aria-hidden="true" />}
+              aria-label="Cerrar sesión"
+            >
+              <span className={portal.textoBoton}>Cerrar sesión</span>
+            </Button>
+          </span>
+          <BotonMenuPortal className={[portal.boton, portal.soloMovil].join(' ')} />
         </div>
       </header>
+      <MenuPortal nombre="Daniela Gómez" numero="0042" conCarnet conAvisos />
       <main className={[portal.main, estilos.pagina].join(' ')}>
         <h1 className={estilos.h1}>Avisos de beneficios · vista previa</h1>
         <p className={estilos.ayuda}>Nada de esta página envía avisos ni escribe en la base.</p>

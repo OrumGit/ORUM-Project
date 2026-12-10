@@ -16,6 +16,7 @@ import {
   permisoActual,
   suscripcionActual,
 } from './push-cliente'
+import { refrescarAvisosAqui } from './estado-aqui'
 import estilos from './avisos.module.css'
 
 /*
@@ -88,7 +89,10 @@ export function PreguntaAvisos({
     setFase('trabajando')
     setError('')
     const r = await pendiente
-    if (r.ok) return setFase('lista')
+    if (r.ok) {
+      void refrescarAvisosAqui()
+      return setFase('lista')
+    }
     setFase(r.motivo === 'denegado' ? 'denegado' : 'error')
     if (r.motivo !== 'denegado') setError(r.texto)
   }
