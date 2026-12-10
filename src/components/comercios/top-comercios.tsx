@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, type CSSProperties } from 'react'
+import { useId, useRef } from 'react'
 import { Star, Store } from 'lucide-react'
 import { ComercioLogo } from '@/components/ui/comercio-logo'
 import { TituloSeccion } from '@/components/ui/titulo-seccion'
@@ -12,6 +12,7 @@ import {
   type TopComercios,
 } from '@/lib/comercios/top-comercios'
 import styles from './top-comercios.module.css'
+import { useDesfile } from './use-desfile'
 
 /*
   COMERCIOS DESTACADOS  ·  Inicio del socio
@@ -32,22 +33,22 @@ import styles from './top-comercios.module.css'
     · SOLO EL LOGO. El nombre lo dice el enlace (lector de pantalla) y un
       rótulo que aparece al apuntar o enfocar; tocarlo abre la ficha.
 
-  El movimiento:
-    · Solo `transform`, una capa por cinta: la cinta es la lista repetida
-      hasta llenar media cinta (`repeticionesDesfile`) y DOS veces esa
-      mitad, así que desplazarla −50 % vuelve exactamente al principio.
-    · Se detiene al apuntarla (para poder tocar un logo que se mueve) o al
-      enfocar un logo con el teclado. SIN botón de pausa: el propietario no
-      lo quiso (12/11/2026, «solo si le da clic a un comercio»), a sabiendas
-      de que WCAG 2.2.2 pide poder parar lo que se mueve solo.
-    · La segunda cinta va al revés, para que las dos no se lean como una.
-    · Con movimiento reducido NO se mueve: queda una fila con un logo por
-      comercio que se desliza con el dedo.
-    · Con menos de 3 logos tampoco se mueve (un logo dando vueltas solo).
+  El movimiento (10/12/2026, `use-desfile.ts`): pasa sola, despacio, y
+  además SE ARRASTRA con el dedo o el ratón hacia los dos lados, con
+  impulso al soltar («que el usuario pueda desplazarlo con el dedo para
+  adelante o atrás, igual en el PC con el mouse»). Se detiene con el dedo
+  encima, al apuntarla o con un logo enfocado con el teclado, y vuelve a
+  pasar al rato. SIN botón de pausa: el propietario no lo quiso
+  (12/11/2026), a sabiendas de WCAG 2.2.2; arrastrarla y apuntarla la
+  paran. Con movimiento reducido no pasa sola, pero se arrastra. Con menos
+  de 3 logos no se mueve.
 
   Accesibilidad: el primer juego de logos es el real (enlaces con nombre);
-  las repeticiones son `aria-hidden` e `inert`, así el lector y el
-  tabulador recorren cinco logos, no cuarenta.
+  las repeticiones son `aria-hidden` y salen del tabulador
+  (`tabIndex={-1}`), así el lector y el teclado recorren cinco logos, no
+  cuarenta. NO son `inert`: un toque sobre una copia tiene que abrir su
+  comercio, y en el teléfono casi todos los logos que se ven son copias
+  (con `inert` el toque no hacía nada, 10/12/2026).
 */
 
 type Cinta = {
@@ -93,6 +94,13 @@ function CintaLogos({ cinta, inversa }: { cinta: Cinta; inversa: boolean }) {
   // primera mitad es la única que se lee y se tabula.
   const repeticiones = mueve ? repeticionesDesfile(items.length) * 2 : 1
   const juegos = Array.from({ length: repeticiones }, (_, j) => j)
+  const ventana = useRef<HTMLDivElement>(null)
+  const pista = useRef<HTMLUListElement>(null)
+  useDesfile(ventana, pista, {
+    activo: mueve,
+    inversa,
+    logosPorMitad: (repeticiones * items.length) / 2,
+  })
 
   return (
     <div className={styles.bloqueCinta}>
@@ -100,15 +108,8 @@ function CintaLogos({ cinta, inversa }: { cinta: Cinta; inversa: boolean }) {
         <Icono size={14} aria-hidden="true" />
         {cinta.titulo}
       </p>
-      <div className={styles.ventana} data-mueve={mueve || undefined}>
-        <ul
-          className={styles.pista}
-          aria-labelledby={rotulo}
-          data-inversa={inversa || undefined}
-          // Una vuelta recorre MEDIA cinta: su duración es la de los logos de
-          // esa mitad, así todas avanzan igual de rápido, tengan 3 o 5.
-          style={{ '--logos-cinta': (repeticiones * items.length) / 2 } as CSSProperties}
-        >
+      <div ref={ventana} className={styles.ventana} data-mueve={mueve || undefined}>
+        <ul ref={pista} className={styles.pista} aria-labelledby={rotulo}>
           {juegos.flatMap((juego) =>
             items.map((item) => {
               const copia = juego > 0
@@ -118,12 +119,13 @@ function CintaLogos({ cinta, inversa }: { cinta: Cinta; inversa: boolean }) {
                   className={styles.logo}
                   data-copia={copia || undefined}
                   aria-hidden={copia || undefined}
-                  inert={copia || undefined}
                 >
                   <Link
                     href={`/miembros/comercios/${item.comercioId}`}
                     className={styles.enlace}
                     aria-label={item.nombre}
+                    tabIndex={copia ? -1 : undefined}
+                    draggable={false}
                   >
                     <ComercioLogo logoUrl={item.logoUrl} nombre={item.nombre} />
                     <span className={styles.nombre} aria-hidden="true">

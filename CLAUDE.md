@@ -1192,12 +1192,27 @@ número de ventas ni estrellas: SOLO EL LOGO, con el nombre en el enlace y en
 un rótulo que aparece al apuntar o enfocar. Una cinta por lista («Donde más
 se usa ORUM», «Los mejor calificados»; la segunda al revés), y una lista
 vacía no pinta su cinta. La cinta es la lista repetida hasta llenar media
-(`repeticionesDesfile`, `LOGOS_POR_MITAD`) y dos veces esa mitad: se mueve
-−50 % con `transform`, a `--dur-paso-logo` por logo; las repeticiones son
-`aria-hidden` + `inert` (el lector y el teclado ven cinco logos). Se para al
-apuntar y al enfocar; **sin botón de pausa** (el propietario no lo quiso,
-12/11/2026, a sabiendas de WCAG 2.2.2); con movimiento reducido o menos de
-3 logos (`MINIMO_DESFILE`) queda quieta. **No vuelvas a
+(`repeticionesDesfile`, `LOGOS_POR_MITAD`) y dos veces esa mitad.
+**Desde el 10/12/2026 SE ARRASTRA** («en celular se traba cuando le doy
+clic a algún logo, no se muestra la información y no para la animación;
+que el usuario pueda desplazarlo con el dedo para adelante o atrás, igual
+en PC con el mouse»): la posición la lleva `useDesfile`
+(`components/comercios/use-desfile.ts`; cuentas puras y probadas en
+`lib/comercios/desfile.ts`), no una animación CSS. Pasa sola a
+`--dur-paso-logo` por logo (`transform`, un `requestAnimationFrame` que se
+apaga fuera de pantalla), se arrastra 1:1 con el dedo o el ratón con
+impulso al soltar, la rueda o el panel táctil DE LADO la mueven, un gesto
+vertical baja la página (`touch-action: pan-y`), y un arrastre no abre el
+comercio. Se para con el dedo encima, al apuntarla y con un logo enfocado
+con el TECLADO, y vuelve a pasar a los `ESPERA_REANUDAR_MS`. ⚠️ Las
+repeticiones son `aria-hidden` + `tabIndex={-1}`, **NUNCA `inert`**: en el
+teléfono casi todos los logos que se ven son copias y con `inert` el toque
+no hacía nada (era el «se traba»). **Sin botón de pausa** (el propietario no
+lo quiso, 12/11/2026, a sabiendas de WCAG 2.2.2); con movimiento reducido no
+pasa sola, pero se arrastra; con menos de 3 logos (`MINIMO_DESFILE`) queda
+quieta. La tarjeta lleva `margin-block` como las demás bajo el banner (sin
+él quedaba pegada al negro). Vista previa con el directorio entero y logos
+reales: `/dev/directorio-socio` (`?top=0` lo quita). **No vuelvas a
 las pestañas, al podio numerado ni a enseñar ventas o promedios.**
 Vista previa: `/dev/top-comercios` (`?caso=logos` con los logotipos reales,
 `?caso=vacio-calificados`, `?caso=uno`).

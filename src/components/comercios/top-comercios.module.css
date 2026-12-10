@@ -15,6 +15,15 @@
   box-shadow: var(--shadow-card);
   /* Las cintas llegan al borde de la tarjeta; los textos llevan su relleno. */
   overflow: clip;
+  /* El mismo aire que las demás tarjetas bajo el banner (la pregunta de los
+     avisos, la novedad): sin él quedaba pegada al banner negro (10/12/2026). */
+  margin-block: var(--space-6);
+}
+
+@container contenido (max-width: 640px) {
+  .destacados {
+    margin-block: var(--space-5);
+  }
 }
 
 .cabecera {
@@ -65,7 +74,8 @@
 
 .ventana {
   /* `hidden` y no `clip`: si el teclado enfoca un logo que quedó fuera, el
-     navegador puede desplazar la ventana para enseñarlo. */
+     navegador desplaza la ventana para enseñarlo (`use-desfile.ts` lo
+     deshace y mueve la cinta). */
   overflow: hidden;
   /* Los logos entran y salen fundiéndose, no cortados en seco. */
   mask-image: linear-gradient(
@@ -82,6 +92,30 @@
   mask-image: none;
 }
 
+/* Se arrastra con el dedo o el ratón (`use-desfile.ts`): de lado la mueve
+   la cinta; de arriba abajo, el navegador sigue bajando la página. */
+.ventana[data-mueve] {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ventana[data-mueve] {
+    cursor: grab;
+  }
+
+  .ventana[data-arrastrando] {
+    cursor: grabbing;
+  }
+}
+
+/* Mientras se arrastra, nada reacciona a apuntar: los logos pasan bajo el
+   ratón y no deben subir uno tras otro. */
+.ventana[data-arrastrando] .enlace {
+  pointer-events: none;
+}
+
 .pista {
   display: flex;
   width: max-content;
@@ -92,53 +126,14 @@
   list-style: none;
 }
 
+/* La posición la escribe `use-desfile.ts` en `transform`: una capa. */
 .ventana[data-mueve] .pista {
   padding-inline: 0;
-  animation: desfile calc(var(--dur-paso-logo) * var(--logos-cinta)) linear infinite;
+  will-change: transform;
 }
 
-.ventana[data-mueve] .pista[data-inversa] {
-  animation-direction: reverse;
-}
-
-/* Se detiene al apuntarla y al enfocar un logo (sin botón de pausa). */
-.ventana:focus-within .pista {
-  animation-play-state: paused;
-}
-
-@media (hover: hover) {
-  .ventana:hover .pista {
-    animation-play-state: paused;
-  }
-}
-
-/* Las dos mitades de la cinta son idénticas: −50 % es volver al principio. */
-@keyframes desfile {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* Movimiento reducido: una fila quieta, un logo por comercio, que se
-   desliza con el dedo. */
-@media (prefers-reduced-motion: reduce) {
-  .ventana {
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: none;
-  }
-
-  .ventana[data-mueve] .pista {
-    animation: none;
-    padding-inline: var(--space-3);
-  }
-
-  .logo[data-copia] {
-    display: none;
-  }
+.enlace img {
+  -webkit-user-drag: none;
 }
 
 /* --------------------------------------------------------------------------
