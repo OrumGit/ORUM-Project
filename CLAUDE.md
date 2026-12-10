@@ -1271,6 +1271,15 @@ que siguen: `useDesborde` (`components/comercios/use-desborde.ts`, la de la
 tira, ahora compartida) pone `data-antes`/`data-despues` y la máscara es
 `[data-desliza]` en `globals.css` (la tira conserva sus propias reglas). La regla está escrita en
 `subcategorias-directorio.module.css`: si cambias una, cambia las tres.
+⚠️ **Excepción desde el 10/12/2026: los iconos de los FILTROS van sin aro**
+(«no quiero que los iconos estén en ese círculo; añade animaciones para cada
+uno, interactivas y vistosas»). Favoritos, Disponible ahora, Ciudad, Beneficio
+y Ordenar llevan el icono dorado suelto (17 px) y cada uno su gesto al apuntar:
+el corazón late, las manecillas del reloj dan la vuelta, el pin brinca, la
+etiqueta se balancea de su agujero y las flechas de ordenar se separan; la
+flecha del menú gira con el menú abierto. Al ELEGIR, `Agitar` da el acento
+(el corazón con `eje="latido"`, nuevo). Todo fuera con movimiento reducido.
+Las categorías y subcategorías conservan su icono en aro.
 
 **En el teléfono los filtros van en UNA fila** (12/11/2026: «ocupan
 demasiado espacio; solamente una fila si es posible»; antes cada uno iba en

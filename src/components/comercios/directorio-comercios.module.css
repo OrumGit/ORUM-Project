@@ -303,7 +303,8 @@
 }
 
 /*
-  EL DISPARADOR: una píldora con su icono en un anillo de oro, filo de tinta
+  EL DISPARADOR: una píldora con su icono dorado (SIN aro desde el 10/12/2026:
+  «no quiero que los iconos estén en ese círculo»), filo de tinta
   al 15 % y su sombra corta, como en el rediseño. No es un campo donde se
   escribe: es un botón con texto («Ciudad: Todas»), y es el texto lo que lo
   identifica, así que no necesita el filo de 3:1 de un `<input>`. El foco
@@ -314,7 +315,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap-min);
-  padding: 0 var(--space-4) 0 var(--space-2);
+  padding: 0 var(--space-4);
 
   border: 1px solid color-mix(in srgb, var(--tinta-1) 15%, transparent);
   border-radius: var(--radius-full);
@@ -371,17 +372,155 @@
 }
 
 .disparadorIcono {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-full);
-  box-shadow: inset 0 0 0 1.5px var(--brand);
   color: var(--brand);
+}
+
+.disparadorIcono svg {
+  display: block;
 }
 
 .chevron {
   color: var(--text-3);
+}
+
+/*
+  CADA ICONO TIENE SU GESTO (10/12/2026: «animaciones para cada uno,
+  interactivas y vistosas»). Al APUNTAR, cada icono hace lo que su objeto
+  haría; al ELEGIR algo, `Agitar` da el acento una vez (el corazón late).
+  Todo es `rotate`/`translate`/`scale` —propiedades independientes, que se
+  componen con el levantar de la píldora— y nada de esto existe con
+  movimiento reducido: el estado elegido lo siguen diciendo el filo, el peso
+  y el texto.
+
+    · Corazón: late dos veces.
+    · Reloj: las manecillas dan una vuelta.
+    · Ubicación: el pin da un brinco y cae.
+    · Etiqueta: se balancea colgada de su agujero.
+    · Ordenar: las flechas se separan, una arriba y otra abajo.
+    · La flecha del menú gira cuando el menú está abierto.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  /* Las manecillas y las flechas se mueven con transición (se reencaminan
+     si el ratón sale a medias); el resto, con un gesto de una vez. */
+  .iconoReloj path,
+  .iconoOrden path {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    transition:
+      rotate var(--dur-page) var(--ease-out),
+      translate var(--dur-base) var(--ease-spring);
+  }
+
+  .iconoEtiqueta {
+    transform-origin: 31% 31%; /* el agujero de la etiqueta */
+  }
+
+  .chevron {
+    transition:
+      rotate var(--dur-base) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+
+  /* El menú abierto (su capa es hermana del disparador). Adorno: sin
+     `:has()` la flecha simplemente no gira. */
+  .menus :global(span:has(+ [popover]:popover-open)) .chevron {
+    rotate: 180deg;
+  }
+
+  /* Tocar en el teléfono: el icono se encoge un poco bajo el dedo. */
+  .disparadorIcono svg {
+    transition: scale var(--dur-press) var(--ease-out);
+  }
+
+  .disparador:active .disparadorIcono svg {
+    scale: 0.88;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .disparador:hover .iconoCorazon {
+    animation: latir var(--dur-giro) var(--ease-out);
+  }
+
+  .disparador:hover .iconoReloj path {
+    rotate: 360deg;
+  }
+
+  .disparador:hover .iconoLugar {
+    animation: brincar var(--dur-page) var(--ease-out);
+  }
+
+  .disparador:hover .iconoEtiqueta {
+    animation: balancear var(--dur-giro) var(--ease-out);
+  }
+
+  .disparador:hover .iconoOrden path:nth-child(-n + 2) {
+    translate: 0 2px;
+  }
+
+  .disparador:hover .iconoOrden path:nth-child(n + 3) {
+    translate: 0 -2px;
+  }
+
+  .disparador:hover .chevron {
+    translate: 0 1px;
+  }
+}
+
+@keyframes latir {
+  0%,
+  100% {
+    scale: 1;
+  }
+  15% {
+    scale: 1.22;
+  }
+  30% {
+    scale: 1;
+  }
+  45% {
+    scale: 1.14;
+  }
+  60% {
+    scale: 1;
+  }
+}
+
+@keyframes brincar {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -4px;
+  }
+  70% {
+    translate: 0 0;
+  }
+  85% {
+    translate: 0 -1px;
+  }
+}
+
+@keyframes balancear {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20% {
+    rotate: -16deg;
+  }
+  45% {
+    rotate: 10deg;
+  }
+  70% {
+    rotate: -5deg;
+  }
+  88% {
+    rotate: 2deg;
+  }
 }
 
 /*
@@ -401,15 +540,14 @@
 
 /* --- La rejilla ----------------------------------------------------------- */
 
-/* «Favoritos» encendido: el corazón relleno en rojo dentro de su anillo,
-   que también pasa a rojo, y el texto en negrita. Sin fondo. */
+/* «Favoritos» encendido: el corazón relleno en rojo (late una vez al
+   encenderse, `Agitar eje="latido"`) y el texto en negrita. Sin fondo. */
 .favoritos[data-activo] {
   font-weight: 700;
 }
 
 .favoritos[data-activo] .disparadorIcono {
   color: var(--danger);
-  box-shadow: inset 0 0 0 1.5px var(--danger);
 }
 
 .favoritos,

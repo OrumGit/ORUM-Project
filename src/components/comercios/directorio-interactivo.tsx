@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } fro
 import { flushSync } from 'react-dom'
 import Image from 'next/image'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { Agitar } from '@/components/ui/agitar'
 import { ArrowUpDown, ChevronDown, Clock, Heart, LayoutGrid, MapPin, Search, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, MenuItem } from '@/components/ui/menu'
@@ -351,9 +352,9 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
                   alternarFavoritos()
                 }}
               >
-                <span className={estilos.disparadorIcono} aria-hidden="true">
-                  <Heart size={15} fill={soloFavoritos ? 'currentColor' : 'none'} />
-                </span>
+                <Agitar activo={soloFavoritos} eje="latido" className={estilos.disparadorIcono}>
+                  <Heart size={17} aria-hidden="true" fill={soloFavoritos ? 'currentColor' : 'none'} className={estilos.iconoCorazon} />
+                </Agitar>
                 Favoritos
                 {soloFavoritos && <span className="sr-only"> (filtro activo)</span>}
               </a>
@@ -374,9 +375,9 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
                   cambiar((f) => ({ ahora: !f.ahora }))
                 }}
               >
-                <span className={estilos.disparadorIcono} aria-hidden="true">
-                  <Clock size={15} />
-                </span>
+                <Agitar activo={filtros.ahora} className={estilos.disparadorIcono}>
+                  <Clock size={17} aria-hidden="true" className={estilos.iconoReloj} />
+                </Agitar>
                 Disponible ahora
               </a>
             )}
@@ -388,9 +389,9 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
                 align="end"
                 trigger={
                   <button type="button" className={estilos.disparador} data-activa={ciudadActual ? '' : undefined}>
-                    <span className={estilos.disparadorIcono} aria-hidden="true">
-                      <MapPin size={15} />
-                    </span>
+                    <Agitar activo={Boolean(ciudadActual)} className={estilos.disparadorIcono}>
+                      <MapPin size={17} aria-hidden="true" className={estilos.iconoLugar} />
+                    </Agitar>
                     {/* En el teléfono, corto: el nombre del filtro o lo elegido. */}
                     <span className={estilos.textoLargo}>Ciudad: {ciudadActual?.nombre ?? 'Todas'}</span>
                     <span className={estilos.textoCorto}>{ciudadActual?.nombre ?? 'Ciudad'}</span>
@@ -426,9 +427,9 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
                 align="end"
                 trigger={
                   <button type="button" className={estilos.disparador} data-activa={beneficioActual ? '' : undefined}>
-                    <span className={estilos.disparadorIcono} aria-hidden="true">
-                      <Tag size={15} />
-                    </span>
+                    <Agitar activo={Boolean(beneficioActual)} className={estilos.disparadorIcono}>
+                      <Tag size={17} aria-hidden="true" className={estilos.iconoEtiqueta} />
+                    </Agitar>
                     <span className={estilos.textoLargo}>Beneficio: {beneficioActual ?? 'Todos'}</span>
                     <span className={estilos.textoCorto}>
                       <span className="sr-only">Beneficio: </span>
@@ -471,7 +472,7 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
               trigger={
                 <button type="button" className={estilos.disparador}>
                   <span className={estilos.disparadorIcono} aria-hidden="true">
-                    <ArrowUpDown size={15} />
+                    <ArrowUpDown size={17} className={estilos.iconoOrden} />
                   </span>
                   <span className={estilos.textoLargo}>Ordenar: {ETIQUETAS_ORDEN[filtros.orden]}</span>
                   <span className={estilos.textoCorto}>
