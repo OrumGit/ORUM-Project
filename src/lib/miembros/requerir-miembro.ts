@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getPerfilActual, type PerfilActual } from '@/lib/auth/auth'
+import { leerPerfilActual, type PerfilActual } from '@/lib/auth/auth'
 import { hoyISO } from '@/lib/shared/fecha'
 import { esMembresiaVigente } from './membresia-vigente'
 import type { EstadoMembresia, TipoMembresia } from '@/lib/supabase/database.types'
@@ -27,7 +27,12 @@ export type MiembroActual = {
  * vigente sin crear un redirect en bucle).
  */
 export async function requireRolMiembro(): Promise<PerfilActual> {
-  const perfil = await getPerfilActual()
+  const lectura = await leerPerfilActual()
+  // No se pudo COMPROBAR la sesión (red, Auth): pantalla de error con
+  // «Reintentar», no la de entrar. Sacarlo de aquí lo dejaba sin sesión a
+  // ojos del socio aunque la tuviera (10/12/2026).
+  if (lectura.tipo === 'fallo') throw new Error('No pudimos comprobar tu sesión. Inténtalo de nuevo.')
+  const perfil = lectura.tipo === 'perfil' ? lectura.perfil : null
 
   if (!perfil || !perfil.activo) {
     redirect('/miembros/login')

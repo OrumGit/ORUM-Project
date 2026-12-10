@@ -2968,6 +2968,37 @@ gráfica y los rankings habrían salido cortos sin avisar. Las reglas:
 - **No se pide una tabla entera para poner nombres**: Métricas pedía TODOS
   los miembros para nombrar 20 filas; ahora solo los de la página que se ve.
 
+### La sesión no se cierra sola
+
+Reporte del 10/12/2026: «en las aplicaciones, aunque haya iniciado, si me
+salgo o pasa un tiempo se cierra la sesión». Dos causas, y sus reglas:
+
+- **Una renovación que llega tarde no borra la sesión** (`lib/auth/sesion-proxy.ts`,
+  puro y probado, usado en `lib/supabase/middleware.ts`). Al reabrir la app
+  con el token vencido, varias peticiones renuevan a la vez con la misma
+  llave; Supabase la gira, una que llega tarde recibe «ya usada» y
+  `@supabase/ssr` respondía BORRANDO las cookies, pisando la sesión recién
+  renovada. Ahora la respuesta del `proxy` que solo borra la sesión se
+  retiene y deja la marca `orum_sesion_fallida` con la hora; solo se borra si
+  sigue fallando pasados 15 s (`MARGEN_MS`): entonces la sesión murió de
+  verdad. «Cerrar sesión» no pasa por aquí (es una acción del servidor).
+- **No poder comprobar la sesión no es «no hay sesión»** (`leerPerfilActual`,
+  `lib/auth/auth.ts`). Un tropiezo de red o de Auth (5xx, 429, `fetch` que no
+  llegó) se reintenta una vez; si sigue, `requireRolMiembro`,
+  `requireRolComercio` y `requireRol` LANZAN (pantalla de error con
+  «Reintentar») en vez de mandar a la entrada o dar 404. `getPerfilActual`
+  sigue devolviendo `null` en los dos casos, para quien no necesita
+  distinguirlos. **No envuelvas esa lectura en `try/catch`**: se tragaba la
+  señal de Next que marca las páginas como dinámicas.
+- Las cookies de la sesión duran 400 días (lo pone `@supabase/ssr`). Si aun
+  así se cierra, mira en Supabase → Authentication → Sessions que «Time-box
+  user sessions» e «Inactivity timeout» estén apagados.
+- Los avisos de beneficios NO dependen de la sesión: la suscripción vive en
+  el servidor. Solo «Cerrar sesión» a propósito la borra.
+
+Sin probar con una sesión real en un teléfono: se comprobó en local con una
+sesión falsa y vencida que el primer fallo no borra y el de pasados 15 s sí.
+
 ### Fechas
 
 Dos casos distintos, y confundirlos desplaza un día:

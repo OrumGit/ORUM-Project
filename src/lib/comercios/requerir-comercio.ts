@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getPerfilActual, type PerfilActual } from '@/lib/auth/auth'
+import { leerPerfilActual, type PerfilActual } from '@/lib/auth/auth'
 
 /**
  * Exige sesión activa con rol `comercio`. La usan el layout de `/comercios` y
@@ -7,7 +7,11 @@ import { getPerfilActual, type PerfilActual } from '@/lib/auth/auth'
  * `requireRolMiembro`).
  */
 export async function requireRolComercio(): Promise<PerfilActual> {
-  const perfil = await getPerfilActual()
+  const lectura = await leerPerfilActual()
+  // No se pudo COMPROBAR la sesión: error con «Reintentar», no la entrada
+  // (10/12/2026, como `requireRolMiembro`).
+  if (lectura.tipo === 'fallo') throw new Error('No pudimos comprobar tu sesión. Inténtalo de nuevo.')
+  const perfil = lectura.tipo === 'perfil' ? lectura.perfil : null
 
   if (!perfil || !perfil.activo) {
     redirect('/comercios/login')
