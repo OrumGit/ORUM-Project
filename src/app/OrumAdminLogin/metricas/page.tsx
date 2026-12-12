@@ -13,18 +13,20 @@ import {
   type ResumenUsoMiembro,
 } from '@/lib/metricas/metricas'
 import { primerosYOtros, serieVentas } from '@/lib/metricas/graficas'
+import { ordenarCortesias, resumirCortesias } from '@/lib/metricas/cortesias'
 import { GraficaBarras, GraficaColumnas } from '@/components/ui/graficas'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Cifra } from '@/components/ui/cifra'
 import { DataList, type Column } from '@/components/ui/data-list'
 import { EmptyState } from '@/components/ui/feedback'
-import { Input } from '@/components/ui/input'
+import { SelectorFecha } from '@/components/ui/selector-fecha'
 import { Grid, PageHeader, Section, Stack } from '@/components/ui/layout'
 import { Paginacion } from '@/components/ui/paginacion'
 import { leerEnPaginas } from '@/lib/shared/leer-en-paginas'
 import { paginar } from '@/lib/shared/paginacion'
 import { leerPagina } from '@/lib/miembros/listado'
+import { TablaCortesias, type FilaCortesiaVista } from './_components/tabla-cortesias'
 import styles from './metricas.module.css'
 
 export const metadata = { title: 'Métricas · ORUM' }
@@ -95,7 +97,7 @@ const COL_USO: ReadonlyArray<Column<ResumenUsoMiembro>> = [
 ]
 
 /** La página de cada tabla vive en la URL, cada una con su nombre corto. */
-type Params = { desde?: string; hasta?: string; pe?: string; pc?: string; pu?: string }
+type Params = { desde?: string; hasta?: string; pe?: string; pc?: string; pu?: string; pk?: string }
 
 export default async function MetricasPage({
   searchParams,
@@ -126,6 +128,8 @@ export default async function MetricasPage({
     ventas,
     { data: sucursales },
     { data: comercios },
+    cortesias,
+    { data: planes },
   ] = await Promise.all([
     admin
       .from('miembros')
@@ -161,6 +165,22 @@ export default async function MetricasPage({
     ),
     admin.from('sucursales').select('id, comercio_id'),
     admin.from('comercios').select('id, nombre'),
+    /*
+      Las cortesías DADAS en el periodo (04/12/2026): por `created_at`, que es
+      cuándo se dieron; los días añadidos detrás de lo pagado empiezan a
+      valer más tarde. Ver `lib/metricas/cortesias.ts`.
+    */
+    leerEnPaginas((inicio, fin) =>
+      admin
+        .from('membresias')
+        .select('id, miembro_id, tipo, created_at, fecha_fin, plan_id')
+        .eq('es_cortesia', true)
+        .gte('created_at', inicioDiaBogota(desde))
+        .lte('created_at', finDiaBogota(hasta))
+        .order('id', { ascending: true })
+        .range(inicio, fin),
+    ),
+    admin.from('planes_membresia').select('id, nombre'),
   ])
 
   const porEmpleado = agruparMembresiasPorEmpleado(membresiasVendidas, empleados ?? [])
@@ -190,11 +210,42 @@ export default async function MetricasPage({
     })),
   }
 
-  /** La dirección de una página de una tabla: conserva el periodo y las otras dos. */
-  const hrefPagina = (tabla: 'pe' | 'pc' | 'pu', ancla: string) => (n: number) => {
+  /* Las cortesías: la cifra y su tabla (de a 10), con los nombres solo de la página. */
+  const resumenCortesias = resumirCortesias(cortesias)
+  const paginaCortesiasSinNombres = paginar(
+    ordenarCortesias(cortesias),
+    leerPagina(params.pk),
+    POR_PAGINA_METRICAS,
+  )
+  const idsCortesia = [...new Set(paginaCortesiasSinNombres.filas.map((r) => r.miembro_id))]
+  const { data: miembrosCortesia } = idsCortesia.length
+    ? await admin.from('miembros').select('id, nombres, apellidos, numero_membresia').in('id', idsCortesia)
+    : { data: [] as { id: number; nombres: string; apellidos: string; numero_membresia: string | null }[] }
+  const datosMiembro = new Map((miembrosCortesia ?? []).map((m) => [m.id, m]))
+  const nombrePlan = new Map((planes ?? []).map((p) => [p.id, p.nombre]))
+  const paginaCortesias = {
+    ...paginaCortesiasSinNombres,
+    filas: paginaCortesiasSinNombres.filas.map((r): FilaCortesiaVista => {
+      const m = datosMiembro.get(r.miembro_id)
+      return {
+        ...r,
+        miembro: m ? `${m.nombres} ${m.apellidos}`.trim() : `Miembro #${r.miembro_id}`,
+        numero: m?.numero_membresia ?? null,
+        plan: nombrePlan.get(r.plan_id) ?? '—',
+      }
+    }),
+  }
+
+  /** La dirección de una página de una tabla: conserva el periodo y las otras tres. */
+  const hrefPagina = (tabla: 'pe' | 'pc' | 'pu' | 'pk', ancla: string) => (n: number) => {
     const p = new URLSearchParams({ desde, hasta })
-    const actuales = { pe: paginaEmpleados.pagina, pc: paginaComercios.pagina, pu: paginaUso.pagina }
-    for (const clave of ['pe', 'pc', 'pu'] as const) {
+    const actuales = {
+      pe: paginaEmpleados.pagina,
+      pc: paginaComercios.pagina,
+      pu: paginaUso.pagina,
+      pk: paginaCortesias.pagina,
+    }
+    for (const clave of ['pe', 'pc', 'pu', 'pk'] as const) {
       const valor = clave === tabla ? n : actuales[clave]
       if (valor > 1) p.set(clave, String(valor))
     }
@@ -247,14 +298,14 @@ export default async function MetricasPage({
           <label className={styles.etiqueta} htmlFor="m-desde">
             Desde
           </label>
-          <Input id="m-desde" type="date" name="desde" defaultValue={desde} />
+          <SelectorFecha id="m-desde" name="desde" etiqueta="Desde" placeholder="Elige el día" defaultValue={desde} />
         </div>
 
         <div className={styles.campo}>
           <label className={styles.etiqueta} htmlFor="m-hasta">
             Hasta
           </label>
-          <Input id="m-hasta" type="date" name="hasta" defaultValue={hasta} />
+          <SelectorFecha id="m-hasta" name="hasta" etiqueta="Hasta" placeholder="Elige el día" defaultValue={hasta} />
         </div>
 
         <Button type="submit" variant="secondary" icon={<Filter size={16} />}>
@@ -281,11 +332,23 @@ export default async function MetricasPage({
       </p>
 
       <Stack gap={7}>
-        <Grid min="190px">
+        <Grid min="140px">
           <Card>
             <Cifra
               etiqueta="Miembros nuevos"
               valor={(miembrosNuevosCount ?? 0).toLocaleString('es-CO')}
+              size="sm"
+            />
+          </Card>
+          <Card>
+            <Cifra
+              etiqueta="Registrados con cortesía"
+              valor={resumenCortesias.registrados.toLocaleString('es-CO')}
+              nota={
+                resumenCortesias.alRenovar > 0
+                  ? `Y ${resumenCortesias.alRenovar.toLocaleString('es-CO')} al renovar`
+                  : 'Sin pagar la membresía'
+              }
               size="sm"
             />
           </Card>
@@ -382,6 +445,10 @@ export default async function MetricasPage({
             <Paginacion {...paginaEmpleados} nombre="empleados" href={hrefPagina('pe', 'por-empleado')} />
           )}
         </Section>
+        </div>
+
+        <div id="cortesias" className={styles.ancla}>
+          <TablaCortesias pagina={paginaCortesias} href={hrefPagina('pk', 'cortesias')} />
         </div>
 
         <div id="por-comercio" className={styles.ancla}>

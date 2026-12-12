@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import { FormCard } from '@/components/ui/form-card'
-import { PageHeader } from '@/components/ui/layout'
+import { Grid, PageHeader } from '@/components/ui/layout'
+import { Card } from '@/components/ui/card'
+import { Cifra } from '@/components/ui/cifra'
 import { AnuncioForm } from '@/app/OrumAdminLogin/anuncios/_components/anuncio-form'
 import { ResenasAdmin } from '@/app/OrumAdminLogin/comercios/[id]/_components/resenas-admin'
 import { VisibilidadComercio } from '@/app/OrumAdminLogin/comercios/[id]/_components/visibilidad-comercio'
@@ -11,6 +13,8 @@ import { SucursalForm } from '@/app/OrumAdminLogin/comercios/[id]/sucursales/_co
 import { ComercioForm } from '@/app/OrumAdminLogin/comercios/_components/comercio-form'
 import { PasswordForm } from '@/app/OrumAdminLogin/cuenta/password/_components/password-form'
 import { RenovarForm } from '@/app/OrumAdminLogin/miembros/[id]/_components/renovar-form'
+import { RenovarPorNumero } from '@/app/OrumAdminLogin/renovar/_components/renovar-por-numero'
+import { VentasMembresias } from '@/app/OrumAdminLogin/_components/ventas-membresias'
 import { CortesiaForm } from '@/app/OrumAdminLogin/miembros/[id]/cortesia/_components/cortesia-form'
 import { EditarMiembroForm } from '@/app/OrumAdminLogin/miembros/[id]/editar/_components/editar-miembro-form'
 import { RevocarForm } from '@/app/OrumAdminLogin/miembros/[id]/revocar/_components/revocar-form'
@@ -24,6 +28,8 @@ import { EditarForm } from '@/app/OrumAdminLogin/usuarios/[id]/editar/_component
 import { UsuarioForm } from '@/app/OrumAdminLogin/usuarios/nuevo/_components/usuario-form'
 import { ToastProvider } from '@/components/ui/toast'
 import { Button } from '@/components/ui/button'
+import { TablaCortesias, type FilaCortesiaVista } from '@/app/OrumAdminLogin/metricas/_components/tabla-cortesias'
+import { paginar } from '@/lib/shared/paginacion'
 import { Ban, Camera, CreditCard, MailCheck, Pencil, Trash2 } from 'lucide-react'
 import cromo from '@/app/miembros/(portal)/portal.module.css'
 import shell from '@/components/shell/app-shell.module.css'
@@ -49,6 +55,9 @@ const CIUDADES = [
   { id: 1, nombre: 'Bogotá' },
   { id: 2, nombre: 'Tuluá' },
 ]
+/** Números libres falsos para probar el buscador del carné. */
+const NUMEROS_LIBRES = Array.from({ length: 200 }, (_, i) => String(90003 + i).padStart(8, '0'))
+
 const PLANES = [
   { id: 1, nombre: 'Membresía anual', precio: 120000 },
   { id: 2, nombre: 'Membresía semestral', precio: 70000 },
@@ -85,7 +94,46 @@ const COMPRAS: CompraPanel[] = Array.from({ length: 31 }, (_, i) => {
   }
 })
 
+/* Métricas · cortesías (04/12/2026): doce, para que salga la paginación. */
+const CORTESIAS_FALSAS: FilaCortesiaVista[] = Array.from({ length: 12 }, (_, i) => ({
+  id: 100 - i,
+  miembro_id: i + 1,
+  tipo: i % 4 === 3 ? 'renovada' : 'nueva',
+  created_at: `2026-12-${String(4 - (i % 4)).padStart(2, '0')}T${String(14 + (i % 5)).padStart(2, '0')}:30:00+00:00`,
+  fecha_fin: i % 3 === 0 ? '2027-12-03' : '2026-12-31',
+  plan_id: 1,
+  miembro: ['María Fernanda Ospina Restrepo', 'Carlos Gómez', 'Andrea Patiño Vélez', 'Julián Restrepo'][i % 4],
+  numero: String(16440 + i).padStart(8, '0'),
+  plan: i % 3 === 0 ? 'Membresía anual' : 'Mensual',
+}))
+
 const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPanel?: boolean }> = {
+  // Las cinco cifras de Métricas, con los montos del 04/12/2026 que tocaban los bordes.
+  'cifras-metricas': {
+    titulo: 'Métricas · Cifras',
+    enPanel: true,
+    contenido: (
+      <Grid min="140px">
+        <Card><Cifra etiqueta="Miembros nuevos" valor="88" size="sm" /></Card>
+        <Card><Cifra etiqueta="Registrados con cortesía" valor="43" nota="Y 29 al renovar" size="sm" /></Card>
+        <Card><Cifra etiqueta="Membresías vendidas" valor="45" size="sm" /></Card>
+        <Card><Cifra etiqueta="Ingreso por membresías" valor="$ 1.380.004" size="sm" /></Card>
+        <Card><Cifra etiqueta="Ahorro entregado" valor="$ 21.168.426" nota="Lo que los miembros dejaron de pagar" size="sm" /></Card>
+      </Grid>
+    ),
+  },
+  'cortesias-metricas': {
+    titulo: 'Métricas · Membresías de cortesía',
+    enPanel: true,
+    contenido: (
+      <TablaCortesias pagina={paginar(CORTESIAS_FALSAS, 1, 10)} href={(n) => `/dev/panel-movil?f=cortesias-metricas&pk=${n}`} />
+    ),
+  },
+  'cortesias-metricas-vacio': {
+    titulo: 'Métricas · Sin cortesías',
+    enPanel: true,
+    contenido: <TablaCortesias pagina={paginar([], 1, 10)} href={() => '#'} />,
+  },
   'comercio-datos': {
     titulo: 'Ficha del comercio · Datos',
     enPanel: true,
@@ -271,7 +319,7 @@ const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPan
   },
   'miembro-nuevo': {
     titulo: 'Registrar miembro',
-    contenido: <MiembroForm ciudades={CIUDADES} planes={PLANES} numerosDisponibles={['00090003', '00090004']} puedeCortesia />,
+    contenido: <MiembroForm ciudades={CIUDADES} planes={PLANES} numerosDisponibles={NUMEROS_LIBRES} puedeCortesia />,
   },
   'miembro-editar': {
     titulo: 'Editar miembro',
@@ -293,6 +341,65 @@ const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPan
     ),
   },
   renovar: { titulo: 'Renovar membresía', contenido: <RenovarForm miembroId={1} planes={PLANES} puedeCortesia /> },
+  // Renovar POR NÚMERO, la del empleado (04/12/2026): los tres pasos.
+  'renovar-numero': { titulo: 'Renovar por número · 1 · el número', contenido: <RenovarPorNumero planes={PLANES} /> },
+  'renovar-numero-confirmar': {
+    titulo: 'Renovar por número · 2 · confirmar',
+    contenido: (
+      <RenovarPorNumero
+        planes={PLANES}
+        vistaPrevia={{
+          consulta: {
+            socio: { numero: '00016449', nombre: 'Juan V.', vigente: true, vigenteHasta: '2026-12-31', inicio: '2027-01-01' },
+          },
+        }}
+      />
+    ),
+  },
+  'renovar-numero-vencida': {
+    titulo: 'Renovar por número · 2 · sin membresía vigente',
+    contenido: (
+      <RenovarPorNumero
+        planes={PLANES}
+        vistaPrevia={{
+          consulta: {
+            socio: { numero: '00016450', nombre: 'María G.', vigente: false, vigenteHasta: null, inicio: '2026-12-04' },
+          },
+        }}
+      />
+    ),
+  },
+  // «Mis ventas» del empleado: sin el nombre del socio, solo el número.
+  'mis-ventas': {
+    titulo: 'Mis ventas',
+    enPanel: true,
+    contenido: (
+      <VentasMembresias
+        base="/dev/panel-movil"
+        titulo="vendidas por ti"
+        sinVentasTexto="Todavía no has vendido membresías."
+        rango={{ periodo: 'mes', desde: '2026-12-01', hasta: '2026-12-04' }}
+        pagina={1}
+        conSocio={false}
+        ventas={[
+          { id: 3, fechaHora: '2026-12-04T19:10:00+00:00', miembroId: 1, miembro: 'Laura Martínez', numeroMembresia: '00016449', plan: 'Mensual', tipo: 'renovada', esCortesia: false, precio: 30000 },
+          { id: 2, fechaHora: '2026-12-03T15:40:00+00:00', miembroId: 2, miembro: 'Carlos Gómez', numeroMembresia: '00016450', plan: 'Anual', tipo: 'nueva', esCortesia: false, precio: 120000 },
+          { id: 1, fechaHora: '2026-12-01T14:05:00+00:00', miembroId: 3, miembro: 'Andrea Patiño', numeroMembresia: '00016451', plan: 'Mensual', tipo: 'nueva', esCortesia: false, precio: 25000 },
+        ]}
+      />
+    ),
+  },
+  'renovar-numero-acuse': {
+    titulo: 'Renovar por número · 3 · acuse',
+    contenido: (
+      <RenovarPorNumero
+        planes={PLANES}
+        vistaPrevia={{
+          renovacion: { ok: true, numero: '00016449', plan: 'Mensual', fechaInicio: '2027-01-01', fechaFin: '2027-02-01' },
+        }}
+      />
+    ),
+  },
   // «Añadir días de cortesía» tras un mensual pagado que vence el 12 dic.
   cortesia: {
     titulo: 'Añadir días de cortesía',

@@ -87,7 +87,9 @@
   }
 }
 
-.option:has(.radio:checked) {
+/* Por atributo y no con `:has(:checked)` (01/12/2026): ver `toggle.module.css`.
+   La clase repetida conserva la especificidad que tenía (0,3,0). */
+.option.option[data-elegida] {
   color: var(--text);
   font-weight: 700;
 }

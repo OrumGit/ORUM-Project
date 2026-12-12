@@ -11,8 +11,10 @@ import styles from './agitar.module.css'
  *   estrella—, porque el giro se lee como que el objeto reacciona.
  * - `lateral`: desvío horizontal mínimo. Para lo que no puede girar sin
  *   parecer torcido: un contador, un número, un texto corto.
+ * - `latido`: un pálpito (crece y vuelve). Para el corazón de Favoritos
+ *   (10/12/2026): un corazón que tiembla se lee raro; uno que late, no.
  */
-export type AgitarEje = 'giro' | 'lateral'
+export type AgitarEje = 'giro' | 'lateral' | 'latido'
 
 type AgitarProps = {
   /**

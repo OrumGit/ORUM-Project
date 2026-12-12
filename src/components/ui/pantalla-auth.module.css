@@ -106,6 +106,15 @@
   text-align: center;
 }
 
+/* Una indicación en prosa, sin acción (el enlace vencido del equipo). */
+.nota {
+  margin: 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-leading);
+  color: var(--text-2);
+  text-align: center;
+}
+
 /* Enlace secundario dentro del formulario ("¿Olvidaste tu contraseña?", "Volver").
    El foco lo pone el anillo global `:focus-visible`. */
 .enlace {

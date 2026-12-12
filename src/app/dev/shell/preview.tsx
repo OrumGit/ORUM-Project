@@ -3,12 +3,18 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { InicioPanel } from '@/app/OrumAdminLogin/_components/inicio-panel'
+import { InicioEmpleado } from '@/app/OrumAdminLogin/_components/inicio-empleado'
+import { VentasMembresias } from '@/app/OrumAdminLogin/_components/ventas-membresias'
+import { RenovarPorNumero } from '@/app/OrumAdminLogin/renovar/_components/renovar-por-numero'
 import { ListaMiembros } from '@/app/OrumAdminLogin/miembros/_components/lista-miembros'
 import type { FilaMiembro } from '@/lib/miembros/listado'
+import { POR_PAGINA_VENTAS_HOY, type VentaHoy } from '@/lib/metricas/ventas-hoy'
+import { paginar } from '@/lib/shared/paginacion'
 import { AppShell } from '@/components/shell/app-shell'
 import { Badge, StatusBadge, VenceEn } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { FormCard } from '@/components/ui/form-card'
 import { Grid, PageHeader, Section, Stack } from '@/components/ui/layout'
 import { SegmentedControl } from '@/components/ui/segmented'
 import type { MiembroEncontrado } from '@/lib/miembros/buscar-miembros'
@@ -90,9 +96,68 @@ const FILAS_FALSAS: FilaMiembro[] = Array.from({ length: 63 }, (_, i) => {
   }
 })
 
-export function ShellPreview() {
+const SECCIONES_ADMIN = [
+  { value: '/OrumAdminLogin', label: 'Inicio' },
+  { value: '/OrumAdminLogin/miembros', label: 'Miembros' },
+  { value: '/OrumAdminLogin/metricas', label: 'Métricas' },
+  { value: '/OrumAdminLogin/anuncios', label: 'Novedades' },
+]
+const SECCIONES_EMPLEADO = [
+  { value: '/OrumAdminLogin', label: 'Inicio' },
+  { value: '/OrumAdminLogin/renovar', label: 'Renovar' },
+  { value: '/OrumAdminLogin/mis-ventas', label: 'Mis ventas' },
+]
+
+const PLANES_FALSOS = [
+  { id: 1, nombre: 'Membresía anual', precio: 120000 },
+  { id: 2, nombre: 'Membresía semestral', precio: 70000 },
+]
+
+/* «Mis ventas»: lo que ve el empleado lleva el número, nunca el nombre. */
+const VENTAS_EMPLEADO = [
+  { id: 3, fechaHora: '2026-12-04T19:10:00+00:00', miembroId: 1, miembro: 'Laura Martínez', numeroMembresia: '00016449', plan: 'Mensual', tipo: 'renovada' as const, esCortesia: false, precio: 30000 },
+  { id: 2, fechaHora: '2026-12-03T15:40:00+00:00', miembroId: 2, miembro: 'Carlos Gómez', numeroMembresia: '00016450', plan: 'Anual', tipo: 'nueva' as const, esCortesia: false, precio: 120000 },
+  { id: 1, fechaHora: '2026-12-01T14:05:00+00:00', miembroId: 3, miembro: 'Andrea Patiño', numeroMembresia: '00016451', plan: 'Mensual', tipo: 'nueva' as const, esCortesia: false, precio: 25000 },
+]
+
+/* 23 compras de hoy, la más reciente primero: tres páginas de a 10. */
+const SOCIOS_VENTAS = [
+  ['Laura Martínez Rojas', '00016449'],
+  ['Carlos Gómez', '00016450'],
+  ['Andrea Patiño Vélez', '00016451'],
+  ['Juan Sebastián Villamizar Cárdenas', '00016452'],
+  ['Marcela Cifuentes', '00016453'],
+] as const
+const COMERCIOS_VENTAS = [
+  ['Bendito Brunch', 'Centro'],
+  ['Dulces Momentos', null],
+  ['Pizzería La Toscana del Valle', 'Sede Norte · Calle 26'],
+  ['Café de prueba', 'Principal'],
+] as const
+const VENTAS_HOY: VentaHoy[] = Array.from({ length: 23 }, (_, i) => {
+  const [socio, numero] = SOCIOS_VENTAS[i % SOCIOS_VENTAS.length]
+  const [comercio, sede] = COMERCIOS_VENTAS[i % COMERCIOS_VENTAS.length]
+  const compra = 18000 + ((i * 7919) % 90) * 1000
+  const descuento = i % 3 === 2 ? 0 : Math.round(compra * 0.15)
+  return {
+    id: 200 - i,
+    miembroId: i + 1,
+    socio,
+    numero,
+    comercio,
+    sede,
+    fechaHora: new Date(Date.UTC(2026, 11, 4, 23, 40) - i * 23 * 60_000).toISOString(),
+    valorCompra: compra,
+    valorDescuento: descuento,
+    valorFinal: compra - descuento,
+  }
+})
+
+export function ShellPreview({ paginaVentas = 1, sinVentas = false }: { paginaVentas?: number; sinVentas?: boolean }) {
   const [rol, setRol] = useState<RolCodigo>('super_admin')
   const [ruta, setRuta] = useState('/OrumAdminLogin')
+  // La portada con y sin vencimientos (la actividad va justo debajo de ellos).
+  const [conVencen, setConVencen] = useState('si')
 
   return (
     <AppShell
@@ -118,22 +183,34 @@ export function ShellPreview() {
               { value: 'empleado', label: 'Empleado' },
             ]}
             value={rol}
-            onChange={setRol}
+            onChange={(r) => {
+              setRol(r)
+              // Cada rol, sus secciones: al cambiar se vuelve a la portada.
+              setRuta('/OrumAdminLogin')
+            }}
             ariaLabel="Rol simulado"
             size="sm"
           />
           <SegmentedControl
-            options={[
-              { value: '/OrumAdminLogin', label: 'Inicio' },
-              { value: '/OrumAdminLogin/miembros', label: 'Miembros' },
-              { value: '/OrumAdminLogin/metricas', label: 'Métricas' },
-              { value: '/OrumAdminLogin/anuncios', label: 'Novedades' },
-            ]}
+            // El empleado solo tiene sus tres secciones (04/12/2026).
+            options={rol === 'super_admin' ? SECCIONES_ADMIN : SECCIONES_EMPLEADO}
             value={ruta}
             onChange={setRuta}
             ariaLabel="Sección simulada"
             size="sm"
           />
+          {ruta === '/OrumAdminLogin' && rol === 'super_admin' && (
+            <SegmentedControl
+              options={[
+                { value: 'si', label: 'Con vencimientos' },
+                { value: 'no', label: 'Nadie vence' },
+              ]}
+              value={conVencen}
+              onChange={setConVencen}
+              ariaLabel="Vencimientos simulados"
+              size="sm"
+            />
+          )}
         </Stack>
 
       {ruta === '/OrumAdminLogin/miembros' ? (
@@ -146,6 +223,37 @@ export function ShellPreview() {
           params={{}}
           esSuperAdmin={rol === 'super_admin'}
         />
+      ) : ruta === '/OrumAdminLogin/renovar' ? (
+        <>
+          <PageHeader
+            title="Renovar membresía"
+            description="Escribe el número del carnet, confirma a quién y registra el pago."
+          />
+          <FormCard>
+            <RenovarPorNumero planes={PLANES_FALSOS} />
+          </FormCard>
+        </>
+      ) : ruta === '/OrumAdminLogin/mis-ventas' ? (
+        <>
+          <PageHeader title="Mis ventas" description="Las membresías que has vendido y renovado." />
+          <VentasMembresias
+            base="/dev/shell"
+            titulo="vendidas por ti"
+            sinVentasTexto="Todavía no has vendido membresías."
+            rango={{ periodo: 'mes', desde: '2026-12-01', hasta: '2026-12-04' }}
+            pagina={1}
+            conSocio={false}
+            ventas={VENTAS_EMPLEADO}
+          />
+        </>
+      ) : ruta === '/OrumAdminLogin' && rol !== 'super_admin' ? (
+        // El empleado tiene su portada (04/12/2026): sus ventas y sus puertas.
+        <InicioEmpleado
+          saludo="Buenas tardes"
+          nombre="Ana"
+          fecha="miércoles 15 de octubre"
+          ventas={{ hoy: { vendidas: 3, monto: 210000 }, mes: { vendidas: 41, monto: 3870000 } }}
+        />
       ) : ruta === '/OrumAdminLogin' ? (
         <InicioPanel
           esSuperAdmin={rol === 'super_admin'}
@@ -153,15 +261,27 @@ export function ShellPreview() {
           nombre={rol === 'super_admin' ? 'Daniel' : 'Ana'}
           fecha="miércoles 15 de octubre"
           cifras={{ miembros: 1284, vigentes: 1032, porVencer: 87, comercios: 46 }}
-          vencen={[
+          vencen={conVencen === 'no' ? [] : [
             { miembroId: 1, nombre: 'Laura Martínez Rojas', numero: '00184472', fotoUrl: null, dias: 0 },
             { miembroId: 2, nombre: 'Carlos Gómez', numero: '00190038', fotoUrl: null, dias: 1 },
             { miembroId: 3, nombre: 'Andrea Patiño Vélez', numero: '00201155', fotoUrl: null, dias: 3 },
             { miembroId: 4, nombre: 'Julián Restrepo', numero: '00200077', fotoUrl: null, dias: 5 },
           ]}
+          ventasHoy={
+            sinVentas
+              ? { ventas: 0, monto: 0, ahorro: 0, pagina: paginar([], 1, POR_PAGINA_VENTAS_HOY) }
+              : {
+                  ventas: VENTAS_HOY.length,
+                  monto: VENTAS_HOY.reduce((s, v) => s + v.valorFinal, 0),
+                  ahorro: VENTAS_HOY.reduce((s, v) => s + v.valorDescuento, 0),
+                  pagina: paginar(VENTAS_HOY, paginaVentas, POR_PAGINA_VENTAS_HOY),
+                }
+          }
+          hrefVentasHoy={(n) => `/dev/shell?pv=${n}#ventas-hoy`}
           actividad={[
             { id: 1, quien: 'Ana Restrepo', que: 'Miembro registrado — plan Anual, $120000', miembro: 'Pedro Cano', cuando: 'Hace 12 min' },
             { id: 2, quien: 'Daniel Bulla', que: 'Membresía renovada — plan Anual, vence 2027-10-15', miembro: 'Laura Gil', cuando: 'Hace 3 h' },
+            { id: 3, quien: 'admin@orum.co', que: 'Membresía renovada (cortesía) — plan Mensual, vence 2027-02-05', miembro: 'Marcela Cifuentes', cuando: 'Hace 3 h' },
           ]}
           resenas={
             rol === 'super_admin'

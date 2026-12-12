@@ -48,7 +48,7 @@
 
 .cifras {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: var(--space-4);
 }
 
@@ -164,16 +164,39 @@
   align-items: start;
 }
 
+/*
+  En el ordenador (24/11/2026: «actividad reciente debajo de vencen esta
+  semana, para aprovechar mejor el espacio»): a la izquierda «Vencen esta
+  semana» y JUSTO DEBAJO la actividad; a la derecha los botones de crear,
+  ocupando las dos filas. La primera fila mide lo que «Vencen» (`auto`) y la
+  segunda el resto (`1fr`): como «Crear» abarca las dos, no estira la
+  primera, y la actividad no deja hueco debajo de una lista vacía.
+
+  En el teléfono es una sola columna en el orden del HTML: vencen, crear y
+  actividad (los botones de crear no quedan debajo de una lista larga). Las
+  `grid-area` solo se declaran aquí dentro: fuera de la plantilla, un nombre
+  de zona sin declarar crearía filas y columnas implícitas.
+*/
 @container contenido (min-width: 900px) {
   .dosColumnas {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'vencen crear'
+      'actividad crear';
   }
-}
 
-.lateral {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+  .zonaVencen {
+    grid-area: vencen;
+  }
+
+  .zonaCrear {
+    grid-area: crear;
+  }
+
+  .zonaActividad {
+    grid-area: actividad;
+  }
 }
 
 .tarjeta {
@@ -320,6 +343,102 @@
   gap: var(--space-3);
 }
 
+/* --- Las puertas del empleado (04/12/2026) ---------------------------------------
+   «No me gusta esa negrita; algo más orientado al diseño de ORUM». Tarjetas
+   blancas con su sombra, el nombre en el serif de la marca y en peso normal,
+   el icono en un aro fino dorado (como los beneficios de la ficha), una nota
+   gris y una flecha que avanza al apuntar. Un solo oro: nada de colores por
+   puerta. En el ordenador, tres en fila; en el teléfono, una lista (abajo). */
+
+.puertas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.puerta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icono icono'
+    'texto flecha';
+  align-items: end;
+  row-gap: var(--space-5);
+  column-gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card), var(--edge);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    translate var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .puerta:hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-raised), var(--edge);
+  }
+}
+
+.puerta:active {
+  translate: 0 1px;
+  box-shadow: var(--shadow-press), var(--edge);
+}
+
+.puerta:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.puertaIcono {
+  grid-area: icono;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--brand-edge);
+  color: var(--brand);
+}
+
+.puertaTexto {
+  grid-area: texto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.puertaNombre {
+  font-family: var(--font-display);
+  font-size: var(--t-title-2-size);
+  font-weight: 500;
+  line-height: 1.2;
+  -webkit-font-smoothing: auto;
+}
+
+.puertaNota {
+  font-size: var(--t-caption-size);
+  color: var(--text-2);
+}
+
+.puertaFlecha {
+  grid-area: flecha;
+  margin-bottom: 2px;
+  color: var(--brand);
+  transition: translate var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .puerta:hover .puertaFlecha {
+    translate: 4px 0;
+  }
+}
+
 .crearBoton {
   display: flex;
   flex-direction: column;
@@ -446,6 +565,113 @@
   color: var(--text-2);
 }
 
+/* --- Las ventas de hoy (04/12/2026) ----------------------------------------------
+   Cada compra de un socio en un comercio, de a 10. A lo ancho, una venta por
+   línea: la hora, el socio con su número, el comercio con su sede y lo que
+   pagó. Filas de lista: sin sombra ni movimiento; al pulsar, opacidad. */
+
+.ventasHoy {
+  /* «Ir a la página 2» lleva hasta aquí, por debajo de la barra pegada. */
+  scroll-margin-top: calc(var(--space-10) + var(--space-6));
+}
+
+.ventasTitulos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ventasResumen {
+  margin: 0;
+  font-size: var(--t-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.ventas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venta {
+  display: grid;
+  /* Columnas FIJAS: cada fila es su propia rejilla, y con `auto` el valor
+     movía el comercio de una fila a otra. */
+  grid-template-columns: 4.75rem minmax(0, 1.3fr) minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text);
+  text-decoration: none;
+  transition: opacity var(--dur-press) var(--ease-out);
+}
+
+.venta:active {
+  opacity: 0.6;
+}
+
+.venta:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.ventaHora {
+  font-size: var(--t-footnote-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.ventaSocio,
+.ventaComercio,
+.ventaValor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ventaValor {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ventaNombre,
+.ventaComercioNombre {
+  overflow: hidden;
+  font-size: var(--t-footnote-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ventaNombre {
+  font-weight: 600;
+}
+
+.ventaMonto {
+  font-size: var(--t-callout-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ventaNota {
+  overflow: hidden;
+  font-size: var(--t-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ventasPie {
+  padding: var(--space-2) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
 /* --- La alerta de reseñas bajas (29/10/2026) ----------------------------------
    Una tarjeta blanca con su sombra, como las demás de la portada; lo que la
    señala es el icono en su aro rojo suave y el título («3 reseñas por
@@ -565,5 +791,183 @@
   .alerta,
   .alertaIcono {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   EN EL TELÉFONO  ·  25/11/2026
+   --------------------------------------------------------------------------
+   «El web está correcto pero el móvil no tiene un buen diseño». En una
+   columna de 343 px la portada eran cuatro cifras a lo ancho, una debajo de
+   otra (~520 px solo para cuatro números), filas de «Vencen» que partían el
+   vencimiento y «Renovar» a una segunda línea, y los botones de crear en
+   dos columnas con uno huérfano. Aquí:
+     · las cifras en una rejilla de 2 × 2, más compactas;
+     · cada vencimiento en UNA fila: el miembro con su vencimiento debajo
+       del nombre y «Renovar» a la derecha;
+     · crear, en una fila de tres botones (o uno solo para el empleado).
+   ========================================================================== */
+
+@container contenido (max-width: 639px) {
+  .inicio {
+    gap: var(--space-6);
+  }
+
+  .cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .cifra {
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-3);
+  }
+
+  /* La cifra ceremonial baja un paso: en media columna, 52 px no caben. */
+  .cifra > :first-child > :nth-child(2) {
+    font-size: var(--t-title-1-size);
+    line-height: 1.1;
+  }
+
+  .tarjetaCabeza {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+
+  .vacio {
+    padding: var(--space-1) var(--space-4) var(--space-5);
+  }
+
+  .vence {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'miembro accion'
+      'chip accion';
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .venceMiembro {
+    grid-area: miembro;
+  }
+
+  /* Debajo del nombre, alineado con él (avatar `sm` de 28 px + el hueco). */
+  .chip {
+    grid-area: chip;
+    justify-self: start;
+    height: 22px;
+    margin-left: calc(28px + var(--space-3));
+    padding: 0 var(--space-2);
+  }
+
+  .vence > :last-child {
+    grid-area: accion;
+    align-self: center;
+  }
+
+  .crear {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .crearBoton {
+    min-height: 0;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .crearIcono {
+    width: 38px;
+    height: 38px;
+  }
+
+  .crearNota {
+    display: none;
+  }
+
+  /* Las puertas del empleado, en lista: el aro a la izquierda, el nombre y
+     su nota, y la flecha a la derecha. Así el nombre cabe en una línea. */
+  .puertas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .puerta {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'icono texto flecha';
+    align-items: center;
+    column-gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .puertaNombre {
+    font-size: var(--t-title-3-size);
+  }
+
+  .puertaFlecha {
+    margin-bottom: 0;
+  }
+
+  .actividad {
+    padding: var(--space-1) var(--space-4) var(--space-4);
+  }
+
+  /* Cada venta en tres líneas: el socio y lo que pagó; su número (entero:
+     es lo que se busca) y la hora; y el comercio con su sede. */
+  .venta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'socio valor'
+      'socio hora'
+      'comercio comercio';
+    row-gap: 2px;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* El nombre y, debajo, el número: ocupan las dos primeras líneas. */
+  .ventaSocio {
+    grid-area: socio;
+  }
+
+  .ventaComercio {
+    grid-area: comercio;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+
+  .ventaComercio .ventaNota::before {
+    content: '· ';
+  }
+
+  .ventaComercioNombre {
+    flex-shrink: 0;
+    max-width: 70%;
+    font-size: var(--t-caption-size);
+    color: var(--text-2);
+  }
+
+  .ventaValor {
+    grid-area: valor;
+  }
+
+  /* El ahorro no cabe junto a la hora: en el teléfono se guarda. */
+  .ventaValor .ventaNota {
+    display: none;
+  }
+
+  .ventaHora {
+    grid-area: hora;
+    justify-self: end;
+    font-size: var(--t-caption-size);
+  }
+
+  .ventasPie {
+    padding: var(--space-2) var(--space-4) var(--space-3);
+  }
+
+  .alerta {
+    padding: var(--space-4);
   }
 }

@@ -229,23 +229,32 @@
 }
 
 .vistaLista {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: var(--space-1) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   margin: 0;
   font-size: var(--t-footnote-size);
 }
 
+/* Días a la izquierda y horas a la derecha; si no caben, las horas bajan
+   (09/12/2026: con muchos días la rejilla dejaba las horas sin ancho). */
 .vistaFila {
-  display: contents;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
 }
 
 .vistaFila dt {
+  min-width: 0;
   font-weight: 700;
   color: var(--text);
 }
 
 .vistaFila dd {
-  margin: 0;
+  margin: 0 0 0 auto;
+  max-width: 100%;
+  text-align: right;
   color: var(--text);
 }

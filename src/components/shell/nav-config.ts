@@ -6,7 +6,8 @@ import {
   LayoutGrid,
   Megaphone,
   MessageSquareText,
-  Search,
+  Receipt,
+  RefreshCw,
   ScrollText,
   Store,
   UserPlus,
@@ -48,7 +49,6 @@ export type NavGroup = {
 /** Destino de la barra inferior en móvil. */
 export type TabItem =
   | ({ kind: 'link' } & NavItem)
-  | { kind: 'search'; label: string; icon: LucideIcon }
   | { kind: 'more'; label: string; icon: LucideIcon }
 
 const INICIO: NavItem = { href: '/OrumAdminLogin', label: 'Inicio', icon: Home, exact: true }
@@ -61,6 +61,8 @@ const RESENAS: NavItem = { href: '/OrumAdminLogin/resenas', label: 'Reseñas', i
 const PUBLICIDAD: NavItem = { href: '/OrumAdminLogin/publicidad', label: 'Publicidad', icon: Images }
 const METRICAS: NavItem = { href: '/OrumAdminLogin/metricas', label: 'Métricas', icon: BarChart3 }
 const BITACORA: NavItem = { href: '/OrumAdminLogin/bitacora', label: 'Bitácora', icon: ScrollText }
+const RENOVAR: NavItem = { href: '/OrumAdminLogin/renovar', label: 'Renovar', icon: RefreshCw }
+const MIS_VENTAS: NavItem = { href: '/OrumAdminLogin/mis-ventas', label: 'Mis ventas', icon: Receipt }
 
 /*
   "Mi contraseña" NO está aquí a propósito.
@@ -91,18 +93,25 @@ export function navegacionPara(rol: RolCodigo): NavGroup[] {
     ]
   }
 
-  // Empleado: solo opera con miembros.
-  return [{ items: [INICIO, MIEMBROS] }]
+  /* Empleado (04/12/2026: «únicamente pueden registrar clientes, renovar
+     poniendo el número y ver cuántas y cuáles membresías han vendido; la
+     información de los miembros es exclusiva del administrador»). Sin
+     «Miembros». Registrar va en el botón dorado de la barra de arriba;
+     Renovar sí tiene sitio aquí, aunque abra encima: es la mitad de su
+     trabajo y no tiene otra puerta. */
+  return [{ items: [INICIO, RENOVAR, MIS_VENTAS] }]
 }
 
 /**
  * Barra inferior de móvil. Máximo 5 destinos, en la zona del pulgar.
  *
+ * SIN «Buscar» (26/11/2026: «ya está en la parte de arriba, no es necesario
+ * ponerlo dos veces»): el buscador vive en la barra de arriba, a la vista.
+ *
  * Para el empleado, "Vender" apunta directo al flujo estrella —registrar
  * cliente y venderle la membresía—, que es lo que hace todo el día.
  */
 export function tabsPara(rol: RolCodigo): TabItem[] {
-  const buscar = { kind: 'search', label: 'Buscar', icon: Search } as const
   const mas = { kind: 'more', label: 'Más', icon: LayoutGrid } as const
 
   if (rol === 'super_admin') {
@@ -110,21 +119,20 @@ export function tabsPara(rol: RolCodigo): TabItem[] {
       { kind: 'link', ...INICIO },
       { kind: 'link', ...MIEMBROS },
       { kind: 'link', ...COMERCIOS },
-      buscar,
       mas,
     ]
   }
 
   return [
     { kind: 'link', ...INICIO },
-    { kind: 'link', ...MIEMBROS },
-    buscar,
     {
       kind: 'link',
       href: '/OrumAdminLogin/miembros/nuevo',
       label: 'Vender',
       icon: UserPlus,
     },
+    { kind: 'link', ...RENOVAR },
+    { kind: 'link', ...MIS_VENTAS },
     mas,
   ]
 }

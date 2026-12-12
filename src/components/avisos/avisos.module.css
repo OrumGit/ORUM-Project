@@ -1,0 +1,161 @@
+/* ==========================================================================
+   LOS AVISOS DE BENEFICIOS  ·  la tarjeta del Inicio y la ventana (09/12/2026)
+   La tarjeta habla como el aviso de la última novedad: blanca, con su
+   sombra, el icono en un aro FINO dorado y el título en el serif de la marca.
+   Nada en crema, sin negrita en el texto.
+   ========================================================================== */
+
+.tarjeta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin-block: var(--space-5);
+  padding: var(--space-5);
+
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+}
+
+/* Llega al pintarse (después de mirar el teléfono): el estado final es la
+   base. Nada desde `scale(0)`. */
+@media (prefers-reduced-motion: no-preference) {
+  .tarjeta {
+    animation: llegar var(--dur-slow) var(--ease-out);
+  }
+}
+
+@keyframes llegar {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+  color: var(--brand);
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-title-1-size);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: auto;
+}
+
+.texto {
+  margin: 0;
+  max-width: 68ch;
+  font-size: var(--t-callout-size);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.leyenda {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--t-footnote-size);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nota {
+  margin: 0;
+  font-size: var(--t-footnote-size);
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+.hecho {
+  margin: 0;
+  font-size: var(--t-footnote-size);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+@container contenido (max-width: 640px) {
+  .tarjeta {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .icono {
+    width: 40px;
+    height: 40px;
+  }
+
+  .titulo {
+    font-size: var(--t-title-2-size);
+  }
+
+  .texto {
+    font-size: var(--t-footnote-size);
+  }
+
+  /* En el teléfono, los dos botones a lo ancho: el pulgar los alcanza. */
+  .botones > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* --- La ventana ----------------------------------------------------------- */
+
+.ventana {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* La pausa del freno: separada por un filo fino, no por un relleno. */
+.pausa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--border-subtle);
+}

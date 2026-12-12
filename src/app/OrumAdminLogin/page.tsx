@@ -1,13 +1,26 @@
 import { requireRol } from '@/lib/auth/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { horaBogota, hoyISO, saludoPorHora, sumarDiasISO } from '@/lib/shared/fecha'
-import { resumirEventoBitacora } from '@/lib/bitacora/bitacora'
+import { finDiaBogota, horaBogota, hoyISO, inicioDiaBogota, saludoPorHora, sumarDiasISO } from '@/lib/shared/fecha'
+import { quienDelEquipo, resumirEventoBitacora } from '@/lib/bitacora/bitacora'
+import { leerEnPaginas } from '@/lib/shared/leer-en-paginas'
+import { rangoDePagina } from '@/lib/shared/paginacion'
+import {
+  aVentaHoy,
+  leerPaginaVentasHoy,
+  POR_PAGINA_VENTAS_HOY,
+  resumirVentasHoy,
+  type FilaVentaHoy,
+} from '@/lib/metricas/ventas-hoy'
 import { obtenerAlertaResenas } from '@/lib/resenas/datos-panel'
+import { cargarVentasMembresias } from '@/lib/metricas/ventas-membresias-datos'
+import { resumirVentasMembresias, ventasDelDia } from '@/lib/metricas/ventas-membresias'
+import { InicioEmpleado, type VentasEmpleadoPanel } from './_components/inicio-empleado'
 import {
   DIAS_POR_VENCER,
   InicioPanel,
   type ActividadPanel,
   type VencimientoPanel,
+  type VentasHoyPanel,
 } from './_components/inicio-panel'
 
 export const metadata = { title: 'Inicio · ORUM' }
@@ -157,13 +170,88 @@ async function obtenerActividad(ahora: Date): Promise<ActividadPanel[]> {
   const nombreMiembro = new Map((miembros ?? []).map((m) => [m.id, `${m.nombres} ${m.apellidos}`.trim()]))
   const nombreActor = new Map((empleados ?? []).map((e) => [e.perfil_id, `${e.nombres} ${e.apellidos}`.trim()]))
 
+  /* Quien no tiene ficha de empleado (la cuenta del administrador) se nombra
+     por el correo de su cuenta, como en la Bitácora. Solo esos, y como mucho
+     cinco: el resto ya tiene nombre. */
+  const sinNombre = idsActores.filter((id) => !nombreActor.get(id))
+  const correoActor = new Map(
+    await Promise.all(
+      sinNombre.map(async (id) => {
+        const { data } = await admin.auth.admin.getUserById(id)
+        return [id, data.user?.email ?? null] as const
+      }),
+    ),
+  )
+
   return eventos.map((e) => ({
     id: e.id,
-    quien: (e.actor_id && nombreActor.get(e.actor_id)) || 'Alguien del equipo',
+    quien: e.actor_id
+      ? quienDelEquipo(nombreActor.get(e.actor_id), correoActor.get(e.actor_id))
+      : quienDelEquipo(null, null),
     que: resumirEventoBitacora(e.accion, e.datos_anteriores, e.datos_nuevos),
     miembro: e.entidad_id ? (nombreMiembro.get(e.entidad_id) ?? null) : null,
     cuando: cuandoFue(e.fecha_hora, ahora),
   }))
+}
+
+/**
+ * Las compras de los socios en los comercios HOY (día de Colombia), de a 10
+ * (04/12/2026). La página se pide a la base con `.range`; el número y lo que
+ * suman salen de leer solo los montos del día. `null` si no se pudo leer.
+ */
+async function obtenerVentasHoy(paginaPedida: number): Promise<VentasHoyPanel | null> {
+  const admin = createAdminClient()
+  const hoy = hoyISO()
+  const desde = inicioDiaBogota(hoy)
+  const hasta = finDiaBogota(hoy)
+
+  try {
+    const montos = await leerEnPaginas<{ id: number; valor_final: number | string; valor_descuento: number | string }>(
+      (a, b) =>
+        admin
+          .from('ventas')
+          .select('id, valor_final, valor_descuento')
+          .gte('fecha_hora', desde)
+          .lte('fecha_hora', hasta)
+          .order('id')
+          .range(a, b),
+    )
+    const resumen = resumirVentasHoy(montos)
+    const r = rangoDePagina(resumen.ventas, paginaPedida, POR_PAGINA_VENTAS_HOY)
+
+    let filas: FilaVentaHoy[] = []
+    if (resumen.ventas > 0) {
+      const { data, error } = await admin
+        .from('ventas')
+        .select(
+          `id, miembro_id, fecha_hora, valor_compra, valor_descuento, valor_final,
+           miembros ( nombres, apellidos, numero_membresia ),
+           sucursales ( nombre, comercios ( nombre ) )`,
+        )
+        .gte('fecha_hora', desde)
+        .lte('fecha_hora', hasta)
+        .order('fecha_hora', { ascending: false })
+        .order('id', { ascending: false })
+        .range(r.inicio, r.fin)
+      if (error) throw error
+      filas = (data ?? []) as unknown as FilaVentaHoy[]
+    }
+
+    return {
+      ...resumen,
+      pagina: {
+        filas: filas.map(aVentaHoy),
+        pagina: r.pagina,
+        paginas: r.paginas,
+        total: r.total,
+        desde: r.desde,
+        hasta: r.hasta,
+      },
+    }
+  } catch (err) {
+    console.error('[portada] No se pudieron leer las ventas de hoy:', err)
+    return null
+  }
 }
 
 /** El nombre de pila de quien entra, si es del equipo. */
@@ -178,6 +266,34 @@ async function obtenerNombre(perfilId: string): Promise<string | null> {
   return nombre || null
 }
 
+/**
+ * Lo que ha vendido el empleado hoy y en el mes (cortesías aparte: no son
+ * ventas). `null` si no se pudo leer.
+ */
+async function obtenerVentasEmpleado(perfilId: string): Promise<VentasEmpleadoPanel | null> {
+  const { data: empleado } = await createAdminClient()
+    .from('empleados')
+    .select('id')
+    .eq('perfil_id', perfilId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  const cero = { vendidas: 0, monto: 0 }
+  if (!empleado) return { hoy: cero, mes: cero }
+
+  const hoy = hoyISO()
+  const delMes = await cargarVentasMembresias(empleado.id, {
+    periodo: 'mes',
+    desde: `${hoy.slice(0, 8)}01`,
+    hasta: hoy,
+  })
+  if (!delMes) return null
+  const resumen = (v: typeof delMes) => {
+    const { vendidas, monto } = resumirVentasMembresias(v)
+    return { vendidas, monto }
+  }
+  return { hoy: resumen(ventasDelDia(delMes, hoy)), mes: resumen(delMes) }
+}
+
 /** «sábado 4 de octubre», en la zona del negocio. */
 function fechaLarga(instante: Date): string {
   return new Intl.DateTimeFormat('es-CO', {
@@ -188,28 +304,53 @@ function fechaLarga(instante: Date): string {
   }).format(instante)
 }
 
-export default async function AdminInicioPage() {
+export default async function AdminInicioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pv?: string | string[] }>
+}) {
   const perfil = await requireRol('super_admin', 'empleado')
-  const esSuperAdmin = perfil.rolCodigo === 'super_admin'
   const ahora = new Date()
-  const [cifras, vencen, actividad, nombre, alerta] = await Promise.all([
+
+  /* El empleado tiene SU portada (04/12/2026): sus ventas y sus tres puertas.
+     Ni cifras del club ni nombres de socios: esos datos son del administrador,
+     y aquí ni siquiera se consultan. */
+  if (perfil.rolCodigo !== 'super_admin') {
+    const [nombre, ventas] = await Promise.all([
+      obtenerNombre(perfil.userId),
+      obtenerVentasEmpleado(perfil.userId),
+    ])
+    return (
+      <InicioEmpleado
+        saludo={saludoPorHora(horaBogota(ahora))}
+        nombre={nombre}
+        fecha={fechaLarga(ahora)}
+        ventas={ventas}
+      />
+    )
+  }
+
+  const { pv } = await searchParams
+  const [cifras, vencen, actividad, nombre, alerta, ventasHoy] = await Promise.all([
     obtenerCifras(),
     obtenerVencimientos(),
-    esSuperAdmin ? obtenerActividad(ahora) : Promise.resolve([]),
+    obtenerActividad(ahora),
     obtenerNombre(perfil.userId),
-    // Las reseñas se moderan solo con rol de administrador: la alerta, igual.
-    esSuperAdmin ? obtenerAlertaResenas() : Promise.resolve({ total: 0, recientes: [] }),
+    obtenerAlertaResenas(),
+    obtenerVentasHoy(leerPaginaVentasHoy(pv)),
   ])
 
   return (
     <InicioPanel
-      esSuperAdmin={esSuperAdmin}
+      esSuperAdmin
       saludo={saludoPorHora(horaBogota(ahora))}
       nombre={nombre}
       fecha={fechaLarga(ahora)}
       cifras={cifras}
       vencen={vencen}
       actividad={actividad}
+      ventasHoy={ventasHoy}
+      hrefVentasHoy={(n) => (n > 1 ? `/OrumAdminLogin?pv=${n}#ventas-hoy` : '/OrumAdminLogin#ventas-hoy')}
       resenas={{
         total: alerta.total,
         recientes: alerta.recientes.map((r) => ({

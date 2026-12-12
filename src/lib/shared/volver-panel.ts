@@ -50,10 +50,12 @@ export function anotarVisita(pila: Pila, url: string): string[] {
  */
 const LUGARES: readonly RegExp[] = [
   /^\/OrumAdminLogin$/,
-  /^\/OrumAdminLogin\/(anuncios|bitacora|comercios|metricas|miembros|planes|publicidad|resenas|usuarios)$/,
+  /^\/OrumAdminLogin\/(anuncios|bitacora|comercios|metricas|miembros|mis-ventas|planes|publicidad|resenas|usuarios)$/,
   /^\/OrumAdminLogin\/comercios\/\d+$/,
   /^\/OrumAdminLogin\/miembros\/\d+$/,
   /^\/OrumAdminLogin\/miembros\/numeros$/,
+  /^\/OrumAdminLogin\/usuarios\/[0-9a-f-]{36}\/ventas$/,
+  /^\/OrumAdminLogin\/usuarios\/super-admin\/ventas$/,
 ]
 
 const esLugar = (ruta: string) => LUGARES.some((r) => r.test(ruta))
@@ -98,6 +100,7 @@ const NOMBRES: Record<string, string> = {
   '/OrumAdminLogin/comercios': 'Volver a Comercios',
   '/OrumAdminLogin/metricas': 'Volver a Métricas',
   '/OrumAdminLogin/miembros': 'Volver a Miembros',
+  '/OrumAdminLogin/mis-ventas': 'Volver a Mis ventas',
   '/OrumAdminLogin/planes': 'Volver a Planes',
   '/OrumAdminLogin/publicidad': 'Volver a Publicidad',
   '/OrumAdminLogin/resenas': 'Volver a Reseñas',

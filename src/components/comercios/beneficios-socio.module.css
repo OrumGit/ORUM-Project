@@ -139,37 +139,41 @@
 }
 
 .usoLista {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 2px var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
 }
 
+/*
+  Días a la izquierda, horas a la derecha; si no caben en un renglón, las
+  horas bajan al siguiente (09/12/2026). Era una rejilla con la columna de
+  los días en `auto`: con «Martes, miércoles, sábado y domingo» esa columna
+  se quedaba con todo el ancho y «Todo el día» se partía palabra a palabra
+  y se salía de la tarjeta.
+*/
 .usoFila {
-  display: contents;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-5);
 }
 
 .usoDias {
+  min-width: 0;
   color: var(--text-2);
 }
 
 .usoHoras {
   display: flex;
   flex-direction: column;
-  margin: 0;
+  align-items: flex-end;
+  margin: 0 0 0 auto;
+  max-width: 100%;
+  text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-}
-
-@media (max-width: 360px) {
-  .usoLista {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0;
-  }
-
-  .usoHoras {
-    margin-bottom: var(--space-1);
-  }
 }
 
 /* --- Condiciones: pequeño y gris, sin icono ni negrita -------------------------- */

@@ -7,8 +7,8 @@ import type { RangoCompras } from './compras-miembro'
 /*
   LAS COMPRAS DE UN MIEMBRO  ·  lectura para el panel (11/11/2026)
   ---------------------------------------------------------------------------
-  Con la clave de servicio: la ficha del miembro solo la abre el personal
-  (`requireRol('super_admin', 'empleado')` en la página), y desde el panel
+  Con la clave de servicio: la ficha del miembro solo la abre el
+  administrador (`requireRol('super_admin')` en la página), y desde el panel
   hay que ver también las compras en comercios ya desactivados, que la RLS
   del socio esconde. El filtro por `miembro_id` es el de la ficha.
 

@@ -1,0 +1,111 @@
+/* Vista previa de los avisos (solo desarrollo). */
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-5);
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-title-1-size);
+  font-weight: 600;
+}
+
+.h2 {
+  margin: 0;
+  font-size: var(--t-headline-size, var(--t-callout-size));
+  font-weight: 700;
+}
+
+.h3 {
+  margin: 0;
+  font-size: var(--t-footnote-size);
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.ayuda {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--t-footnote-size);
+}
+
+.opciones a {
+  color: var(--brand);
+}
+
+.opciones a[aria-current] {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.hora {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hora small,
+.notificacion small {
+  font-weight: 400;
+  font-size: var(--t-caption-size);
+  color: var(--text-2);
+}
+
+/* Imita la burbuja de la notificación del teléfono. */
+.notificacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-size: var(--t-footnote-size);
+}
+
+.vacio {
+  color: var(--text-2);
+  font-size: var(--t-footnote-size);
+}

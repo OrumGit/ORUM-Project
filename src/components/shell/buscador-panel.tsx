@@ -89,7 +89,8 @@ export function BuscadorPanel({ rol, buscar = buscarMiembrosAction, className }:
   const [buscando, iniciarBusqueda] = useTransition()
 
   const termino = consulta.trim()
-  const conMiembros = termino.length >= 2
+  // Los miembros, solo al administrador (04/12/2026); el empleado ve acciones.
+  const conMiembros = rol === 'super_admin' && termino.length >= 2
   const miembrosVisibles = useMemo(() => (conMiembros ? miembros : []), [conMiembros, miembros])
   const acciones = useMemo(() => {
     const todas = accionesPara(rol, termino)
@@ -200,6 +201,8 @@ export function BuscadorPanel({ rol, buscar = buscarMiembrosAction, className }:
 
   const sinResultados =
     conMiembros && !buscando && miembrosVisibles.length === 0 && acciones.length === 0
+  // El empleado solo busca acciones: con texto y ninguna, se dice.
+  const sinAcciones = rol !== 'super_admin' && termino.length > 0 && acciones.length === 0
 
   return (
     <div
@@ -227,7 +230,7 @@ export function BuscadorPanel({ rol, buscar = buscarMiembrosAction, className }:
           // En el teléfono la frase entera no cabía y se cortaba a la mitad
           // («Busca un miembro, u»): ahí basta con «Buscar» (29/10/2026); qué
           // se puede buscar lo dice la lista al escribir.
-          placeholder={estrecho ? 'Buscar' : 'Busca un miembro, una cédula o qué hacer'}
+          placeholder={estrecho ? 'Buscar' : rol === 'super_admin' ? 'Busca un miembro, una cédula o qué hacer' : 'Busca qué hacer'}
           aria-label="Buscar en el panel"
           role="combobox"
           aria-expanded={abierto}
@@ -351,6 +354,12 @@ export function BuscadorPanel({ rol, buscar = buscarMiembrosAction, className }:
           {sinResultados && (
             <p className={styles.vacio}>
               Nada coincide con «{termino}». Prueba con el número de membresía o la cédula.
+            </p>
+          )}
+
+          {sinAcciones && (
+            <p className={styles.vacio}>
+              Nada coincide con «{termino}». Para renovar, usa «Renovar membresía» con el número del carnet.
             </p>
           )}
         </div>

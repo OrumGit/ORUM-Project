@@ -14,7 +14,8 @@ import { DataList, type Column } from '@/components/ui/data-list'
 import { EmptyState } from '@/components/ui/feedback'
 import { PageHeader, Section, Stack } from '@/components/ui/layout'
 import { ReenviarActivacion } from '../../_components/reenviar-activacion'
-import { cuentaPendienteDeActivar } from '@/lib/auth/activacion'
+import { necesitaActivacion } from '@/lib/auth/activacion'
+import { leerCuentasSinContrasena } from '@/lib/auth/cuentas-sin-contrasena'
 import { leerPeriodoCompras } from '@/lib/miembros/compras-miembro'
 import { cargarComprasMiembro } from '@/lib/miembros/compras-miembro-datos'
 import { leerPagina } from '@/lib/miembros/listado'
@@ -110,13 +111,13 @@ export default async function FichaMiembroPage({
   /** El periodo y la página de «Compras en comercios» (11/11/2026). */
   searchParams: Promise<{ periodo?: string; desde?: string; hasta?: string; pagina?: string }>
 }) {
-  const actor = await requireRol('super_admin', 'empleado')
+  /* La ficha es SOLO del administrador (04/12/2026: «la información de los
+     miembros es exclusiva del administrador»). El empleado registra, renueva
+     por número y ve sus ventas; aquí no entra (`requireRol` da 404). */
+  await requireRol('super_admin')
   const [{ id }, consulta] = await Promise.all([params, searchParams])
   const miembroId = Number(id)
   const rangoCompras = leerPeriodoCompras(consulta, hoyISO())
-  /* Las compras en comercios las ve SOLO el super administrador (12/11/2026).
-     El empleado ni siquiera hace la consulta: no se le pinta la sección. */
-  const verCompras = actor.rolCodigo === 'super_admin'
 
   const admin = createAdminClient()
   const { data: miembro } = await admin
@@ -151,7 +152,7 @@ export default async function FichaMiembroPage({
       .eq('entidad_id', miembroId)
       .order('fecha_hora', { ascending: false })
       .limit(50),
-    verCompras ? cargarComprasMiembro(miembroId, rangoCompras) : Promise.resolve(null),
+    cargarComprasMiembro(miembroId, rangoCompras),
   ])
 
   // Los planes activos no bastan para nombrar el historial: una membresía
@@ -166,7 +167,7 @@ export default async function FichaMiembroPage({
   // Ninguna de estas tres depende de las otras dos: el historial de planes
   // sale de `membresias`, el correo de `miembro.perfil_id`, y los autores de
   // `eventos` — los tres ya resueltos por el Promise.all de arriba.
-  const [{ data: planesHistoricos }, authUser, correoActorEntries] = await Promise.all([
+  const [{ data: planesHistoricos }, authUser, correoActorEntries, sinContrasena] = await Promise.all([
     idsPlanes.length
       ? admin.from('planes_membresia').select('id, nombre').in('id', idsPlanes)
       : Promise.resolve({ data: [] as { id: number; nombre: string }[] }),
@@ -179,12 +180,16 @@ export default async function FichaMiembroPage({
         return [idActor, data.user?.email ?? '—'] as const
       }),
     ),
+    leerCuentasSinContrasena(admin, [miembro.perfil_id]),
   ])
 
   const nombrePlan = new Map((planesHistoricos ?? []).map((p) => [p.id, p.nombre]))
   // Correo de Auth (informativo), como en la gestión de usuarios.
   const correo = authUser.data.user?.email ?? null
-  const pendienteDeActivar = cuentaPendienteDeActivar(authUser.data.user)
+  const pendienteDeActivar = necesitaActivacion(
+    authUser.data.user,
+    Boolean(miembro.perfil_id && sinContrasena.has(miembro.perfil_id)),
+  )
   const correoActor = new Map(correoActorEntries)
 
   const actividad = (eventos ?? []).map((e) => ({
@@ -268,7 +273,7 @@ export default async function FichaMiembroPage({
             </Button>
             {/* Retirar es solo del administrador (la acción lo exige igual) y
                 solo tiene sentido si hay foto. */}
-            {actor.rolCodigo === 'super_admin' && miembro.foto_url && (
+            {miembro.foto_url && (
               <Button
                 href={`/OrumAdminLogin/miembros/${miembro.id}/foto/retirar`}
                 variant="secondary"
@@ -277,7 +282,8 @@ export default async function FichaMiembroPage({
                 Retirar foto
               </Button>
             )}
-            {/* Solo mientras no haya activado: por si no pudo hacerlo al recibirlo. */}
+            {/* Solo mientras no haya activado (o se quedó sin contraseña): por si
+                no pudo hacerlo al recibirlo. */}
             {pendienteDeActivar && miembro.perfil_id && (
               <ReenviarActivacion perfilId={miembro.perfil_id} />
             )}
@@ -289,7 +295,7 @@ export default async function FichaMiembroPage({
             {/* Revocar: solo el administrador y solo con una vigente. Va
                 antes de «Renovar» y en secundario: es la excepción, no la
                 acción del día. */}
-            {actor.rolCodigo === 'super_admin' && vigente?.derivado.activa && (
+            {vigente?.derivado.activa && (
               <Button
                 href={`/OrumAdminLogin/miembros/${miembro.id}/revocar`}
                 variant="secondary"
@@ -300,7 +306,7 @@ export default async function FichaMiembroPage({
             )}
             {/* Reasignar el número (19/11/2026): solo el administrador. La
                 ventana dice si el miembro tiene ventas y no deja cambiarlo. */}
-            {actor.rolCodigo === 'super_admin' && (
+            {(
               <Button
                 href={`/OrumAdminLogin/miembros/${miembro.id}/numero`}
                 variant="secondary"
@@ -311,7 +317,7 @@ export default async function FichaMiembroPage({
             )}
             {/* Días de cortesía DETRÁS de lo pagado (13/11/2026): solo el
                 administrador, como toda cortesía, y solo si ya tuvo alguna. */}
-            {actor.rolCodigo === 'super_admin' && historial.length > 0 && (
+            {historial.length > 0 && (
               <Button
                 href={`/OrumAdminLogin/miembros/${miembro.id}/cortesia`}
                 variant="secondary"
@@ -382,15 +388,13 @@ export default async function FichaMiembroPage({
         </Section>
 
         {/* Cuántas compras, dónde, cuánto gastó y cuánto se ahorró (11/11/2026). */}
-        {verCompras && (
-          <ComprasMiembro
-            miembroId={miembro.id}
-            nombre={miembro.nombres}
-            rango={rangoCompras}
-            compras={compras}
-            pagina={leerPagina(consulta.pagina)}
-          />
-        )}
+        <ComprasMiembro
+          miembroId={miembro.id}
+          nombre={miembro.nombres}
+          rango={rangoCompras}
+          compras={compras}
+          pagina={leerPagina(consulta.pagina)}
+        />
 
         <Section title="Historial de membresías">
           <Card padding={historial.length === 0 ? 'none' : 'lg'}>

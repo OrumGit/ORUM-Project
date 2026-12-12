@@ -14,7 +14,8 @@ export default async function RenovarPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const perfil = await requireRol('super_admin', 'empleado')
+  // Desde la ficha: solo el administrador. El empleado renueva por número (`/renovar`).
+  await requireRol('super_admin')
   const { id } = await params
   const miembroId = Number(id)
 
@@ -56,7 +57,7 @@ export default async function RenovarPage({
         <RenovarForm
           miembroId={miembro.id}
           planes={planes ?? []}
-          puedeCortesia={perfil.rolCodigo === 'super_admin'}
+          puedeCortesia
           inicio={calcularFechaInicioRenovacion(hoyISO(), vigente?.fecha_fin ?? null)}
         />
       </FormCard>

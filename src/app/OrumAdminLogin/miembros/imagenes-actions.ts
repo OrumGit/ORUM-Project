@@ -23,10 +23,12 @@ import { LIMITE_AVATARES } from '@/lib/imagenes/validacion'
 import { CAMPO_DECLARACION, declaracionAceptada, esMotivoRetirada } from '@/lib/imagenes/derechos'
 import type { EstadoSubida } from '@/lib/imagenes/estado'
 
+/* Solo el administrador (04/12/2026): la foto es un dato del miembro, y sus
+   datos son del administrador. El empleado registra y renueva por número. */
 async function actorDelPanel(): Promise<string | null> {
   const actor = await getPerfilActual()
   if (!actor || !actor.activo) return null
-  if (actor.rolCodigo !== 'super_admin' && actor.rolCodigo !== 'empleado') return null
+  if (actor.rolCodigo !== 'super_admin') return null
   return actor.userId
 }
 

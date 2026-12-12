@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { leerPaginaVentasHoy } from '@/lib/metricas/ventas-hoy'
 import { ShellPreview } from './preview'
 
 export const metadata = {
@@ -12,10 +13,16 @@ export const metadata = {
  * monta con datos falsos para poder revisar navegación, indicador activo,
  * barra inferior y paleta de comandos sin credenciales.
  */
-export default function DevShellPage() {
+export default async function DevShellPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pv?: string; ventas?: string }>
+}) {
   if (process.env.NODE_ENV === 'production') {
     notFound()
   }
+  const { pv, ventas } = await searchParams
 
-  return <ShellPreview />
+  // `?pv=` es la página de «Ventas de hoy»; `?ventas=0`, el día sin ventas.
+  return <ShellPreview paginaVentas={leerPaginaVentasHoy(pv)} sinVentas={ventas === '0'} />
 }

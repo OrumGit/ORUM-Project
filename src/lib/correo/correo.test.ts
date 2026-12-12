@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { escaparHtml } from '../shared/html'
+import { AVISO_VIGENCIA_ENLACE } from '../auth/activacion'
 import {
   construirCorreoInvitacion,
   construirCorreoRecuperacion,
@@ -176,4 +177,15 @@ describe('leerConfigSmtp', () => {
       expect(leerConfigSmtp({ ...env, [clave]: '   ' })).toBeNull()
     },
   )
+})
+
+describe('vigencia del enlace en los correos', () => {
+  it('la invitación y la recuperación dicen cuánto vale el enlace', () => {
+    const inv = construirCorreoInvitacion({ nombre: 'Ana', correo: 'ana@ejemplo.com', urlInvitacion: 'https://x.co/a' })
+    const rec = construirCorreoRecuperacion({ urlRecuperacion: 'https://x.co/r' })
+    for (const c of [inv, rec]) {
+      expect(c.texto).toContain(AVISO_VIGENCIA_ENLACE)
+      expect(c.html).toContain('24 horas')
+    }
+  })
 })

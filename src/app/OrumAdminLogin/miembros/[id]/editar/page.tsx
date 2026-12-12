@@ -12,7 +12,7 @@ export default async function EditarMiembroPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireRol('super_admin', 'empleado')
+  await requireRol('super_admin')
   const { id } = await params
   const miembroId = Number(id)
 

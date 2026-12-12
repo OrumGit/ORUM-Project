@@ -1,19 +1,9 @@
 {
-  "regions": [
-    "yul1"
-  ],
+  "regions": ["yul1"],
   "crons": [
-    {
-      "path": "/api/cron/limpiar-pendientes",
-      "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/cron/recordatorio-vencimiento",
-      "schedule": "0 14 * * *"
-    },
-    {
-      "path": "/api/cron/conciliar-pagos",
-      "schedule": "0 * * * *"
-    }
+    { "path": "/api/cron/limpiar-pendientes", "schedule": "0 5 * * *" },
+    { "path": "/api/cron/recordatorio-vencimiento", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/conciliar-pagos", "schedule": "0 * * * *" },
+    { "path": "/api/avisos", "schedule": "*/10 * * * *" }
   ]
 }

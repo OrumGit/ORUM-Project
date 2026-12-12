@@ -35,14 +35,13 @@ export function sumarDiasISO(fecha: string, dias: number): string {
   return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10)
 }
 
-/** La hora del día (0–23) en America/Bogota, para un instante dado. */
+/**
+ * La hora del día (0–23) en America/Bogota, para un instante dado. Con la
+ * cuenta (Colombia va siempre 5 horas detrás de UTC, sin horario de verano) y
+ * no con `hourCycle`: antes de Chrome 73 se ignora y las 15 se leían como 3.
+ */
 export function horaBogota(instante: Date): number {
-  const hora = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Bogota',
-    hour: 'numeric',
-    hourCycle: 'h23',
-  }).format(instante)
-  return Number(hora)
+  return new Date(instante.getTime() - 5 * 60 * 60 * 1000).getUTCHours()
 }
 
 /** El saludo según la hora: de 5 a 11, días; de 12 a 18, tardes; el resto, noches. */

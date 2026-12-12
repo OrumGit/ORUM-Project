@@ -56,6 +56,13 @@
   animation-name: agitar-lateral;
 }
 
+/* El pálpito: crece, se pasa un poco hacia dentro y vuelve. Más largo que el
+   giro (un latido no es un temblor) y con `scale`, la propiedad
+   independiente, para no pisar `rotate` ni `translate`. */
+.agitar[data-agitado='si'][data-eje='latido'] {
+  animation: agitar-latido var(--dur-slow) var(--ease-out);
+}
+
 /*
   Cuatro golpes con amortiguación: −1, +0,7, −0,3, 0. Termina EN CERO y sin
   `animation-fill-mode`, así que el icono queda exactamente donde estaba: la
@@ -97,6 +104,21 @@
   }
 }
 
+@keyframes agitar-latido {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.32;
+  }
+  65% {
+    scale: 0.9;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
 /*
   MOVIMIENTO REDUCIDO: AQUÍ SÍ ES «NADA».
 
@@ -121,9 +143,11 @@
 */
 @media (prefers-reduced-motion: reduce) {
   .agitar[data-agitado='si'],
-  .agitar[data-agitado='si'][data-eje='lateral'] {
+  .agitar[data-agitado='si'][data-eje='lateral'],
+  .agitar[data-agitado='si'][data-eje='latido'] {
     animation: none;
     rotate: none;
     translate: none;
+    scale: none;
   }
 }

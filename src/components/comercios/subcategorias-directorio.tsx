@@ -2,6 +2,7 @@
 
 import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
+import { Agitar } from '@/components/ui/agitar'
 import { IconoCategoria } from '@/components/ui/icono-categoria'
 import { atributosDesborde, useDesborde } from './use-desborde'
 import estilos from './subcategorias-directorio.module.css'
@@ -117,7 +118,9 @@ export function SubcategoriasDirectorio({ grupos, onElegir, onTodo }: Props) {
                     }}
                   >
                     <span className={estilos.icono} aria-hidden="true">
-                      <IconoCategoria nombre={o.nombre} size={15} />
+                      <Agitar activo={o.activa}>
+                        <IconoCategoria nombre={o.nombre} size={17} />
+                      </Agitar>
                     </span>
                     {o.nombre}
                     {o.activa && (

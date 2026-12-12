@@ -432,3 +432,59 @@ export function almuerzoCabe(
   if (!iv || !iv.almuerzo) return false
   return iv.almuerzo[0] >= iv.abre && iv.almuerzo[1] <= iv.cierra
 }
+
+/* ------------------ la semana entera, para la ventana -------------------
+   09/12/2026: «que no se muestre directamente; solo si está abierto o no, y
+   un botón que abra una ventana con el horario completo, fácil de
+   entender». En la ventana va CADA día con su nombre —nada de «Lunes a
+   viernes» que haya que descifrar— y hoy señalado. */
+
+export type DiaDeLaSemana = {
+  /** 1–7, o 8 para festivos. */
+  dia: number
+  /** «Lunes» … «Domingo», «Festivos». */
+  nombre: string
+  cerrado: boolean
+  turnos: string[]
+  /** «Almuerzo 12:00 – 2:00 p. m.»: corto, porque va debajo de los turnos. */
+  almuerzo: string | null
+  esHoy: boolean
+}
+
+/**
+ * Los siete días en orden (un día sin fila se lee cerrado, como hace
+ * `estadoAhora`) y, aparte, los festivos si tienen fila. `fecha` es la de hoy
+ * en Bogotá ('YYYY-MM-DD'), o `null` mientras no se sabe: entonces nada es
+ * «hoy». Un festivo con fila propia es «hoy» en vez de su día de la semana.
+ */
+export function semanaCompleta(
+  horario: HorarioSucursal,
+  fecha: string | null,
+): { dias: DiaDeLaSemana[]; festivos: DiaDeLaSemana | null } {
+  const filaFestivos = horario.find((f) => f.dia === DIA_FESTIVOS) ?? null
+  const hoyEsFestivo = fecha !== null && filaFestivos !== null && esFestivoColombia(fecha)
+  const diaHoy = fecha !== null ? diaDeSemanaISO(fecha) : null
+
+  const armar = (
+    dia: number,
+    nombre: string,
+    fila: DiaHorario | undefined,
+    esHoy: boolean,
+  ): DiaDeLaSemana => {
+    const j = fila ? jornadaLegible(fila) : { cerrado: true, turnos: [], pausa: null }
+    const almuerzo =
+      fila && j.pausa && fila.almuerzoDesde && fila.almuerzoHasta
+        ? `Almuerzo ${textoRango(fila.almuerzoDesde, fila.almuerzoHasta)}`
+        : null
+    return { dia, nombre, cerrado: j.cerrado, turnos: j.turnos, almuerzo, esHoy }
+  }
+
+  return {
+    dias: DIAS_SEMANA.map((d) => {
+      const nombre = d.largo.charAt(0).toUpperCase() + d.largo.slice(1)
+      const fila = horario.find((f) => f.dia === d.numero)
+      return armar(d.numero, nombre, fila, !hoyEsFestivo && diaHoy === d.numero)
+    }),
+    festivos: filaFestivos ? armar(DIA_FESTIVOS, 'Festivos', filaFestivos, hoyEsFestivo) : null,
+  }
+}

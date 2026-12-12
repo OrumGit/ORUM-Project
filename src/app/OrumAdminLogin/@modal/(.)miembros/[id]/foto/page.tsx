@@ -10,7 +10,7 @@ export default async function FotoMiembroInterceptado({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireRol('super_admin', 'empleado')
+  await requireRol('super_admin')
   const { id } = await params
 
   const datos = await cargarFotoMiembro(Number(id))

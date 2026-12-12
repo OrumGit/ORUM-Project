@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
+  AVISO_VIGENCIA_ENLACE,
+  HORAS_VIGENCIA_ENLACE,
+  reenvioReciente,
   construirEnlaceActivacion,
   cuentaPendienteDeActivar,
+  necesitaActivacion,
   puedeReenviarActivacion,
   rolActivacionDe,
   textosActivacion,
@@ -88,14 +92,63 @@ describe('puedeReenviarActivacion', () => {
     expect(puedeReenviarActivacion('super_admin', 'otro')).toBe(false)
   })
 
-  it('el empleado solo con miembros', () => {
-    expect(puedeReenviarActivacion('empleado', 'miembro')).toBe(true)
-    expect(puedeReenviarActivacion('empleado', 'comercio')).toBe(false)
-    expect(puedeReenviarActivacion('empleado', 'empleado')).toBe(false)
+  it('el empleado con ninguna (04/12/2026: los miembros son del administrador)', () => {
+    for (const rol of ['miembro', 'comercio', 'empleado', 'super_admin']) {
+      expect(puedeReenviarActivacion('empleado', rol)).toBe(false)
+    }
   })
 
   it('miembros y comercios no pueden', () => {
     expect(puedeReenviarActivacion('miembro', 'miembro')).toBe(false)
     expect(puedeReenviarActivacion('comercio', 'comercio')).toBe(false)
+  })
+})
+
+describe('reenvioReciente', () => {
+  const ahora = Date.parse('2026-12-04T20:00:00Z')
+
+  it('sin enlace generado, se puede reenviar', () => {
+    expect(reenvioReciente(null, ahora)).toBe(false)
+    expect(reenvioReciente(undefined, ahora)).toBe(false)
+    expect(reenvioReciente('no es fecha', ahora)).toBe(false)
+  })
+
+  it('un enlace de hace un momento frena el reenvío (anularía ese)', () => {
+    expect(reenvioReciente('2026-12-04T19:59:30Z', ahora)).toBe(true)
+    expect(reenvioReciente('2026-12-04T19:58:01Z', ahora)).toBe(true)
+  })
+
+  it('pasada la espera, se puede reenviar', () => {
+    expect(reenvioReciente('2026-12-04T19:58:00Z', ahora)).toBe(false)
+    expect(reenvioReciente('2026-12-03T22:08:00Z', ahora)).toBe(false)
+  })
+
+  it('una fecha en el futuro (relojes desfasados) no bloquea', () => {
+    expect(reenvioReciente('2026-12-04T20:05:00Z', ahora)).toBe(false)
+  })
+})
+
+describe('AVISO_VIGENCIA_ENLACE', () => {
+  it('dice cuántas horas vale y que se use el correo más reciente', () => {
+    expect(AVISO_VIGENCIA_ENLACE).toContain(`${HORAS_VIGENCIA_ENLACE} horas`)
+    expect(AVISO_VIGENCIA_ENLACE).toContain('más reciente')
+  })
+})
+
+describe('necesitaActivacion', () => {
+  it('la cuenta sin confirmar, siempre', () => {
+    expect(necesitaActivacion({ email_confirmed_at: null }, false)).toBe(true)
+  })
+
+  it('la confirmada sin contraseña (canjeó el enlace y se fue)', () => {
+    expect(necesitaActivacion({ email_confirmed_at: '2026-12-01T10:00:00Z' }, true)).toBe(true)
+  })
+
+  it('la confirmada con contraseña, no', () => {
+    expect(necesitaActivacion({ email_confirmed_at: '2026-12-01T10:00:00Z' }, false)).toBe(false)
+  })
+
+  it('sin usuario, no', () => {
+    expect(necesitaActivacion(null, true)).toBe(false)
   })
 })

@@ -1,0 +1,359 @@
+/* ==========================================================================
+   LA CAMPANA Y SU BANDEJA  ·  10/12/2026
+   Filas de lista: sin sombra ni tinte, separadas por un filo fino, y el acuse
+   al tocar es la opacidad. Lo nuevo lo dicen el peso, un punto dorado y la
+   palabra «Nuevo» (nunca el color solo). Movimiento solo de `transform` y
+   `opacity`; fuera con movimiento reducido.
+   ========================================================================== */
+
+/* --- El número de la campana (sobre la cabecera negra) --------------------- */
+
+.campana.campana {
+  position: relative;
+  overflow: visible;
+}
+
+.contador {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  right: calc(var(--space-1) * -1);
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--gold-300);
+  /* El aro del color de la cabecera lo separa del borde del botón. */
+  box-shadow: 0 0 0 2px var(--franja-bg);
+  color: var(--tinta-1);
+  font-size: var(--t-overline-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contador {
+    animation: brota var(--dur-base) var(--ease-spring) backwards;
+  }
+}
+
+@keyframes brota {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+/* --- La ventana ------------------------------------------------------------ */
+
+.ventana {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+/* El pie lleva «Ajustes» a la izquierda y «Limpiar todo» a la derecha; si
+   solo está «Ajustes», a la izquierda igual. */
+.pie > :only-child {
+  margin-inline-end: auto;
+}
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.esqueleto {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.esqueletoTextos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.aviso {
+  margin: 0;
+  font-size: var(--t-callout-size);
+  line-height: 1.5;
+  color: var(--danger);
+}
+
+/* --- Los grupos (Hoy · Ayer · Antes) --------------------------------------- */
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dia {
+  margin: 0;
+  font-size: var(--t-overline-size);
+  line-height: var(--t-overline-leading);
+  letter-spacing: var(--t-overline-tracking);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- Una notificación ------------------------------------------------------ */
+
+.fila {
+  position: relative;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fila {
+    animation: entra var(--dur-base) var(--ease-out) backwards;
+    animation-delay: calc(var(--orden, 0) * var(--escalonado));
+  }
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* Sale de lado y se desvanece; las de debajo suben a su sitio (FLIP en JS). */
+.fila.sale {
+  pointer-events: none;
+  animation: sale var(--dur-base) var(--ease-out) forwards;
+  animation-delay: calc(var(--orden, 0) * var(--escalonado));
+}
+
+@keyframes sale {
+  to {
+    opacity: 0;
+    translate: var(--space-8) 0;
+  }
+}
+
+.enlace {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  /* A la derecha, el sitio de la X. */
+  padding: var(--space-3) calc(var(--tap-min) + var(--space-1)) var(--space-3) 0;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: opacity var(--dur-instant) var(--ease-out);
+}
+
+a.enlace:active {
+  opacity: 0.6;
+}
+
+a.enlace:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1.5px var(--border-subtle);
+  color: var(--text-2);
+}
+
+.sinVer .icono {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+  color: var(--brand);
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.titulo {
+  font-size: var(--t-body-size);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.sinVer .titulo {
+  font-weight: 700;
+}
+
+.nuevo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--t-caption-size);
+  font-weight: 600;
+  color: var(--brand);
+  white-space: nowrap;
+}
+
+.puntoNuevo {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--brand);
+}
+
+.cuerpo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--t-footnote-size);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.cuando {
+  font-size: var(--t-caption-size);
+  color: var(--text-2);
+}
+
+/* La X: pequeña a la vista, 44px al dedo. Gira un cuarto al apuntarla. */
+.quitar {
+  position: absolute;
+  top: var(--space-2);
+  right: calc(var(--space-1) * -1);
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    rotate var(--dur-fast) var(--ease-out),
+    scale var(--dur-press) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .quitar:hover {
+    rotate: 90deg;
+    color: var(--text);
+  }
+}
+
+.quitar:active {
+  scale: 0.88;
+}
+
+.quitar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+
+/* --- Vacía ----------------------------------------------------------------- */
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+  text-align: center;
+}
+
+.vacioIcono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+  color: var(--brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vacio {
+    animation: entra var(--dur-slow) var(--ease-out) backwards;
+  }
+
+  /* La campana se balancea una vez al llegar: nada más que avisar. */
+  .vacioIcono svg {
+    transform-origin: 50% 10%;
+    animation: balanceo var(--dur-giro) var(--ease-out) var(--dur-base) backwards;
+  }
+}
+
+@keyframes balanceo {
+  0% {
+    rotate: 0deg;
+  }
+  20% {
+    rotate: 14deg;
+  }
+  45% {
+    rotate: -10deg;
+  }
+  70% {
+    rotate: 5deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+.vacioTitulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-title-2-size);
+  font-weight: 600;
+  line-height: 1.2;
+  -webkit-font-smoothing: auto;
+}
+
+.vacioTexto {
+  max-width: 34ch;
+  margin: 0 0 var(--space-2);
+  font-size: var(--t-callout-size);
+  line-height: 1.5;
+  color: var(--text-2);
+}

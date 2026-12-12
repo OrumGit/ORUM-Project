@@ -1,0 +1,109 @@
+/* ==========================================================================
+   NAVEGADORES ANTIGUOS  ·  lo que se escribe a mano (01/12/2026)
+   --------------------------------------------------------------------------
+   Casi todo lo añade solo `src/lib/compat/css.ts` al compilar. Aquí va lo
+   que no se puede deducir de una regla. Las marcas de `<html>` las ponen
+   `theme-script.tsx` (`data-sin-gap`) y `public/compat/antiguo.js`
+   (`data-sin-popover`, `data-sin-dialogo`): un navegador moderno no las
+   lleva nunca, y sus `@supports not` no le aplican.
+   ========================================================================== */
+
+/*
+  LAS LETRAS. Montserrat y Playfair son fuentes VARIABLES (un archivo con
+  todos los pesos). Antes de Chrome 62 y Safari 11 no se entienden y sale el
+  peso más fino para TODO: la letra casi invisible de la foto. Ahí, las del
+  teléfono, que sí tienen negrita. Playfair se queda: su peso de partida es
+  el normal y se lee bien.
+*/
+@supports not (font-variation-settings: normal) {
+  /* `[class]`: por delante de la clase con la que `next/font` la define. */
+  html[class] {
+    --font-montserrat: Roboto;
+    font-synthesis: weight style;
+  }
+}
+
+/* LOS MENÚS sin `popover` (Chrome 113, Safari 16, Firefox 124 y anteriores). */
+html[data-sin-popover] [popover] {
+  position: fixed;
+  z-index: var(--z-popover);
+}
+
+html[data-sin-popover] [popover]:not([data-popover-abierto]) {
+  display: none;
+}
+
+html[data-sin-popover] [popover][data-popover-abierto] {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+}
+
+@supports not (translate: 0) {
+  html[data-sin-popover] [popover][data-popover-abierto] {
+    transform: none;
+  }
+}
+
+/* LAS VENTANAS sin `<dialog>` (Safari 15.3 y anteriores). El velo es una
+   sombra enorme: no hay `::backdrop`. */
+html[data-sin-dialogo] dialog:not([open]) {
+  display: none;
+}
+
+html[data-sin-dialogo] dialog[open] {
+  position: fixed;
+  z-index: var(--z-modal);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: auto;
+  box-shadow: 0 0 0 200vh rgba(10, 10, 12, 0.6);
+}
+
+/* `display: contents` (antes de Chrome 65): la caja existe, que no estorbe. */
+@supports not (display: contents) {
+  [data-contenido-suelto] {
+    display: inline-flex;
+  }
+}
+
+/*
+  EL AVISO de navegador muy antiguo (`public/compat/antiguo.js`). Cuelga de
+  `<html>`, fuera de `<body>` y de los portales: sus colores son los tokens
+  crudos y su letra, la del teléfono.
+*/
+.orum-aviso-navegador {
+  position: fixed;
+  z-index: var(--z-toast);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--blanco);
+  box-shadow: 0 -4px 24px rgba(10, 10, 14, 0.18);
+  color: var(--tinta-1);
+  font-family: Roboto, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.orum-aviso-navegador p {
+  flex: 1;
+  margin: 0 12px 0 0;
+}
+
+.orum-aviso-navegador button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold-300);
+  color: var(--tinta-1);
+  font: inherit;
+  font-weight: 700;
+}

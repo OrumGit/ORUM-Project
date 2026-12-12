@@ -376,7 +376,10 @@ contraste de esta sección. Donde no se cumplan, sigue siendo tinta.
   **píldora** (`--boton-radio`, el gancho de `button.module.css` que pone el
   shell), los secundarios sin borde y con sombra (15/10/2026), y su acción
   ceremonial —«Registrar miembro», en la barra de arriba— es
-  `variant="brand"` en `--gold-500` con texto en tinta, como en comercios. `--action` NO se pasó al oro: también pinta la casilla marcada,
+  `variant="brand"` con texto en tinta; desde el 26/11/2026 TODOS los
+  `brand` del panel van en el oro CLARO `--gold-300` (12,65:1; «el amarillo
+  más claro», primero «Registrar miembro» y el mismo día «los demás botones
+  dorados»; lo pone `--action-gold` en `.panel`). `--action` NO se pasó al oro: también pinta la casilla marcada,
   y su filo daría 1,9:1 contra el blanco.
 - **Herramienta de Comercios** (desde el 04/10/2026): la acción principal va
   en píldora con relleno `--gold-500` y texto en tinta (8,5:1), el mismo par
@@ -621,6 +624,16 @@ marca con la casilla de «Registrar miembro» y de «Renovar membresía»
 (`es_cortesia`); con ella marcada el campo del precio no se pinta
 (`salvoCortesia`) y el servidor ignora cualquier precio. Poner 0 sin casilla ya
 no es la forma de regalar una membresía: sigue siendo un descuento total.
+**Métricas las cuenta aparte** (04/12/2026: «ver el número de miembros que
+se registraron con membresías de cortesía»): la cifra «Registrados con
+cortesía» (miembros distintos con una cortesía `tipo 'nueva'`, y en la nota
+cuántas se dieron al renovar) y la tabla «Membresías de cortesía» de a 10
+(`?pk=`; `TablaCortesias`, en `metricas/_components/`): miembro y número,
+cómo la recibió, cuándo se dio, plan y hasta cuándo vale; cada fila lleva a
+la ficha. El periodo es CUÁNDO SE DIO (`created_at`), no `fecha_inicio`: los
+días añadidos detrás de lo pagado empiezan a valer después. Lógica pura y
+probada en `lib/metricas/cortesias.ts`. Vista previa:
+`/dev/panel-movil?f=cortesias-metricas` (y `-vacio`).
 
 **Una cortesía dura lo que decida el administrador, en DÍAS** (12/11/2026:
 «por el tiempo que él decida […] o directamente en un calendario; y conserva
@@ -695,6 +708,24 @@ lateral. Lógica pura y probada en `lib/miembros/compras-miembro.ts`
 `compras-miembro-datos.ts` (clave de servicio, por páginas de 1000, también
 las compras de comercios ya retirados). Las cifras, el ranking y la tabla
 salen de las MISMAS filas. Vista previa: `/dev/panel-movil?f=compras`.
+
+**El número del carné se elige con DOBLE VERIFICACIÓN** (24/11/2026: «se
+está equivocando sobre el número a veces»). En «Registrar miembro»
+(`NumeroCarnet`, `miembros/_components/numero-carnet.tsx`): una advertencia
+pide tener en la mano la tarjeta que se va a entregar; el número se BUSCA
+escribiéndolo (la lista de libres se filtra al teclear, sin nada elegido de
+antemano —antes salía marcado el primero—; el número completo y libre queda
+elegido, y uno que no está libre lo dice); y debajo se escribe OTRA VEZ,
+mirando la tarjeta. En todo el apartado NO SE PUEDE COPIAR NI PEGAR
+(24/11/2026): `copy`/`cut`/`paste`/`drop` bloqueados en el bloque,
+`beforeinput` de pegado rechazado, y dos cifras o más de golpe —el
+portapapeles del teclado del teléfono, que no dispara `paste`— se rechazan
+(`pareceTextoPegado`); la ayuda lo dice. Ojo al probarlo: la automatización
+escribe el texto de golpe y también se rechaza; se prueba tecla a tecla. Si no coinciden, no se envía
+(`igualA`), y el servidor lo vuelve a comprobar (`numero_confirmacion` en
+`registrarMiembro`). Lógica pura y probada en `lib/miembros/numeros-registro.ts`
+(`buscarNumeros`, `numerosCoinciden`, `soloCifras`). «Reasignar número» de la
+ficha sigue con su lista: no se tocó. Vista previa: `/dev/panel-movil?f=miembro-nuevo`.
 
 **Los planes ya no se crean ni se retiran** (29/10/2026: «quitar la
 funcionalidad de añadir o quitar planes de membresía»). `/admin/planes`
@@ -1009,6 +1040,13 @@ Los dos modos:
 - **Móvil** → hoja inferior con detents (`medium` si el contenido cabe y conviene
   ver el fondo; `large` si solo sirve a pantalla completa)
 
+⚠️ **Con el teclado abierto, una hoja `medium` sube a `large`** (04/12/2026,
+«Renovar membresía» en Android: solo se veía el título y el campo quedaba
+tras el teclado). Su desplazamiento se medía con la pantalla entera y no se
+corregía al encogerse el diálogo al área visible. `Sheet` lo hace al notar el
+teclado (`tecladoAbierto`, por `visualViewport`) y, con él, no ofrece el
+detent medio al arrastrar.
+
 Ambos salen del mismo componente: `<Overlay>`.
 
 ⚠️ **En React, `cancel` y `close` BURBUJEAN** (en el DOM no). Llegan al
@@ -1117,10 +1155,10 @@ después del corte. Favoritos, Ciudad y Ordenar siguen siendo píldoras, arriba.
 No vuelvas al botón que las escondía. **En el TELÉFONO, una fila de
 píldoras** (12/11/2026: «se ven muy grandes; que ocupen el menor espacio
 posible, pero que se sepa de qué es la categoría»): bajo 768 px de
-contenedor, cada categoría es una píldora (icono de 32 px a la izquierda y
-el NOMBRE ENTERO en un renglón, sin partir), en UNA sola fila que se
-desliza; lo elegido, con filo `--gold-600` en la píldora y anillo de 2px en
-el icono. Solo la tira: la ventana «Ver todas» y el ordenador siguen con
+contenedor, cada categoría es una píldora (icono dorado a la izquierda,
+SIN aro desde el 10/12/2026, y el NOMBRE ENTERO en un renglón, sin
+partir), en UNA sola fila que se desliza; la elegida, con filo
+`--gold-600` en la píldora, peso 700 y el acento de `Agitar`. Solo la tira: la ventana «Ver todas» y el ordenador siguen con
 los círculos en dos filas. **«Hay más si deslizas»** (12/11/2026):
 además del desvanecido del canto, la primera vez que la tira entra en
 pantalla con fichas más allá del borde, las fichas se ASOMAN a la izquierda
@@ -1154,12 +1192,27 @@ número de ventas ni estrellas: SOLO EL LOGO, con el nombre en el enlace y en
 un rótulo que aparece al apuntar o enfocar. Una cinta por lista («Donde más
 se usa ORUM», «Los mejor calificados»; la segunda al revés), y una lista
 vacía no pinta su cinta. La cinta es la lista repetida hasta llenar media
-(`repeticionesDesfile`, `LOGOS_POR_MITAD`) y dos veces esa mitad: se mueve
-−50 % con `transform`, a `--dur-paso-logo` por logo; las repeticiones son
-`aria-hidden` + `inert` (el lector y el teclado ven cinco logos). Se para al
-apuntar y al enfocar; **sin botón de pausa** (el propietario no lo quiso,
-12/11/2026, a sabiendas de WCAG 2.2.2); con movimiento reducido o menos de
-3 logos (`MINIMO_DESFILE`) queda quieta. **No vuelvas a
+(`repeticionesDesfile`, `LOGOS_POR_MITAD`) y dos veces esa mitad.
+**Desde el 10/12/2026 SE ARRASTRA** («en celular se traba cuando le doy
+clic a algún logo, no se muestra la información y no para la animación;
+que el usuario pueda desplazarlo con el dedo para adelante o atrás, igual
+en PC con el mouse»): la posición la lleva `useDesfile`
+(`components/comercios/use-desfile.ts`; cuentas puras y probadas en
+`lib/comercios/desfile.ts`), no una animación CSS. Pasa sola a
+`--dur-paso-logo` por logo (`transform`, un `requestAnimationFrame` que se
+apaga fuera de pantalla), se arrastra 1:1 con el dedo o el ratón con
+impulso al soltar, la rueda o el panel táctil DE LADO la mueven, un gesto
+vertical baja la página (`touch-action: pan-y`), y un arrastre no abre el
+comercio. Se para con el dedo encima, al apuntarla y con un logo enfocado
+con el TECLADO, y vuelve a pasar a los `ESPERA_REANUDAR_MS`. ⚠️ Las
+repeticiones son `aria-hidden` + `tabIndex={-1}`, **NUNCA `inert`**: en el
+teléfono casi todos los logos que se ven son copias y con `inert` el toque
+no hacía nada (era el «se traba»). **Sin botón de pausa** (el propietario no
+lo quiso, 12/11/2026, a sabiendas de WCAG 2.2.2); con movimiento reducido no
+pasa sola, pero se arrastra; con menos de 3 logos (`MINIMO_DESFILE`) queda
+quieta. La tarjeta lleva `margin-block` como las demás bajo el banner (sin
+él quedaba pegada al negro). Vista previa con el directorio entero y logos
+reales: `/dev/directorio-socio` (`?top=0` lo quita). **No vuelvas a
 las pestañas, al podio numerado ni a enseñar ventas o promedios.**
 Vista previa: `/dev/top-comercios` (`?caso=logos` con los logotipos reales,
 `?caso=vacio-calificados`, `?caso=uno`).
@@ -1171,17 +1224,42 @@ píldora más, «Beneficio: Todos», entre Ciudad y Ordenar, SOLO con `socio`
 Regalo (`BENEFICIOS_FILTRO`, los cuatro de `tipos_beneficio`), y solo los
 tipos que tiene algún comercio. Un comercio cuenta para un tipo si tiene una
 promoción VIGENTE de él (`ComercioVitrina.tiposBeneficio`, que calcula
-`leerCatalogoPublico`; clave de caché `publico-catalogo-v3`). En la URL va
+`leerCatalogoPublico`; clave de caché `publico-catalogo-v5`). En la URL va
 en `?beneficio=` y se combina con Y con los demás filtros
 (`lib/publico/directorio.ts`, probado). Vista previa con el catálogo real y
 sin sesión: `/dev/directorio-socio`.
+**Desde el 07/12/2026 se eligen VARIOS tipos y hay «Disponible ahora»**
+(«un filtro para que les aparezcan los comercios que cuentan con beneficios
+en ese momento; y poder aplicar 2: 2x1, regalo, %…»). El menú «Beneficio»
+marca y desmarca cada tipo SIN cerrarse (`MenuItem marcado`,
+`menuitemcheckbox`; «Todos» limpia y cierra), entre tipos va O, y el
+disparador dice «2x1 y Regalo» o «3 tipos» (`etiquetaBeneficios`); en la URL,
+`?beneficio=dos_por_uno,regalo` (el de un solo tipo sigue valiendo).
+«Disponible ahora» es un interruptor junto a Favoritos (`?ahora=1`,
+`aria-pressed`): deja los comercios con una promoción que vale EN ESTE
+MINUTO —fechas, días y franja horaria, hora de Colombia, la misma regla que
+la caja (`aplicaAhora`)—, y con tipos elegidos tiene que ser uno de ESOS el
+que vale ahora (se mira promoción a promoción, `usoDisponibleAhora`). El
+catálogo trae para eso `usosBeneficio` (lee `promociones` con `select('*')`
+por `franjas_horarias`); el Portal Público lo recibe vacío (`sinUsos`). El
+catálogo sale de caché, así que la hora la pone el navegador
+(`useInstanteAlMinuto`): en el servidor «ahora» aún no filtra.
+**Desde el 09/12/2026 mira también el HORARIO DE LA SEDE** («que también
+tenga en cuenta el horario de la sede»): además del beneficio, alguna sede
+del comercio tiene que estar atendiendo (`sedeAbiertaAhora`, con
+`estadoAhora`; el almuerzo cuenta como cerrado), y con una ciudad elegida
+solo cuentan las sedes de esa ciudad. Lo que no se sabe NO esconde: una sede
+sin horario cargado (la mitad, ese día) se da por abierta, como la ficha,
+que sin horario no dice «Cerrado». El catálogo trae `sedes` (ciudad +
+horario, `leerHorariosDeSucursales`; clave `publico-catalogo-v5`) y el
+Portal Público también las recibe vacías.
 
 **La píldora del directorio es UNA** (12/11/2026: «que el apartado de
 filtros esté todo alineado, con el mismo estilo y efectos»). Los filtros
 (`.disparador`), las categorías del teléfono (`.pista .opcion`) y las
 subcategorías (`.pildora`) miden 44 px, llevan el mismo filo (tinta al
 15 %), fondo blanco y `--shadow-card`, texto `--t-footnote-size` en 600 e
-icono de 28 px con anillo de 1,5px y glifo de 15; al apuntar suben 1px con
+icono dorado de 17 px SIN aro (10/12/2026); al apuntar suben 1px con
 `--shadow-raised` (SIN filo dorado), al presionar bajan con
 `--shadow-press`, y la elegida —también un filtro con valor, «Tuluá»— lleva
 filo `--gold-600` y 700. Sus tres filas del teléfono comparten relleno y
@@ -1193,6 +1271,20 @@ que siguen: `useDesborde` (`components/comercios/use-desborde.ts`, la de la
 tira, ahora compartida) pone `data-antes`/`data-despues` y la máscara es
 `[data-desliza]` en `globals.css` (la tira conserva sus propias reglas). La regla está escrita en
 `subcategorias-directorio.module.css`: si cambias una, cambia las tres.
+⚠️ **Desde el 10/12/2026 los iconos de las PÍLDORAS van sin aro**
+(«no quiero que los iconos estén en ese círculo; añade animaciones para cada
+uno, interactivas y vistosas»). Favoritos, Disponible ahora, Ciudad, Beneficio
+y Ordenar llevan el icono dorado suelto (17 px) y cada uno su gesto al apuntar:
+el corazón late, las manecillas del reloj dan la vuelta, el pin brinca, la
+etiqueta se balancea de su agujero y las flechas de ordenar se separan; la
+flecha del menú gira con el menú abierto. Al ELEGIR, `Agitar` da el acento
+(el corazón con `eje="latido"`, nuevo). Todo fuera con movimiento reducido.
+El mismo día («también este»), las categorías del teléfono y las
+subcategorías: icono suelto que «saluda» al apuntar (se inclina, crece y
+vuelve), se encoge al tocarlo y se agita al elegirlo; la píldora de
+categoría del teléfono ya no lleva la marca ✓ (sin aro no hay canto donde
+montarla: lo dicen el filo, el peso y «(elegida)»). Los CÍRCULOS de 52 px
+de las categorías en el ordenador y en «Ver todas» no cambian.
 
 **En el teléfono los filtros van en UNA fila** (12/11/2026: «ocupan
 demasiado espacio; solamente una fila si es posible»; antes cada uno iba en
@@ -1309,6 +1401,20 @@ función `reemplazar_horario_sucursal` (`service_role`), que además toca
   renglón (`jornadaLegible`, `rangoCompleto`) y el almuerzo dicho con
   palabras. Todo texto con horas se pinta con
   `sinCortarHoras` (no parte «a. m.» ni un rango).
+  **Quinta versión, 09/12/2026: la semana YA NO va en la ficha** («ocupan
+  demasiado espacio y dañan el diseño; que se vea solo si está abierto o
+  no, y un "ver más" que abra una ventana encima con el horario completo»).
+  En la ficha queda UNA fila: «Abierto ahora · cierra a las 2:00 p. m. ·
+  Ver horario ›» (antes de saber la hora, «Horario de atención · Ver
+  horario»). «Ver horario» abre un `Overlay` (diálogo en el ordenador,
+  hoja en el teléfono; funciona también encima de la ficha que ya abre
+  encima) con la dirección de la sede, el estado de ahora arriba y CADA
+  DÍA por su nombre, de lunes a domingo, y los festivos al final
+  (`semanaCompleta`, pura y probada): un turno por renglón a la derecha,
+  el almuerzo corto debajo («Almuerzo 12:00 – 2:00 p. m.») y hoy con peso
+  y la palabra «Hoy» debajo del día, nunca con un relleno. Un día sin fila
+  se lee «Cerrado». **No vuelvas a pintar la semana en la ficha.** Vale
+  para las dos fichas (la del socio y la pública), que son la misma.
 - **La sede, una fila por dato** (28/10/2026): dirección, teléfono y horario,
   cada uno con su icono DORADO a la izquierda y el texto en TINTA. **El
   teléfono va como la dirección** —enlace en tinta con el subrayado fino,
@@ -1356,6 +1462,25 @@ el cierre» es 23:59), hasta `MAX_FRANJAS` (6) y sin cruzarse el mismo día.
   no) y la escritura (`escribirConFranjas`) reintenta sin ella; solo si la
   promoción LLEVA franjas avisa de que falta aplicarla.
 
+**Los beneficios del Portal Público SE LEEN** (27/11/2026: «que los
+usuarios que no son miembros también puedan ver los beneficios, pero no las
+reseñas ni nada de eso que pueda perjudicar al negocio; guarda la lógica de
+los beneficios ocultos por si el cliente quiere volver a ponerlo»). La
+tarjeta del directorio dice el beneficio («20%») y la ficha pública enseña
+cada beneficio ENTERO con `BeneficiosSocio` —titular, descripción, cuándo y
+condiciones— bajo «Beneficio(s) para socios ORUM», con «Hazte socio para
+usarlo» (a `#membresias`). Las dos fichas arman la lista con la MISMA
+función, `armarBeneficiosFicha` (`lib/comercios/beneficios-ficha.ts`, pura y
+probada); la pública la guarda en `FichaPublica.detalleBeneficios` (clave de
+caché `publico-ficha-v2`). **El interruptor es UNA línea**:
+`BENEFICIOS_EN_EL_PORTAL_PUBLICO` en `lib/publico/beneficios-publicos.ts`
+(`'a-la-vista'` · `'oculto'`); con `'oculto'` vuelve la versión desenfocada
+con el candado e «Inicia sesión para verlo», que se conserva entera en la
+tarjeta y en la ficha. El Portal Público NUNCA enseña reseñas, calificación
+ni ventas, sea cual sea el interruptor. Comprobado con los comercios reales
+(lectura) a 390 y 1280 px, en la ficha completa y en la que abre encima, y
+con el interruptor en los dos valores.
+
 **Los beneficios en la ficha del socio** (`BeneficiosSocio`; versión
 MINIMALISTA del 29/10/2026: «mucha negrita, se ve muy cargado; que se
 entienda a la primera»). El recuadro del beneficio (`.beneficio`) es una
@@ -1369,7 +1494,12 @@ lectura que el horario de la sede: el calendario dorado, una frase de
 estado donde solo la PALABRA lleva su color (`partesDisponibilidad`:
 «Disponible ahora · hasta las 9:30 a. m.», «Disponible hoy», «Hoy desde
 las 6:00 p. m.», «Hoy no disponible»; de cliente, `useInstanteAlMinuto`) y
-debajo los días con sus horas (`cuandoUsarlo`), en peso normal; y
+debajo los días con sus horas (`cuandoUsarlo`), en peso normal —días a
+la izquierda y horas a la derecha, y si no caben en un renglón las horas
+BAJAN al siguiente (09/12/2026: era una rejilla con los días en `auto` y,
+con «Martes, miércoles, sábado y domingo», «Todo el día» se partía palabra
+a palabra y se salía de la tarjeta; la vista previa del panel tenía el
+mismo fallo)—; y
 «Condiciones: …» pequeño y gris. **No vuelvas al recuadro hundido, al
 rótulo «CUÁNDO PUEDES USARLO» en versales, a la píldora con punto ni a la
 negrita.** La caja del comercio sigue con el texto corto del cajero
@@ -1384,6 +1514,12 @@ franjas: `/dev/beneficios`.
 `Overlay` `DropdownMenu` `MenuItem` · `Skeleton` `ProgressBar` `EmptyState` `ErrorState` ·
 `DataList` `AccionEstado` `Copiar` · `PantallaAuth` `ComercioLogo` `QrCode` `WhatsAppButton`
 · `Agitar`
+
+**`Button pildora iconOnly` es un círculo** (10/12/2026: la campana y el
+engranaje del socio salían VACÍOS en el ordenador). `.pildora.sm` ponía
+20 px de relleno por lado dentro de un círculo de 36 y el icono quedaba a
+0 px; ahora `.pildora.iconOnly` quita ese relleno (va después y con el
+mismo peso). Si un botón redondo sale vacío, mide su `svg` antes de nada.
 
 **`SegmentedControl` habla como `Pestanas`** (29/10/2026: «no me gusta el
 diseño de este tipo de opciones»; antes era un carril con trazo y la
@@ -1421,8 +1557,13 @@ sube 1px. Teclado de la cuadrícula de fechas de ARIA (flechas, Inicio/Fin,
 RePág/AvPág, Intro), con tabindex itinerante. El valor viaja en un campo
 oculto 'YYYY-MM-DD' que avisa con un `input` que burbujea, y no valida
 solo. La lógica es pura y probada (`lib/shared/calendario.ts`). Hoy lo usa
-«Hasta una fecha» de la cortesía; **un campo de fecha nuevo del panel usa
-este, no `type="date"`**.
+«Hasta una fecha» de la cortesía y, desde el 26/11/2026, los «Desde /
+Hasta» de las compras del miembro, las ventas del comercio, las
+membresías vendidas por empleado, Métricas y la Bitácora (en el iPhone el `type="date"` nativo no baja de su ancho y se
+salía de la pantalla; `id` para un `<label htmlFor>` propio); **un campo de
+fecha nuevo del panel usa este, no `type="date"`**. Los `date`/`time`
+nativos que quedan (novedades, promociones, horarios) van sin aspecto
+nativo (`input.module.css`), que es lo que los hace caber.
 
 **`Agitar`** envuelve un icono y lo agita **una vez** cuando su prop `activo`
 pasa de `false` a `true` — el acento de «seleccionado» en un filtro. Se le pasa
@@ -1530,7 +1671,15 @@ a los radios del navegador. Vista previa: `/dev/renovar` (`?caso=si`,
 `=espera`, `=vencida`, `=pie`).
 
 **`DataList` sustituye a toda tabla.** Es una tabla semántica que CSS convierte en
-tarjetas bajo 768px. Nunca scroll horizontal en móvil.
+una LISTA AGRUPADA bajo 768px. Nunca scroll horizontal en móvil. **Desde el
+25/11/2026 no es una tarjeta por fila** («el móvil no tiene un buen diseño»:
+cada miembro medía ~240 px y una página de 25 eran seis pantallas): el marco
+conserva su sombra y las filas van dentro, separadas por un filo fino y sin
+sombra propia (~145 px). La fila es una rejilla: el nombre arriba y, si las
+acciones son solo el menú «…» o un botón suelto, a su derecha en la misma
+línea; si llevan un formulario (Activar/Desactivar), al pie de la fila. Los
+demás datos, en renglones de nota apretados (etiqueta a la izquierda, valor a
+la derecha). No vuelvas a las tarjetas por fila.
 
 **`<Card principal>`** sube un escalón de sombra (de `--shadow-card` a
 `--shadow-raised`). Una por pantalla, y solo la que de verdad es el elemento
@@ -1628,10 +1777,91 @@ paleta:
   enseñaba la puerta—, las acciones del panel sin permiso mandan a `/`,
   `robots.txt` no la lista, `activar-cuenta` no enlaza la del equipo y el
   módulo NUNCA se importa desde un componente de cliente (comprobado: la
-  dirección no aparece en `.next/static`). Cerrar sesión vuelve a ella.
+  dirección no aparece en `.next/static`).
+- **La APP INSTALADA del panel siempre abre** (25/11/2026, reporte del
+  propietario: «se usa, se cierra y al volver a abrirla da error; instalada
+  debería funcionar siempre»). Abría en `/OrumAdminLogin` y, sin sesión, eso
+  es 404; dentro de la app no hay barra de direcciones para ir a la puerta.
+  Ahora el dispositivo que ya pasó por la puerta (o entró, o tenía la sesión
+  abierta: `RecordarDispositivo` en el layout) guarda una marca
+  (`lib/auth/marca-equipo.ts`: cookie `orum_equipo`, `httpOnly`, 400 días,
+  HMAC de la dirección de la puerta — si la puerta cambia, todas caducan). Con
+  la marca y sin sesión, el `proxy` REESCRIBE `/OrumAdminLogin/...` por dentro
+  a la página de entrada: el formulario sale en la misma dirección, dentro
+  del ámbito de la app, sin enseñar la puerta. Sin la marca, 404 como antes.
+  **Cerrar sesión vuelve a `/OrumAdminLogin`** (antes, a la puerta, que
+  queda fuera del ámbito de la app). Si Auth ya no reconoce una sesión que
+  el `proxy` dio por buena (se cerró en otro equipo), `requireRol` manda a
+  la puerta en un dispositivo marcado. ⚠️ En un equipo COMPARTIDO, tras
+  cerrar sesión cualquiera que abra `/OrumAdminLogin` ahí verá la entrada
+  (no el panel). **Sin probar en un teléfono real ni con sesión real**: se
+  comprobó en local que sin marca da 404, que la puerta pone la marca, que
+  con ella `/OrumAdminLogin/miembros` enseña la entrada y que el formulario
+  responde desde esa dirección.
+  ⚠️ **Y la app TRAE SU LLAVE** (26/11/2026: «la cerré, intenté volver a
+  entrar y me volvió a aparecer el mensaje»). La marca sola no bastaba: una
+  app instalada antes, o la de un iPhone —que guarda sus cookies aparte de
+  Safari—, nunca la tenía y no podía conseguirla. Ahora la app abre en
+  `/OrumAdminLogin?app=<llave>` (`lib/auth/app-panel.ts`, otro HMAC de la
+  puerta): el `proxy` deja la marca y redirige sin el parámetro (303; una
+  llave mala recibe la misma redirección, sin marca). El manifiesto del
+  panel ya no es `/manifest-admin.webmanifest` (retirado): vive en
+  `/app-panel/<llave>.webmanifest`, y lo enlazan SOLO el panel con sesión
+  del equipo (el `generateMetadata` del layout lo comprueba: los metadatos
+  se resuelven aunque `requireRol` dé 404, y sin eso el 404 lo enlazaba) y
+  la página de entrada. **Las apps instaladas antes del 26/11 se
+  desinstalan y se instalan otra vez desde el panel**: su arranque es un
+  404 y no pueden leer el manifiesto nuevo. Comprobado en local con la
+  compilación de producción (sin llave, 404 y sin manifiesto; con ella,
+  marca y entrada); sin probar en un teléfono real.
   **No la escribas en un enlace, un correo, un documento ni este archivo.**
   Esconde la puerta; lo que la cierra sigue siendo la cuenta del equipo,
   Turnstile y el límite de intentos (`limitador`).
+- ⚠️ **EL EMPLEADO SOLO REGISTRA, RENUEVA POR NÚMERO Y VE SUS VENTAS**
+  (04/12/2026, encargo del administrador: «únicamente pueden registrar
+  clientes, ver cuántas y cuáles membresías han vendido y venderlas;
+  renovar únicamente poniendo el número, para evitar que conozcan
+  información de los miembros; esa es exclusiva del administrador»).
+  **Los datos de un miembro son SOLO del `super_admin`**: la lista de
+  Miembros, la ficha, editar, la foto, renovar desde la ficha, el reenvío
+  de activación y los miembros del buscador piden `super_admin` (página
+  Y acción; sin permiso, 404 como el resto del panel). Lo del empleado:
+  - **Su portada es otra** (`InicioEmpleado`): sus tres puertas
+    (Registrar miembro · Renovar membresía · Mis ventas) y lo que vendió
+    hoy y en el mes. Ni cifras del club ni «Vencen esta semana» (eran
+    nombres); `page.tsx` ni siquiera las consulta para él. Sus puertas
+    (`.puertas`, 04/12/2026: «no me gusta esa negrita; algo más orientado al
+    diseño de ORUM») son tarjetas blancas con el nombre en el serif de la
+    marca y en peso normal, el icono en un aro fino dorado —un solo oro, sin
+    colores por puerta—, una nota gris y una flecha que avanza al apuntar;
+    tres en fila en el ordenador y en lista en el teléfono. No vuelvas a los
+    iconos de colores ni a la negrita.
+  - **Renovar por número** (`/OrumAdminLogin/renovar` + su gemela de
+    `@modal`, `RenovarPorNumero`): escribe el número del carnet (los ceros
+    de delante los pone `normalizarNumeroMembresia`), ve SOLO el nombre de
+    pila y la inicial («Juan V.», `nombreDiscreto`), si está vigente y desde
+    cuándo cuenta la renovación, elige plan y precio, y un acuse. El paso 2
+    NO lleva el id del miembro: `renovarPorNumero` vuelve a resolver el
+    número en el servidor. Cada búsqueda gasta cupo
+    (`renovarPorNumeroPorCuenta`, 60 por hora): probar números en serie es
+    justo lo que se quiere evitar. Sin cortesías (esas, el administrador
+    desde la ficha). Lógica pura y probada en
+    `lib/miembros/renovar-por-numero.ts`. El administrador también puede
+    usarla.
+  - **Mis ventas** (`/OrumAdminLogin/mis-ventas`, solo `empleado`): la
+    misma vista que el administrador ve de cada empleado en Usuarios
+    (`VentasMembresias`, que se movió a `OrumAdminLogin/_components/`),
+    con `conSocio={false}`: la tabla dice el NÚMERO de la membresía, sin el
+    nombre ni el enlace a la ficha. El empleado sale de la sesión, nunca de
+    la URL.
+  - **Navegación**: barra lateral Inicio · Renovar · Mis ventas; en el
+    teléfono Inicio · Vender · Renovar · Mis ventas · Más; el buscador solo
+    ofrece acciones (`conMiembros` exige `super_admin`).
+  - **No le vuelvas a abrir a un empleado nada que enseñe un miembro.**
+    Una pantalla o acción nueva sobre miembros pide `requireRol('super_admin')`.
+  - Vista previa: `/dev/shell` (rol Empleado) y
+    `/dev/panel-movil?f=renovar-numero`, `?f=renovar-numero-confirmar`,
+    `?f=renovar-numero-vencida`, `?f=renovar-numero-acuse`, `?f=mis-ventas`.
 - **«Volver» arriba de CADA pantalla del panel** salvo la portada
   (07/11/2026: «la funcionalidad para ir atrás, en todos los apartados»;
   `VolverPanel`, que monta `AppShell` encima del contenido). No es el atrás
@@ -1651,15 +1881,26 @@ paleta:
   sección o ficha nueva del panel se añade a `LUGARES` y a `NOMBRES`.**
 - **La barra de arriba, blanca y pegada**: «Panel / sección», el
   **buscador** y «Registrar miembro» en oro. En el teléfono, el logotipo en
-  oro a la izquierda y la barra inferior negra con la hoja «Más» (la activa,
-  en plata).
+  oro a la izquierda y la barra inferior con la hoja «Más». ⚠️ **La barra
+  inferior es BLANCA desde el 26/11/2026** («no me gusta que sea de color
+  negro o tan sobrio»): translúcida, con su sombra hacia arriba, y la
+  pestaña activa con el icono en una PÍLDORA en el oro claro `--gold-300`
+  (icono en tinta; «el amarillo más claro», mismo día) y el nombre en
+  tinta y 700. **Sin «Buscar»** («ya está arriba, no es
+  necesario ponerlo dos veces»): Inicio · Miembros · Comercios · Más
+  (empleado: Inicio · Miembros · Vender · Más). La barra LATERAL del
+  ordenador sigue negra. «Registrar miembro» va también en `--gold-300`,
+  como todos los botones dorados del panel. En el teléfono es un círculo
+  con su icono, y su regla va con DOS clases (`.barra .registrar`): con una,
+  en producción ganaba el relleno de `.pildora` y el icono quedaba a 0 px
+  («un círculo amarillo sin nada»).
 - **El buscador (`BuscadorPanel`) sustituye a la paleta**: un campo normal
   que, al escribir, despliega debajo los miembros (con su estado y
   «Renovar» al lado si está vencido o por vencer) y las acciones que casan
   (`acciones-panel.ts`). **No se enseña ningún atajo** («no quiero que
   aparezcan comandos»): Ctrl/⌘+K y «/» siguen llevando al campo, en
-  silencio. `enfocarBuscador()` (un evento) lo pide desde fuera — lo usa la
-  pestaña «Buscar» del teléfono. **Nada sale marcado al abrir la lista** (29/10/2026:
+  silencio. `enfocarBuscador()` (un evento) lo pide desde fuera (la pestaña
+  «Buscar» del teléfono que lo usaba se retiró el 26/11/2026). **Nada sale marcado al abrir la lista** (29/10/2026:
   «no me gusta que se vea como señalada esa opción»): solo las FLECHAS
   marcan, con un filo dorado fino; el ratón no marca, la fila se desliza
   3px; Enter sin nada marcado abre la primera.
@@ -1674,6 +1915,28 @@ paleta:
   urgencia** (rojo hoy, naranja mañana, ámbar ≤3 días, azul el resto;
   siempre con texto), los botones de «Crear» sueltos (sin panel ni título)
   cada uno con su icono y color, y la actividad reciente de la bitácora.
+  En el ordenador (contenedor ≥900 px) la actividad va JUSTO DEBAJO de
+  «Vencen esta semana» y los botones de crear a la derecha, ocupando las dos
+  filas (24/11/2026: «para aprovechar mejor el espacio»; antes la actividad
+  iba bajo los botones y dejaba un hueco bajo «Vencen»). En el teléfono, una
+  columna: vencen, crear y actividad. Vista previa: `/dev/shell` («Nadie
+  vence» simula la semana sin vencimientos).
+  **La actividad dice QUIÉN del equipo lo hizo** (04/12/2026): el nombre
+  de su ficha de empleado y, si no la tiene —la cuenta del administrador no
+  la tiene—, el correo de su cuenta (`quienDelEquipo`,
+  `lib/bitacora/bitacora.ts`); «Alguien del equipo» solo si no hay ninguno.
+  **Y debajo de todo, «Ventas de hoy»** (mismo día: «cada venta que se
+  hace: la persona, el comercio, la hora, el valor y el número de
+  membresía; solo las del día, de a 10 y paginado»): las compras de los
+  socios en los comercios desde las 0:00 de Colombia, la más reciente
+  primero, una por línea —hora · socio con su Nº · comercio con su sede ·
+  lo pagado con lo ahorrado—, y arriba cuántas y cuánto suman. La página
+  va en `?pv=` con el ancla `#ventas-hoy` y se pide a la base con
+  `.range` (10 filas); el total sale de leer solo los montos del día. Cada
+  fila lleva a la ficha del socio. En el teléfono, tres líneas (el número
+  entero, nunca cortado). Lógica pura y probada en
+  `lib/metricas/ventas-hoy.ts`. Solo `super_admin`. Vista previa:
+  `/dev/shell` (`?pv=2`, `?ventas=0`).
 - **Las listas del panel** llevan `Pestanas` (`components/ui/pestanas.tsx`:
   franja gris suave, la elegida en píldora blanca con sombra, punto de color
   y recuento; son enlaces; la píldora SE DESLIZA a la pulsada en el acto
@@ -1804,10 +2067,25 @@ paleta:
   lado a lado (bajo 768 px `.buscador` es `position: static`; antes se
   anclaba al borde derecho del campo y se salía por la izquierda), con los
   nombres en dos líneas y un solo aviso cuando nada coincide; las `Pestanas` van en una rejilla de dos
-  columnas iguales bajo 520 px; y los filtros de las listas (plan, orden,
+  columnas iguales bajo 520 px —y con CINCO o más (los periodos), en UNA
+  fila que se desliza de lado, con la elegida puesta a la vista (25/11/2026:
+  en rejilla eran tres filas)—; y los filtros de las listas (plan, orden,
   categoría) esconden su prefijo a la vista para caber en una fila
   (`.prefijoFiltro` de `lista-panel.module.css`; el lector lo sigue
   diciendo).
+- **Repaso del teléfono, 25/11/2026** («el web está correcto pero el móvil
+  no tiene un buen diseño; rendimiento, facilidad de uso y diseño»): las
+  listas son una lista agrupada (ver `DataList`); la portada pone sus cuatro
+  cifras en 2 × 2, cada vencimiento en UNA fila (vencimiento bajo el nombre,
+  «Renovar» a la derecha) y crear en una fila de tres; las acciones de
+  `PageHeader` dejan la principal (la ÚLTIMA) arriba y a lo ancho y reparten
+  las demás en filas de dos (la ficha del miembro eran seis botones
+  apilados); y las rejillas de cuatro cifras compactas (compras del
+  miembro, ventas del comercio, Métricas) van de dos en dos, con el monto un
+  paso menor (`Grid min="140px"`, `cifra.module.css`). Nada cambia en el
+  ordenador. Y una rejilla `auto-fit`/`auto-fill` con mínimo fijo se escribe
+  `minmax(min(200px, 100%), 1fr)` (26/11/2026: la de las novedades pedía 300
+  px y en 320 no cabía).
 
 **La Herramienta de Comercios** (`src/app/comercios/(portal)/`, rediseño del
 04/10/2026) es la tercera cara de la fachada. El layout pone la cabecera del
@@ -2005,9 +2283,10 @@ logo»). Todas llevan la «O» con la estrella del cliente, cada una en su
 color: **socio** dorada sobre BLANCO (abre en `/miembros`, `scope: '/'`),
 **comercio** dorada sobre NEGRO (`/comercios`) y **panel** plateada sobre
 NEGRO (`/admin`, la de antes abría en `/miembros`). Cada una tiene su
-manifiesto (`manifest-miembros|comercios|admin.webmanifest`, Route
-Handlers que salen de `lib/shared/manifiesto-app.ts`: nombres, colores,
-iconos, atajos) y su `id`, así que son aplicaciones distintas en el
+manifiesto (`manifest-miembros|comercios.webmanifest` y, el del panel,
+`/app-panel/<llave>.webmanifest` desde el 26/11/2026 —ver «La APP
+INSTALADA del panel siempre abre»—; Route Handlers que salen de
+`lib/shared/manifiesto-app.ts`: nombres, colores, iconos, atajos) y su `id`, así que son aplicaciones distintas en el
 teléfono. Las enlaza el layout de cada portal y de su acceso
 (`miembros/layout.tsx` y `comercios/layout.tsx`, que no pintan nada;
 `admin/layout.tsx`; `login/page.tsx`, servida en la dirección secreta), con su `apple-icon.png` en la misma
@@ -2424,6 +2703,43 @@ cuenta o restablecerla (`/activar-cuenta`, socios, comercios y personal) y
   `lib/validacion/reglas.ts` es esta misma política. Un formulario nuevo
   que cree una contraseña usa este campo y `motivoParaRechazar`.
 
+**Los enlaces de activación y recuperación valen 24 HORAS** (04/12/2026:
+«al pasar el tiempo límite toca reenviarlo, y al socio le dice que el
+enlace ya expiró»). Lo decide Supabase, no el código: «Email OTP
+Expiration» (Authentication → Sign In / Providers → Email) valía `3600`
+(1 hora; ningún socio se activaba con un enlace de más de 27 minutos) y el
+propietario lo subió a `86400`, el máximo. `HORAS_VIGENCIA_ENLACE`
+(`lib/auth/activacion.ts`) solo lo ENSEÑA: si cambia allí, cámbialo aquí.
+Tres cosas más:
+
+- **Cada enlace nuevo ANULA el anterior** del mismo tipo (Supabase guarda
+  UN token de recuperación por cuenta; la invitación original es otro y
+  vale hasta vencer). Dos reenvíos seguidos dejaban el primer correo
+  diciendo «ya expiró». `reenviarActivacion` no genera otro si el último
+  salió hace menos de 2 minutos (`reenvioReciente`, sobre
+  `recovery_sent_at`) y lo dice como aviso, no como fallo; el botón no
+  dispara dos veces. Los correos y el aviso de éxito dicen cuánto vale el
+  enlace y que se use el correo MÁS RECIENTE (`AVISO_VIGENCIA_ENLACE`).
+- **Quien llega con un enlace vencido lo pide él mismo**: la pantalla de
+  `/activar-cuenta` ofrece «Pedir un enlace nuevo» (la recuperación de su
+  portal, por número de membresía o por correo), que también activa una
+  cuenta sin activar. El equipo no tiene ese botón (su puerta es secreta):
+  lee «Pídele al administrador de ORUM que te envíe uno nuevo».
+- **También a la cuenta confirmada SIN contraseña** (04/12/2026, lo vio el
+  desarrollador: «con abrirlo ya confirma… y ahí muere»). Abrir el enlace no
+  gasta nada —la página lo canjea al enviar—, pero canjearlo CONFIRMA el
+  correo y la contraseña se guarda después: quien se va entre los dos queda
+  confirmado, sin contraseña y con el enlace gastado, y el panel lo veía
+  «activado». Ahora «Reenviar correo de activación» sale si
+  `necesitaActivacion` (sin confirmar, o sin contraseña). Lo dice la función
+  `cuentas_sin_contrasena` (`20261205120000_cuentas_sin_contrasena.sql`, SE
+  APLICA A MANO, solo `service_role`; comprobación en
+  `supabase/verificacion/cuentas_sin_contrasena_verificacion.sql`), leída
+  con `leerCuentasSinContrasena`: sin la migración devuelve vacío y todo
+  sigue como antes. Hubo casos y se arreglaron a mano.
+- **Cada reenvío fallido deja su causa en el registro del servidor**
+  (`[reenviar-activacion]` en Vercel → Logs); antes no quedaba rastro.
+
 **El formulario «Quiero ser aliado» valida con EXIGENCIA** (05/10/2026: «es
 el portal público; no quiero que pongan datos que no son»). Las reglas viven
 en `lib/aliados/solicitud-aliado.ts` (puro, probado; el servidor es quien
@@ -2483,6 +2799,15 @@ funde tras bajar 24px, abajo deja de fundirse al llegar al final. Lo llevan
 el cuerpo de `Modal` y de `Sheet`, la lista de `SelectMenu` y la de la
 paleta. **No en una ventana que desplaza entera** (se fundiría su fondo)
 **ni con algo `sticky` abajo.** No vuelvas a un degradado superpuesto.
+⚠️ **Y no se queda pegada** (04/12/2026, «Crear usuario»: tras crear, el
+primer aviso salía con el canto de arriba borrado). Cuando el contenido
+deja de desbordar —un formulario largo, bajado hasta el botón, que se
+cambia por un acuse corto—, la línea de tiempo pasa a inactiva y Chrome
+CONSERVA el último valor de la máscara. `useDesvanecidoVivo`
+(`components/ui/use-desvanecido.ts`, el `ref` del cuerpo de `Modal` y de
+`Sheet`) vuelve a crear las animaciones cuando el contenedor se queda sin
+recorrido. Un contenedor nuevo con `data-desvanece` cuyo contenido cambie
+lleva ese `ref`.
 
 **La X de los buscadores es la del navegador, VESTIDA** (`globals.css`,
 «La X de los buscadores», 29/10/2026: «no me gusta la X de color azul; un
@@ -2541,6 +2866,44 @@ CSS enseña uno u otro según `.cabeceraInicio`. La navegación de escritorio ya
 la ruta activa** (encargo: «que no se resalten ni se subrayen»); la dice
 `aria-current`, y la barra inferior de móvil la sigue marcando.
 
+**En el TELÉFONO la cabecera del socio lleva TRES botones: el carnet, la
+campana y la hamburguesa** (10/12/2026: «mejor un icono de hamburguesa que
+abra el menú como en cluborum.com, para evitar saturación»; y el mismo día,
+«la campana no en el menú, sino al lado del carnet, para que sea más fácil
+su acceso»). Bajo 768px: logo, carnet (lo que se usa en la caja, a un
+toque), la campana con su número (`BotonNotificaciones`) y
+`BotonMenuPortal`; el engranaje y «Cerrar sesión» pasan al menú
+(`.soloEscritorio`). Caben a 320px. El menú (`MenuPortal`,
+`miembros/(portal)/_components/menu-portal.tsx`) es una `Sheet` FUERA de la
+cabecera negra (un `<dialog>` hereda sus tokens) y usa LA HOJA del menú de la
+fachada (`menu-movil-publico.module.css`): misma fila, tarjeta destacada,
+rótulos y entrada escalonada. Arriba, el carnet en la tarjeta destacada («Mi
+carnet, Daniela · Nº 0042»); «Navegar» (Comercios y Movimientos, con «Estás
+aquí»; **sin «Inicio»**, 10/12/2026: «no es necesario»); «Configuración»
+(«Ajustes de avisos» y «Cambiar contraseña»); y «Cerrar sesión» como botón.
+**Las notificaciones NO van en el menú**: no le vuelvas a poner la fila ni
+el punto en la hamburguesa. Abrir algo desde el menú ocurre en el mismo
+toque (los ajustes de avisos piden el permiso del teléfono). **Hasta 1024px
+los botones de la cabecera van solo con icono** (con texto, a 768 «Cerrar
+sesión» se salía); desde 1024, «Carnet» y «Cerrar sesión» con su palabra. En
+el ordenador: la navegación, Carnet, la campana con su número, el engranaje
+y «Cerrar sesión». Vista previa: `/dev/avisos` (cabecera, menú, bandeja de
+ejemplo —`?bandeja=vacia`—, Configuración y contraseña).
+
+**CONFIGURACIÓN DEL SOCIO** (10/12/2026: «un apartado de configuración para
+cambio de contraseña y ajustes de notificaciones»;
+`miembros/(portal)/_components/configuracion.tsx`). Dos ajustes, cada uno
+ENCIMA: «Ajustes de avisos» (`VentanaAvisos`) y «Cambiar contraseña»
+(`VentanaContrasena`, con acuse al guardar). En el teléfono van directos
+en el menú; en el ordenador, el engranaje abre `VentanaConfiguracion` con
+las mismas filas (`FilasConfiguracion`). La contraseña usa el formulario y
+la lógica del panel, compartidos: `FormularioCambiarContrasena`
+(`components/auth/`, recibe la acción y qué hacer al guardar) y
+`cambiarContrasenaConSesion` (`lib/auth/cambiar-contrasena.ts`: pide la
+actual, gasta el cupo del acceso, rechaza las inseguras); la acción del
+socio es `cambiarMiContrasena` (`cuenta-actions.ts`). **Sin probar con una
+sesión de socio real.**
+
 **`QrCode` va en negro sobre blanco en los dos temas.** No es estética: invertirlo en
 oscuro rompe el escaneo en algunos lectores, y el fallo ocurre en la caja del comercio
 delante del cliente. Ese es el único sitio del sistema con colores literales.
@@ -2576,6 +2939,94 @@ de una ruta, la primera reorganización rompe las otras ocho que la importaban.
 El ancho útil del contenido no es el del viewport — cambia según la barra lateral esté
 abierta o en rail. Un `@media` se equivoca en ~200px justo donde importa. Un `@container`
 sin contenedor ancestro **nunca casa**: si escribes uno, comprueba que hay contenedor.
+
+### Navegadores antiguos: desde Chromium 59 (2017)
+
+Un cliente mandó la foto de la fachada rota en un Samsung de 2017 (01/12/2026:
+«todas las interfaces fallarían en este tipo de dispositivos; hagamos los
+arreglos y validaciones»): el logotipo gigante, sin márgenes, la letra
+finísima. Reproducido idéntico en **Chromium 59**, el motor de Samsung
+Internet 7. Había algo peor que la foto no enseñaba: **el JavaScript no
+arrancaba** (Next compila por defecto para Chrome 111) y no respondía ni un
+botón. Cuatro piezas, en `src/lib/compat` (puras y probadas):
+
+- **El mínimo está en `browserslist`** (`package.json`): baja la sintaxis.
+- **`runAfterProductionCompile`** (`next.config.ts` → `compilacion.ts`)
+  adapta el CSS y el JS YA COMPILADOS de los cuatro portales y **hace FALLAR
+  la compilación** si un archivo quedara en una sintaxis posterior a ES2017
+  (salvo Mediabunny, el motor del editor de video). Si falla tras actualizar
+  una librería, no lo silencies: arregla ese archivo.
+- **LO MODERNO NO SE TOCA.** Cada reserva de CSS (`css.ts`) va detrás de su
+  regla, dentro de `@supports not (…)` o colgada de `html[data-sin-gap]`.
+  Cubre `clamp`/`min`/`max`, `color-mix`, `env`, `dvh`, `cqi`, `@container`
+  (→ `@media`), `gap` en flexbox (→ márgenes), `aspect-ratio`,
+  `translate`/`scale`/`rotate`, `inset` y las lógicas, `overflow: clip`,
+  `:focus-visible`, `:is()` y los botones en rejilla. **Si no sabe cómo se
+  reparte un contenedor (su `display` está en otro archivo o su dirección
+  llega por variable), no adivina.** `Stack` es ese caso: sus márgenes van a
+  mano en `layout.module.css`. Lo que no sale de una regla, en
+  `src/styles/compat.css`.
+- **Las funciones que faltan se cargan solo donde faltan** (`js.ts`, al
+  principio del archivo que arranca la página y con una petición SÍNCRONA:
+  los archivos de Next son `async`). `public/compat/core-js-3.51.0.min.js`
+  (el lenguaje; MIT) y `public/compat/antiguo.js` (menús `popover`, que
+  faltan hasta en Chrome 113, Safari 16 y Firefox 124; ventanas `<dialog>`;
+  `ResizeObserver`; precios…). Un navegador moderno no pide nada.
+  `antiguo.js` y `public/sw.js` **no pasan por el compilador**: ES5 y ES2017
+  a mano, y una prueba lo comprueba.
+
+⚠️ Lo que no se ve y rompe el sitio si se quita:
+
+- **`w.setImmediate` con temporizador** (`antiguo.js`). Sin él LA PÁGINA SE
+  CONGELA: si a React le falta un archivo por llegar, reintenta sin pausa
+  (34.382 veces en 14 s) y en Chromium 59 ese archivo no entra nunca. Era
+  intermitente: no se ve probando una vez. Prueba VARIAS y con red lenta.
+- **`outputHashSalt: huellaCompat()`**. Vercel comparte
+  `/_next/static/immutable/*` entre despliegues, y la app instalada los
+  guarda por su nombre, que se calcula ANTES de adaptarlos. Mismo nombre =
+  mismo contenido: por eso **cada archivo se adapta solo**, con los tokens de
+  `HOJAS_DE_TOKENS`, y la huella incluye todo lo que decide el resultado. Un
+  archivo nuevo en `lib/compat` se añade a `FUENTES`.
+- **Las marcas de `<html>` se reponen** (`MutationObserver`). Un texto
+  distinto entre servidor y navegador (una fecha que el antiguo escribe de
+  otra forma) hace que React rehaga la página y las borre: sin espacios y
+  sin menús.
+- **Los precios**: `maximumFractionDigits: 0` con una moneda LANZA un error
+  (visto en Chromium 72), y sin los datos de Colombia sale «120.000 COP».
+  `antiguo.js` corrige `Intl.NumberFormat`.
+- **El QR se cuadra** (`antiguo.js`, por `data-qr`): sin `aspect-ratio`
+  (antes de Chrome 88) un `<svg>` con `height: auto` toma el alto de su
+  atributo (256 px) y no el de su ancho; la placa del QR del carnet salía
+  estirada. Se mide con `getComputedStyle` y no con
+  `getBoundingClientRect`: el carnet ampliado entra a escala 0,96.
+- **La hora de Colombia se calcula restando 5 horas, nunca con
+  `hourCycle`** (se ignora antes de Chrome 73: las 15 se leían como las 3).
+
+⚠️ **Un hijo de un flexbox que cambia de dirección o pasa a rejilla pierde su
+propio margen en ese lado** en un navegador sin `gap`: la reserva que deshace
+los márgenes del `gap` (`html[data-sin-gap] .x > * + *`) pesa más que
+`.x > .hijo`. Si ese margen importa, la clase va dos veces
+(`.fila > .acciones.acciones`, en el carnet).
+
+Y al escribir código: **un estado (marcado, elegido) no depende de
+`:has()`** —falta en Chrome 104, Firefox 120 e iOS 15.3, y la casilla se
+marcaba sin verse—: va con el selector `+` desde el `<input>`
+(`toggle.module.css`) o con un `data-*` (`segmented`). `:has()` queda para
+adornos. Un aviso («Tu navegador es muy antiguo…») sale solo sin `clamp()`
+(antes de Chrome 79) y se cierra por sesión.
+
+**Comprobado** con Chromium 59, 63 y 72 de verdad, a 360 px y sin internet:
+22 pantallas en cada uno (públicas, accesos y las vistas previas de los
+portales), todas dentro de los 360 px y sin errores, salvo una diferencia de
+fecha en el formulario de novedad que React resuelve; el menú, el filtro de
+ciudad, abrir un comercio, el formulario de aliados, la hoja «Más», el
+calendario y las casillas; las ventanas sin `<dialog>` nativo (simulado en
+Chromium 72); 32 de 32 cargas seguidas sin congelarse en el 59 y 18 de 18
+con red lenta en los tres. En un Chromium moderno, 66 capturas antes y
+después: 55 idénticas, 8 que varían solas (carruseles y tiempos de carga) y
+3 accesos con ~250 px de la foto distintos, con las medidas y los degradados
+iguales a producción. Cuesta unos 23–28 KB más por página (comprimido).
+**Sin probar**: ver «Deuda conocida» #18.
 
 ### Nada se sale de su caja en un teléfono de 320 px
 
@@ -2632,6 +3083,37 @@ gráfica y los rankings habrían salido cortos sin avisar. Las reglas:
   lleve a SU tabla. Las listas del panel siguen en 25.
 - **No se pide una tabla entera para poner nombres**: Métricas pedía TODOS
   los miembros para nombrar 20 filas; ahora solo los de la página que se ve.
+
+### La sesión no se cierra sola
+
+Reporte del 10/12/2026: «en las aplicaciones, aunque haya iniciado, si me
+salgo o pasa un tiempo se cierra la sesión». Dos causas, y sus reglas:
+
+- **Una renovación que llega tarde no borra la sesión** (`lib/auth/sesion-proxy.ts`,
+  puro y probado, usado en `lib/supabase/middleware.ts`). Al reabrir la app
+  con el token vencido, varias peticiones renuevan a la vez con la misma
+  llave; Supabase la gira, una que llega tarde recibe «ya usada» y
+  `@supabase/ssr` respondía BORRANDO las cookies, pisando la sesión recién
+  renovada. Ahora la respuesta del `proxy` que solo borra la sesión se
+  retiene y deja la marca `orum_sesion_fallida` con la hora; solo se borra si
+  sigue fallando pasados 15 s (`MARGEN_MS`): entonces la sesión murió de
+  verdad. «Cerrar sesión» no pasa por aquí (es una acción del servidor).
+- **No poder comprobar la sesión no es «no hay sesión»** (`leerPerfilActual`,
+  `lib/auth/auth.ts`). Un tropiezo de red o de Auth (5xx, 429, `fetch` que no
+  llegó) se reintenta una vez; si sigue, `requireRolMiembro`,
+  `requireRolComercio` y `requireRol` LANZAN (pantalla de error con
+  «Reintentar») en vez de mandar a la entrada o dar 404. `getPerfilActual`
+  sigue devolviendo `null` en los dos casos, para quien no necesita
+  distinguirlos. **No envuelvas esa lectura en `try/catch`**: se tragaba la
+  señal de Next que marca las páginas como dinámicas.
+- Las cookies de la sesión duran 400 días (lo pone `@supabase/ssr`). Si aun
+  así se cierra, mira en Supabase → Authentication → Sessions que «Time-box
+  user sessions» e «Inactivity timeout» estén apagados.
+- Los avisos de beneficios NO dependen de la sesión: la suscripción vive en
+  el servidor. Solo «Cerrar sesión» a propósito la borra.
+
+Sin probar con una sesión real en un teléfono: se comprobó en local con una
+sesión falsa y vencida que el primer fallo no borra y el de pasados 15 s sí.
 
 ### Fechas
 
@@ -2829,6 +3311,40 @@ existe antes. Con Node 20 el instalador falla con `No such built-in module`.
     datos falsos; falta aplicar la migración `20261028120000`, guardar una
     promoción con franjas desde el panel, verla en la ficha del socio y
     cobrarla en la caja dentro y fuera de su franja.
+19. **Los permisos del empleado (04/12/2026) no se han probado con una
+    sesión de empleado real**: se miraron en `/dev/shell` y
+    `/dev/panel-movil` con datos falsos, y se comprobó que sin sesión las
+    rutas nuevas dan 404 y la acción de buscar niega el permiso. Falta
+    entrar como empleado, registrar, renovar por número, ver «Mis ventas» y
+    comprobar que `/OrumAdminLogin/miembros` le da 404. ⚠️ **La BASE sí
+    dejaba a su sesión leer y escribir miembros por fuera del panel**
+    (comprobado el 04/12/2026: las políticas de `miembros`, `membresias`,
+    `ventas`, `perfiles` y `empleados` usaban `es_admin()`, que incluye al
+    empleado). Lo cierra
+    `supabase/migrations/20261204120000_datos_miembros_solo_super_admin.sql`
+    (también favoritos, reseñas, la foto del socio y `comercios_mas_usados`),
+    que SE APLICA A MANO; hasta entonces sigue abierto. Comprobación, antes
+    y después: `supabase/verificacion/permisos_empleado_verificacion.sql`
+    (su última consulta tiene que salir vacía). **Una política nueva sobre
+    datos de socios usa `es_super_admin()`, nunca `es_admin()` ni
+    `es_administracion()`.**
+20. **Los avisos de beneficios (09/12/2026) no se han probado en un
+    teléfono real** ni con sesión: falta aplicar la migración
+    `20261209120000`, crear las llaves VAPID y `CRON_SECRET` en Vercel,
+    encender `AVISOS_MODO=piloto` con unos pocos carnets (primero con
+    `AVISOS_EN_SECO=1`), y comprobar en un iPhone con la app instalada
+    (iOS 16.4+) y en un Android que la tarjeta pregunta, que el permiso sale,
+    que el de prueba llega y que tocarlo abre la ficha. Se miró en
+    `/dev/avisos` (1280 y 375 px) con datos falsos y el catálogo real.
+18. **Los navegadores antiguos no se han probado en un teléfono real**
+    (01/12/2026), ni con sesión: entrar, vender en la caja, guardar en el
+    panel y escanear con la cámara. Tampoco en un iPhone antiguo (Safari 12
+    a 15): sus ventanas se simularon en Chromium. ⚠️ **La verificación
+    anti-robots de los accesos (Cloudflare Turnstile) no se pudo comprobar**
+    en un navegador de 2017: la carga Cloudflare y las pruebas iban sin
+    internet. Si no lo admite, ahí NO SE PUEDE iniciar sesión aunque la
+    pantalla se vea bien; por eso el aviso nombra el inicio de sesión. No se
+    quita la verificación para arreglarlo.
 16. **La visibilidad por portal no se ha probado con sesión real**
     (07/11/2026). Se miró en `/dev/panel-movil?f=visibilidad` y el
     formulario de alta con datos falsos; falta aplicar la migración

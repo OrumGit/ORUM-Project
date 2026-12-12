@@ -14,6 +14,7 @@ import {
   transicionSegunPreferencia,
 } from '@/lib/shared/motion'
 import { Button } from './button'
+import { useDesvanecidoVivo } from './use-desvanecido'
 import styles from './modal.module.css'
 
 /*
@@ -340,6 +341,7 @@ export function Modal({
   }
 
   const tieneCabecera = Boolean(encabezado || title || description || !hideClose)
+  const refCuerpo = useDesvanecidoVivo()
 
   return (
     <dialog
@@ -393,6 +395,7 @@ export function Modal({
               <div
                 /* La barra con diseño y el desvanecido de los bordes al
                    desplazar (los dos, en `globals.css`). */
+                ref={refCuerpo}
                 data-barra=""
                 data-desvanece=""
                 className={[styles.cuerpo, !tieneCabecera && styles.cuerpoSinCabecera]

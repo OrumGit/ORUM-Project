@@ -9,9 +9,20 @@ import {
   type EntradaSolicitudAliado,
   type SolicitudAliadoState,
 } from '@/lib/aliados/solicitud-aliado'
-import { cupoDeSolicitudAliado, ipDelCliente } from '@/lib/auth/limitador'
+import { cupoDeSolicitudAliado, ipDelCliente, type TopeSolicitudAliado } from '@/lib/auth/limitador'
 import { ERROR_TURNSTILE, verificarTurnstileDeFormulario } from '@/lib/auth/turnstile-request'
 import { enviarCorreoSolicitudAliado } from '@/lib/correo/correo'
+import { guardarSolicitudAliado, marcarSolicitudEnviada } from '@/lib/aliados/solicitud-datos'
+
+/*
+  Lo que ve quien se topa con cada tope. Son causas distintas: el de la conexión
+  se alivia esperando un rato; el del día entero, solo escribiendo por WhatsApp.
+*/
+const MENSAJE_TOPE: Record<TopeSolicitudAliado, string> = {
+  ip: 'Ya recibimos varias solicitudes desde tu conexión hace poco. Espera un rato e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  global:
+    'Hoy este formulario ya recibió muchas solicitudes y no podemos enviar más. Escríbenos por WhatsApp y te atendemos enseguida.',
+}
 
 function leer(formData: FormData, campo: CampoSolicitud): string {
   return String(formData.get(campo) ?? '')
@@ -118,14 +129,22 @@ export async function enviarSolicitudAliado(
     puede ser una persona, y perder su solicitud en silencio es justo lo que este
     formulario no se permite.
   */
-  if (!(await cupoDeSolicitudAliado(await ipDelCliente()))) {
+  const tope = await cupoDeSolicitudAliado(await ipDelCliente())
+  if (tope) {
     return {
-      error:
-        'Hemos recibido varias solicitudes seguidas. Inténtalo de nuevo más tarde o escríbenos por WhatsApp.',
+      error: MENSAJE_TOPE[tope],
       valores,
       aceptaTerminos,
     }
   }
+
+  /*
+    La copia va ANTES del correo. Si el correo falla, la solicitud ya quedó
+    guardada y el equipo puede recuperarla de la tabla. Si la tabla falla,
+    `guardarSolicitudAliado` devuelve null y el correo se envía igual: el
+    correo sigue siendo el canal que avisa.
+  */
+  const id = await guardarSolicitudAliado(resultado.datos)
 
   try {
     await enviarCorreoSolicitudAliado(resultado.datos)
@@ -137,6 +156,8 @@ export async function enviarSolicitudAliado(
       valores,
     }
   }
+
+  if (id !== null) await marcarSolicitudEnviada(id)
 
   return { ok: true }
 }

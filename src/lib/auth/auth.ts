@@ -1,5 +1,8 @@
 import { cache } from 'react'
-import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { rutaAccesoPanel } from '@/lib/auth/ruta-panel'
+import { COOKIE_EQUIPO, esMarcaValida } from '@/lib/auth/marca-equipo'
 import { createClient } from '@/lib/supabase/server'
 import type { RolCodigo } from '@/lib/supabase/database.types'
 
@@ -31,39 +34,78 @@ export type PerfilActual = {
  * ni entre peticiones: la validación sigue haciéndose en cada una.
  */
 export const getPerfilActual = cache(async (): Promise<PerfilActual | null> => {
+  const lectura = await leerPerfilActual()
+  return lectura.tipo === 'perfil' ? lectura.perfil : null
+})
+
+/**
+ * Como `getPerfilActual`, pero distingue «no hay sesión» de «no se pudo
+ * comprobar» (10/12/2026: «si me salgo o pasa un tiempo se cierra la
+ * sesión»). Un tropiezo de red o de Auth al volver a abrir la app se leía
+ * como «sin sesión» y mandaba al socio a la pantalla de entrar, aunque su
+ * sesión siguiera viva. Ahora se reintenta una vez y, si sigue fallando, quien
+ * lo pide decide (el Portal de Miembros enseña su pantalla de error, con
+ * «Reintentar», en vez de sacarlo).
+ */
+export type LecturaPerfil =
+  | { tipo: 'perfil'; perfil: PerfilActual }
+  | { tipo: 'sin-sesion' }
+  | { tipo: 'fallo' }
+
+export const leerPerfilActual = cache(async (): Promise<LecturaPerfil> => {
+  const primera = await intentarLeerPerfil()
+  if (primera.tipo !== 'fallo') return primera
+  await new Promise((resolver) => setTimeout(resolver, 300))
+  return intentarLeerPerfil()
+})
+
+async function intentarLeerPerfil(): Promise<LecturaPerfil> {
   const supabase = await createClient()
 
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser()
 
-  if (!user) return null
+  if (!user) return error && esFalloPasajero(error) ? { tipo: 'fallo' } : { tipo: 'sin-sesion' }
 
-  const { data: perfil } = await supabase
+  const { data: perfil, error: errorPerfil } = await supabase
     .from('perfiles')
     .select('rol_id, activo')
     .eq('id', user.id)
     .single()
 
-  if (!perfil) return null
+  if (!perfil) return errorPerfil && !errorPerfil.code ? { tipo: 'fallo' } : { tipo: 'sin-sesion' }
 
-  const { data: rol } = await supabase
+  const { data: rol, error: errorRol } = await supabase
     .from('roles')
     .select('codigo, nombre')
     .eq('id', perfil.rol_id)
     .single()
 
-  if (!rol) return null
+  if (!rol) return errorRol && !errorRol.code ? { tipo: 'fallo' } : { tipo: 'sin-sesion' }
 
   return {
-    userId: user.id,
-    email: user.email ?? null,
-    rolId: perfil.rol_id,
-    rolCodigo: rol.codigo,
-    rolNombre: rol.nombre,
-    activo: perfil.activo,
+    tipo: 'perfil',
+    perfil: {
+      userId: user.id,
+      email: user.email ?? null,
+      rolId: perfil.rol_id,
+      rolCodigo: rol.codigo,
+      rolNombre: rol.nombre,
+      activo: perfil.activo,
+    },
   }
-})
+}
+
+/**
+ * Red caída, Auth saturado (5xx) o límite de peticiones (429): no es «sin
+ * sesión». En las consultas a la base, un error SIN código es la red (un
+ * `fetch` que no llegó); uno con código es una respuesta, y se lee como antes.
+ */
+function esFalloPasajero(error: { name?: string; status?: number }): boolean {
+  return error.name === 'AuthRetryableFetchError' || error.status === 429 || (error.status ?? 0) >= 500
+}
 
 /**
  * Exige que haya un usuario autenticado, activo y con uno de los roles
@@ -79,9 +121,21 @@ export const getPerfilActual = cache(async (): Promise<PerfilActual | null> => {
 export async function requireRol(
   ...rolesPermitidos: RolCodigo[]
 ): Promise<PerfilActual> {
-  const perfil = await getPerfilActual()
+  const lectura = await leerPerfilActual()
+  // No se pudo COMPROBAR (red, Auth): error con «Reintentar», no un 404 ni
+  // la entrada, que se leían como «se cerró la sesión» (10/12/2026).
+  if (lectura.tipo === 'fallo') throw new Error('No pudimos comprobar tu sesión. Inténtalo de nuevo.')
+  const perfil = lectura.tipo === 'perfil' ? lectura.perfil : null
 
-  if (!perfil || !perfil.activo) {
+  if (!perfil) {
+    // La sesión parecía válida al `proxy` pero Auth ya no la reconoce (se
+    // cerró en otro equipo). En un dispositivo del equipo, a la entrada.
+    const marca = (await cookies()).get(COOKIE_EQUIPO)?.value
+    if (await esMarcaValida(marca)) redirect(rutaAccesoPanel())
+    notFound()
+  }
+
+  if (!perfil.activo) {
     notFound()
   }
 

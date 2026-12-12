@@ -13,6 +13,38 @@
   flex-wrap: wrap;
 }
 
+/*
+  SIN `gap` EN FLEXBOX (antes de Chrome 84 y Safari 14.1; 01/12/2026). Los
+  demás los adapta solo `lib/compat/css.ts`; este va a mano porque su
+  dirección llega por variable. `--hueco` la pone CADA PADRE en sus hijos: con
+  `--gap`, un `Stack` dentro de otro usaría la suya y no la del padre.
+*/
+html[data-sin-gap] .stack[data-gap='1'] > * { --hueco: var(--space-1); }
+html[data-sin-gap] .stack[data-gap='2'] > * { --hueco: var(--space-2); }
+html[data-sin-gap] .stack[data-gap='3'] > * { --hueco: var(--space-3); }
+html[data-sin-gap] .stack[data-gap='4'] > * { --hueco: var(--space-4); }
+html[data-sin-gap] .stack[data-gap='5'] > * { --hueco: var(--space-5); }
+html[data-sin-gap] .stack[data-gap='6'] > * { --hueco: var(--space-6); }
+html[data-sin-gap] .stack[data-gap='7'] > * { --hueco: var(--space-7); }
+html[data-sin-gap] .stack[data-gap='8'] > * { --hueco: var(--space-8); }
+html[data-sin-gap] .stack[data-gap='9'] > * { --hueco: var(--space-9); }
+html[data-sin-gap] .stack[data-gap='10'] > * { --hueco: var(--space-10); }
+html[data-sin-gap] .stack[data-gap='11'] > * { --hueco: var(--space-11); }
+html[data-sin-gap] .stack[data-gap='12'] > * { --hueco: var(--space-12); }
+
+html[data-sin-gap] .stack[data-direccion='column'] > * + * {
+  margin-top: var(--hueco);
+}
+
+html[data-sin-gap] .stack[data-direccion='row']:not(.wrap) > * + * {
+  margin-left: var(--hueco);
+}
+
+html[data-sin-gap] .wrap[data-direccion='row'] > * {
+  margin-right: var(--hueco);
+  margin-bottom: var(--hueco);
+}
+
 /* --- Grid ----------------------------------------------------------------- */
 
 /*
@@ -387,8 +419,34 @@
     min-width: 0;
   }
 
+  /*
+    En el teléfono (25/11/2026): antes cada acción iba en su fila, a lo
+    ancho —la ficha de un miembro eran seis botones apilados, ~340 px antes
+    del primer dato—. Ahora la ÚLTIMA acción (la principal: «Renovar
+    membresía», «Crear…») va arriba y a lo ancho, y las demás se reparten en
+    filas de dos o tres, con menos relleno lateral, ocupando cada fila.
+  */
   .pageAcciones {
-    flex-direction: column-reverse;
+    flex-direction: row;
     align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .pageAcciones > * {
+    flex: 1 1 auto;
+  }
+
+  .pageAcciones > :last-child {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .pageAcciones > :not(:last-child):is(a, button),
+  .pageAcciones > :not(:last-child) :is(a, button) {
+    padding-inline: var(--space-4);
+  }
+
+  .pageAcciones > * > :is(a, button):only-child {
+    width: 100%;
   }
 }

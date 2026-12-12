@@ -65,6 +65,16 @@ export function resumirEventoBitacora(
   return `Evento: ${accion}`
 }
 
+/**
+ * Quién del equipo hizo algo, para la portada (04/12/2026: «quiero ver quién
+ * del equipo hizo el proceso»). El nombre de su ficha de empleado y, si no
+ * la tiene —la cuenta del administrador no la tiene—, el correo de su
+ * cuenta. Solo si no hay ninguno de los dos, «Alguien del equipo».
+ */
+export function quienDelEquipo(nombre: string | null | undefined, correo: string | null | undefined): string {
+  return (nombre ?? '').trim() || (correo ?? '').trim() || 'Alguien del equipo'
+}
+
 export type AccionBitacora = 'alta' | 'edicion' | 'renovacion' | 'reenvio_activacion' | 'revocacion'
 
 export type RegistrarActividadInput = {

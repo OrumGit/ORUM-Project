@@ -12,7 +12,7 @@ export default async function NuevoUsuarioPage() {
     <>
       <PageHeader
         title="Crear usuario"
-        description="Empleados y administradores del panel. La contraseña se genera automáticamente."
+        description="Empleados y administradores del panel. Recibirá un correo para elegir su contraseña."
       />
       <FormCard><UsuarioForm /></FormCard>
     </>

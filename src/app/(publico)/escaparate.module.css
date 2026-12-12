@@ -73,9 +73,11 @@
   héroe; con `:first-child` a secas el héroe pasó a ser el segundo hijo,
   dejó de subir y quedó una franja blanca bajo la cabecera, con el fundido
   pintado sobre el blanco en vez de sobre la foto. `nth-child(1 of …)`
-  cuenta solo los hijos que se ven.
+  cuenta solo los hijos que se ven. Y `script:first-child +`, que es ese
+  mismo caso para los navegadores sin él (antes de Chrome 111).
 */
 .franja:first-child,
+script:first-child + .franja,
 .franja:nth-child(1 of :not(script, style, link, template, noscript)) {
   margin-top: calc((var(--cabecera-alto, 0px) + var(--pad-contenido-top, 0px)) * -1);
 }
