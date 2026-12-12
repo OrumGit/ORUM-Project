@@ -10,6 +10,7 @@ import type { createAdminClient } from '@/lib/supabase/admin'
 import { accionCobro } from './estados'
 import { esPagoTardio, registroDelPago } from './pago-unico'
 import { obtenerPago } from './cliente'
+import { enviarCorreoMembresiaActiva } from './correo-membresia'
 import type { NotificacionMP, PagoMP } from './notificacion'
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -93,5 +94,8 @@ async function registrarPagoUnico(admin: Admin, pago: PagoMP): Promise<Resultado
     }
     throw error
   }
+  // Correo de alta o renovación: una sola vez por membresía (lo garantiza la reserva
+  // dentro de `enviarCorreoMembresiaActiva`). No lanza: el cobro ya está aplicado.
+  if (data) await enviarCorreoMembresiaActiva(admin, Number(data))
   return { accion: data ? 'pago_unico_activado' : 'pago_unico_sin_membresia' }
 }

@@ -470,6 +470,7 @@ export type Database = {
       membresias: {
         Row: {
           recordatorio_enviado_at: string | null
+          correo_membresia_enviado_at: string | null
           /** Quién hizo el cambio. Solo viaja en la escritura: `fn_capturar_actor` lo pasa a la bitácora y lo vacía. */
           updated_by: string | null
           id: number
@@ -490,6 +491,7 @@ export type Database = {
         }
         Insert: {
           recordatorio_enviado_at?: string | null
+          correo_membresia_enviado_at?: string | null
           updated_by?: string | null
           id?: number
           miembro_id: number

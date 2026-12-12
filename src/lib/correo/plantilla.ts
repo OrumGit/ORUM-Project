@@ -67,6 +67,25 @@ export function parrafoSecundario(html: string): string {
   return `<p style="margin:0 0 12px;font-family:${SANS};font-size:13px;line-height:20px;color:${COLOR.tinta2};">${html}</p>`
 }
 
+/**
+ * Una tabla de dos columnas (etiqueta y valor) para datos concretos: número de
+ * socio, plan, fechas. Mismo tono que el resto de la plantilla. Recibe texto
+ * PLANO y lo escapa aquí.
+ */
+export function filasDatos(filas: ReadonlyArray<{ etiqueta: string; valor: string }>): string {
+  const celdas = filas
+    .map(
+      ({ etiqueta, valor }) => `
+        <tr>
+          <td style="padding:10px 0;border-bottom:1px solid ${COLOR.hondo};font-family:${SANS};font-size:13px;line-height:20px;color:${COLOR.tinta2};">${escaparHtml(etiqueta)}</td>
+          <td align="right" style="padding:10px 0;border-bottom:1px solid ${COLOR.hondo};font-family:${SANS};font-size:15px;line-height:20px;font-weight:700;color:${COLOR.tinta};">${escaparHtml(valor)}</td>
+        </tr>`,
+    )
+    .join('')
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">${celdas}
+      </table>`
+}
+
 export type InputPlantilla = {
   /** `<title>` del documento y titular visible. Texto plano: se escapa aquí. */
   titulo: string
