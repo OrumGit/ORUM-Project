@@ -11,6 +11,10 @@ describe('urlBaseSitio', () => {
     expect(urlBaseSitio({})).toBe('https://cluborum.com')
     expect(urlBaseSitio({ NEXT_PUBLIC_SITE_URL: '   ' })).toBe('https://cluborum.com')
   })
+
+  it('toma solo el origen si la variable trae una ruta', () => {
+    expect(urlBaseSitio({ NEXT_PUBLIC_SITE_URL: 'https://www.cluborum.com/activar-cuenta' })).toBe('https://www.cluborum.com')
+  })
 })
 
 describe('escaparConSaltos', () => {

@@ -43,13 +43,20 @@ const SANS = "Montserrat, Arial, Helvetica, sans-serif"
 const URL_BASE_RESPALDO = 'https://cluborum.com'
 
 /**
- * Base pública del sitio, sin barra final. Sale de `NEXT_PUBLIC_SITE_URL`, la
+ * Base pública del sitio (solo el origen, sin ruta ni barra final). Sale de `NEXT_PUBLIC_SITE_URL`, la
  * misma variable que usan los enlaces de los correos; con respaldo al dominio
  * de producción para que el logo no apunte a un `undefined/…` si falta.
  */
 export function urlBaseSitio(env: Record<string, string | undefined> = process.env): string {
   const valor = env.NEXT_PUBLIC_SITE_URL?.trim()
-  return (valor || URL_BASE_RESPALDO).replace(/\/+$/, '')
+  if (!valor) return URL_BASE_RESPALDO
+  // Solo el origen: la variable puede traer una ruta (`https://…/activar-cuenta`),
+  // y pegarle `/correo/…` o `/miembros/…` daría una dirección que no existe.
+  try {
+    return new URL(valor).origin
+  } catch {
+    return URL_BASE_RESPALDO
+  }
 }
 
 /** Escapa y conserva los saltos de línea del texto que escribió una persona. */
