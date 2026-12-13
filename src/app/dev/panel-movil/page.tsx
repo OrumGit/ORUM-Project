@@ -8,6 +8,7 @@ import { ResenasAdmin } from '@/app/OrumAdminLogin/comercios/[id]/_components/re
 import { VisibilidadComercio } from '@/app/OrumAdminLogin/comercios/[id]/_components/visibilidad-comercio'
 import { EditarComercioForm } from '@/app/OrumAdminLogin/comercios/[id]/editar/_components/editar-comercio-form'
 import { GestorImagenes } from '@/app/OrumAdminLogin/comercios/[id]/imagenes/_components/gestor-imagenes'
+import { VentaDePrueba } from './venta-de-prueba'
 import { PromocionForm } from '@/app/OrumAdminLogin/comercios/[id]/promociones/_components/promocion-form'
 import { SucursalForm } from '@/app/OrumAdminLogin/comercios/[id]/sucursales/_components/sucursal-form'
 import { ComercioForm } from '@/app/OrumAdminLogin/comercios/_components/comercio-form'
@@ -270,7 +271,7 @@ const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPan
         promocion={{
           id: 2,
           titulo: 'Masaje de descarga',
-          descripcion: 'Precio normal $150.000.',
+          descripcion: 'Un masaje de 50 minutos.',
           tipo_beneficio_id: 3,
           valor: 110000,
           fecha_inicio: null,
@@ -281,6 +282,28 @@ const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPan
       />
     ),
   },
+  'promocion-precio': {
+    titulo: 'Promoción con el precio final',
+    contenido: (
+      <PromocionForm
+        comercioId={1}
+        tipos={TIPOS}
+        promocion={{
+          id: 3,
+          titulo: 'Combo 3 mini burgers + Coca-Cola',
+          descripcion: 'Precio normal $32.000. Como socio pagas $22.900.',
+          tipo_beneficio_id: 3,
+          valor: 9100,
+          precio_socio: 22900,
+          fecha_inicio: null,
+          fecha_fin: null,
+          dias_semana: [6, 7],
+          restricciones: null,
+        }}
+      />
+    ),
+  },
+  'venta-precio': { titulo: 'Caja: venta con precio final', contenido: <VentaDePrueba /> },
   sucursal: {
     titulo: 'Sucursal',
     contenido: (

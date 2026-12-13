@@ -1,4 +1,5 @@
 import { sumarDiasISO } from '../shared/fecha'
+import { PRECIO_DE_SOCIO } from './beneficios-formato'
 import { DIAS_SEMANA, diaDeSemanaISO } from './dias-promocion'
 import { esTodoElDia, type FranjaPromocion, type GrupoUso } from './franjas-promocion'
 import {
@@ -306,9 +307,9 @@ export function lineasCuando(cuando: readonly GrupoUso[]): string[] {
   )
 }
 
-/** «20% de descuento» → «20%» y «de descuento»: la cifra va grande y el resto en pequeño. */
+/** «20% de descuento» → «20%» y «de descuento» (o «$22.900» y «precio de socio»): la cifra va grande y el resto en pequeño. */
 export function partirValor(valor: string): { cifra: string; resto: string } {
-  const corte = valor.indexOf(' de descuento')
+  const corte = Math.max(valor.indexOf(' de descuento'), valor.indexOf(` ${PRECIO_DE_SOCIO}`))
   return corte > 0 ? { cifra: valor.slice(0, corte), resto: valor.slice(corte + 1) } : { cifra: valor, resto: '' }
 }
 

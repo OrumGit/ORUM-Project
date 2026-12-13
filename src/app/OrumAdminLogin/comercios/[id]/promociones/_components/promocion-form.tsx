@@ -18,6 +18,7 @@ import {
   type Regla,
 } from '@/lib/validacion/reglas'
 import { Stack } from '@/components/ui/layout'
+import { cuentaPrecio } from '@/lib/comercios/monto-fijo'
 import { MAX_RESTRICCIONES } from '@/lib/comercios/restricciones-promocion'
 import { useCerrarCuando, useCerrarOverlay } from '@/components/shell/overlay-ruta'
 import {
@@ -43,6 +44,8 @@ type PromocionInicial = {
   restricciones: string | null
   /** Las franjas horarias tal como llegan de la base (o nada, sin la migración). */
   franjas_horarias?: unknown
+  /** El precio final que ve el socio (o nada, sin la migración). */
+  precio_socio?: number | null
 }
 
 const estadoInicial: PromocionState = {}
@@ -56,8 +59,28 @@ const ETIQUETAS: Record<string, string> = {
   restricciones: 'Condiciones y restricciones',
   tipo_beneficio_id: 'Tipo de beneficio',
   valor: 'Cuánto se descuenta',
+  precio_normal: 'Precio normal',
+  precio_socio: 'Precio para el socio',
   fecha_inicio: 'Fecha de inicio',
   fecha_fin: 'Fecha de fin',
+}
+
+/** «El precio final» elegido en un monto fijo (`CampoMontoFijo`). */
+const conPrecioFinal = (todos: Record<string, string>) => todos.mostrar_al_socio === 'precio'
+
+const precioNormal: Regla = (v, todos) => {
+  if (!conPrecioFinal(todos)) return null
+  return v.trim() === '' ? 'Escribe el precio normal.' : precio()(v, todos)
+}
+
+const precioSocio: Regla = (v, todos) => {
+  if (!conPrecioFinal(todos)) return null
+  if (v.trim() === '') return 'Escribe cuánto paga el socio.'
+  const mal = precio()(v, todos)
+  if (mal) return mal
+  return cuentaPrecio(todos.precio_normal ?? '', v).tipo === 'no_es_menor'
+    ? 'Tiene que ser menor que el precio normal.'
+    : null
 }
 
 /** Las reglas dependen del tipo elegido: el valor se pide como porcentaje, como monto o no se pide. */
@@ -65,6 +88,8 @@ function reglasPara(tipos: TipoOpcion[]) {
   const valor: Regla = (v, todos) => {
     const tipo = tipos.find((t) => String(t.id) === todos.tipo_beneficio_id)
     if (!tipo || TIPOS_SIN_VALOR.has(tipo.codigo)) return null
+    // Con el precio final, el descuento sale de la resta: no hay campo.
+    if (conPrecioFinal(todos)) return null
     if (v.trim() === '') {
       return tipo.codigo === 'porcentaje' ? 'Escribe el porcentaje de descuento.' : 'Escribe cuánto se descuenta.'
     }
@@ -76,6 +101,8 @@ function reglasPara(tipos: TipoOpcion[]) {
     restricciones: [largo(5, MAX_RESTRICCIONES, 'Las condiciones y restricciones')],
     tipo_beneficio_id: [obligatorio('Elige el tipo de beneficio.')],
     valor: [valor],
+    precio_normal: [precioNormal],
+    precio_socio: [precioSocio],
     fecha_inicio: [fecha],
     fecha_fin: [fecha, noAntesDe('fecha_inicio', 'La promoción no puede terminar antes de empezar.')],
   }
@@ -192,7 +219,17 @@ export function PromocionForm({
           )}
 
           {requiereValor && !esPorcentaje && (
-            <CampoMontoFijo valor={valor} alCambiar={setValor} error={v.error('valor')} />
+            <CampoMontoFijo
+              valor={valor}
+              alCambiar={setValor}
+              precioInicial={promocion?.precio_socio ?? null}
+              descripcion={promocion?.descripcion}
+              errores={{
+                valor: v.error('valor'),
+                normal: v.error('precio_normal'),
+                precio: v.error('precio_socio'),
+              }}
+            />
           )}
 
           <div className={styles.pareja}>

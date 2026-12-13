@@ -34,6 +34,8 @@ export type Candidato = {
   /** `porcentaje` · `monto_fijo` · `dos_por_uno` · `regalo` */
   tipoBeneficio: string
   valor: number | null
+  /** El precio final, si es lo que se le enseña al socio en vez del descuento. */
+  precioSocio?: number | null
   /** El título del beneficio en el panel («20% de descuento en toda la carta»). */
   tituloBeneficio: string
   dias: number[] | null

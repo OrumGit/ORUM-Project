@@ -10,6 +10,10 @@ import { leerPesos } from '../validacion/reglas'
 
   Con el precio normal a la vista, el formulario hace la cuenta y avisa
   cuando lo escrito parece el precio final. El precio normal no se guarda.
+
+  Desde el 13/12/2026 el administrador elige QUÉ VE EL SOCIO: el descuento o
+  el precio final (`promociones.precio_socio`). Con el precio final no escribe
+  el descuento: sale de la resta (`cuentaPrecio`).
 */
 
 export type CuentaMonto =
@@ -40,4 +44,29 @@ export function cuentaMonto(monto: string, precioNormal: string): CuentaMonto {
     return { tipo: 'parece_precio_final', descuento, paga, sugerido: paga }
   }
   return { tipo: 'correcta', descuento, paga }
+}
+
+export type CuentaPrecio =
+  /** Falta alguno de los dos, o no se entiende. */
+  | { tipo: 'vacia' }
+  /** El precio del socio no es menor que el normal: no habría descuento. */
+  | { tipo: 'no_es_menor' }
+  | { tipo: 'correcta'; descuento: number; paga: number }
+
+/** Del precio normal y lo que paga el socio, cuánto se descuenta en la caja. */
+export function cuentaPrecio(precioNormal: string, precioSocio: string): CuentaPrecio {
+  const normal = leerPesos(precioNormal)
+  const paga = leerPesos(precioSocio)
+  if (!valido(normal) || !valido(paga)) return { tipo: 'vacia' }
+  if (paga >= normal) return { tipo: 'no_es_menor' }
+  return { tipo: 'correcta', descuento: normal - paga, paga }
+}
+
+/**
+ * El precio normal que ya dice la descripción («Precio normal $32.000. …»),
+ * para no volver a pedirlo al editar; `null` si no lo dice.
+ */
+export function precioNormalDeDescripcion(descripcion: string | null | undefined): number | null {
+  const n = leerPesos((/precio normal:?\s*\$?\s*(\d[\d.]*)/i.exec(descripcion ?? '')?.[1] ?? '').replace(/\.$/, ''))
+  return valido(n) ? n : null
 }

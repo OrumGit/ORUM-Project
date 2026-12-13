@@ -6,7 +6,8 @@
   plantilla estándar (sección 5 del plan), armada con los datos de hoy:
 
     {comercio}   el nombre del comercio
-    {beneficio}  el título del beneficio en el panel
+    {beneficio}  el título del beneficio en el panel (y su precio final, si
+                 es lo que el administrador eligió enseñar)
     {valor}      el número («20»)
     {cuando}     «hoy», «hoy hasta las 8:00 p. m.» o «hoy desde las 3:00 p. m.»
 
@@ -52,6 +53,10 @@ const franjas = (f: Candidato['franjas']) =>
 /** ¿El beneficio sigue como estaba cuando se escribió su mensaje? */
 export function mensajeSigueValiendo(m: MensajePropio, c: Candidato): boolean {
   const valor = (v: number | null) => (v === null || v === undefined ? null : Number(v))
+  // Con el precio final a la vista, el mensaje tiene que decir ESE precio: el
+  // descuento puede quedar igual aunque cambien los dos precios.
+  const precio = c.precioSocio ? c.precioSocio.toLocaleString('es-CO') : null
+  if (precio && !`${m.titulo} ${m.cuerpo}`.includes(precio)) return false
   return (
     m.segun.tipo === c.tipoBeneficio &&
     valor(m.segun.valor) === valor(c.valor) &&
@@ -111,7 +116,10 @@ export function plantillasPara(c: Candidato): Plantilla[] {
 }
 
 function rellenar(texto: string, c: Candidato, cuando: string): string {
-  const beneficio = c.tituloBeneficio.replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '')
+  const titulo = c.tituloBeneficio.replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '')
+  // Con el precio final elegido, se dice: «Combo 3 mini burgers a $22.900».
+  const cifra = c.precioSocio ? c.precioSocio.toLocaleString('es-CO') : null
+  const beneficio = cifra && !titulo.includes(cifra) ? `${titulo} a $${cifra}` : titulo
   return texto
     .replace(/\{comercio\}/g, c.comercioNombre.trim())
     .replace(/\{beneficio\}/g, beneficio)

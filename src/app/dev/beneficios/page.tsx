@@ -1,3 +1,4 @@
+import { formatearBeneficio } from '@/lib/comercios/beneficios-formato'
 import { notFound } from 'next/navigation'
 import { FichaComercio, type SedeFicha } from '@/components/comercios/ficha-comercio'
 import { BeneficiosSocio, type BeneficioSocio } from '@/components/comercios/beneficios-socio'
@@ -21,7 +22,7 @@ export const metadata = {
  * Por defecto, los datos imitan a Coraje: dos turnos martes y miércoles y
  * otros dos el fin de semana. `?caso=iguales` (todos los días lo mismo: sin
  * tira), `?caso=ocho` (ocho beneficios), `?caso=largo` (textos larguísimos),
- * `?caso=vacio`. `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
+ * `?caso=precio` (un precio final y un descuento), `?caso=vacio`. `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
  */
 
 const fila = (
@@ -110,6 +111,25 @@ const CASOS: Record<string, { nombre: string; beneficios: BeneficioSocio[]; hora
         restricciones: NO_ACUMULABLE,
       }),
     ),
+  },
+  precio: {
+    nombre: 'Mundo Alitas',
+    horario: HORARIO,
+    beneficios: [
+      beneficio({
+        tipo: 'monto_fijo',
+        valor: formatearBeneficio('monto_fijo', 9100, 22900),
+        asunto: 'Combo 3 mini burgers + Coca-Cola',
+        descripcion: 'Precio normal $32.000.',
+        restricciones: NO_ACUMULABLE,
+      }),
+      beneficio({
+        tipo: 'monto_fijo',
+        valor: formatearBeneficio('monto_fijo', 40000),
+        asunto: 'Masaje de descarga premium',
+        restricciones: 'Con cita previa.',
+      }),
+    ],
   },
   largo: {
     nombre: 'Restaurante y Centro de Bienestar La Casa de los Abuelos',

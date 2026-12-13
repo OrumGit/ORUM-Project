@@ -823,6 +823,13 @@
 
 /* La cifra, en el serif y en el oro de texto del portal. 22px y peso 600:
    texto grande, así que el 4,93:1 de `--gold-650` sobre blanco sobra. */
+/* La promoción y, debajo, lo que el cajero tiene que leer de ella. */
+.conAvisos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .promocionValor {
   font-family: var(--font-display);
   font-size: var(--t-title-2-size);

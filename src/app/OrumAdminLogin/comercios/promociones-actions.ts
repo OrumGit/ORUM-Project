@@ -13,6 +13,7 @@ import {
   type FranjasPromocion,
 } from '@/lib/comercios/franjas-promocion'
 import { leerRestricciones } from '@/lib/comercios/restricciones-promocion'
+import { cuentaPrecio } from '@/lib/comercios/monto-fijo'
 import { leerPesos } from '@/lib/validacion/reglas'
 import type { TipoBeneficioCodigo } from '@/lib/supabase/database.types'
 
@@ -35,6 +36,7 @@ function leerCamposPromocion(formData: FormData):
       dias_semana: number[] | null
       restricciones: string | null
       franjas_horarias: FranjasPromocion
+      precio_socio: number | null
     }
   | { ok: false; error: string } {
   const titulo = String(formData.get('titulo') ?? '').trim()
@@ -48,8 +50,24 @@ function leerCamposPromocion(formData: FormData):
 
   const valorRaw = String(formData.get('valor') ?? '').trim()
   // «15 %», «$ 20.000»: se acepta como lo escribe la gente.
-  const valor = valorRaw ? leerPesos(valorRaw.replace('%', '')) : null
+  let valor = valorRaw ? leerPesos(valorRaw.replace('%', '')) : null
   if (valorRaw && !Number.isFinite(valor)) return { ok: false, error: 'El valor debe ser un número.' }
+
+  // Monto fijo con «El precio final»: el administrador escribe los dos
+  // precios y el descuento sale de la resta. Es lo que se guarda en `valor`.
+  let precio_socio: number | null = null
+  if (formData.get('mostrar_al_socio') === 'precio') {
+    const cuenta = cuentaPrecio(
+      String(formData.get('precio_normal') ?? ''),
+      String(formData.get('precio_socio') ?? ''),
+    )
+    if (cuenta.tipo === 'vacia') return { ok: false, error: 'Escribe el precio normal y el precio para el socio.' }
+    if (cuenta.tipo === 'no_es_menor') {
+      return { ok: false, error: 'El precio para el socio tiene que ser menor que el precio normal.' }
+    }
+    valor = cuenta.descuento
+    precio_socio = cuenta.paga
+  }
 
   const restricciones = leerRestricciones(String(formData.get('restricciones') ?? ''))
   if (!restricciones.ok) return { ok: false, error: restricciones.error }
@@ -75,32 +93,50 @@ function leerCamposPromocion(formData: FormData):
       : leerDiasDelFormulario(formData.getAll('dias_semana').map(String)),
     restricciones: restricciones.valor,
     franjas_horarias: franjas.valor,
+    precio_socio,
   }
 }
 
-/** El error de PostgREST cuando la columna `franjas_horarias` aún no existe. */
-function faltaColumnaFranjas(error: { code?: string; message?: string } | null): boolean {
-  return Boolean(
-    error && (error.code === '42703' || error.code === 'PGRST204') && error.message?.includes('franjas_horarias'),
-  )
-}
+/**
+ * Las columnas de `promociones` cuya migración se aplica a mano, y qué decir
+ * si hace falta una y todavía no existe.
+ */
+const AVISO_MIGRACION = {
+  franjas_horarias:
+    'Para guardar horarios en una promoción falta aplicar la migración 20261028120000_promociones_franjas_horarias.sql en Supabase. Sin horarios, la promoción sí se puede guardar.',
+  precio_socio:
+    'Para enseñar el precio final falta aplicar la migración 20261213120000_promociones_precio_socio.sql en Supabase. Con «El descuento», la promoción sí se puede guardar.',
+} as const
 
-const AVISO_MIGRACION_FRANJAS =
-  'Para guardar horarios en una promoción falta aplicar la migración 20261028120000_promociones_franjas_horarias.sql en Supabase. Sin horarios, la promoción sí se puede guardar.'
+type Opcionales = { franjas_horarias?: FranjasPromocion; precio_socio?: number | null }
+type ErrorBase = { code?: string; message?: string } | null
 
 /**
- * Escribe la promoción con sus franjas. La migración se aplica a mano: si la
- * columna todavía no existe y la promoción no lleva franjas, se escribe sin
- * ella (como antes); si lleva, se avisa en vez de perderlas en silencio.
+ * Escribe la promoción con sus columnas opcionales. Si una no existe aún y la
+ * promoción no la usa, se escribe sin ella (como antes); si la usa, se avisa
+ * en vez de perder el dato en silencio.
  */
-async function escribirConFranjas(
-  escribir: (conFranjas: boolean) => PromiseLike<{ error: { code?: string; message?: string } | null }>,
-  franjas: FranjasPromocion,
-): Promise<{ error: { code?: string; message?: string } | null; aviso?: string }> {
-  const primero = await escribir(true)
-  if (!faltaColumnaFranjas(primero.error)) return primero
-  if (franjas) return { error: null, aviso: AVISO_MIGRACION_FRANJAS }
-  return escribir(false)
+async function escribirConOpcionales(
+  escribir: (opcionales: Opcionales) => PromiseLike<{ error: ErrorBase }>,
+  campos: Required<Opcionales>,
+): Promise<{ error: ErrorBase; aviso?: string }> {
+  const van: Opcionales = { franjas_horarias: campos.franjas_horarias, precio_socio: campos.precio_socio }
+  for (;;) {
+    const { error } = await escribir(van)
+    // El error de PostgREST cuando una columna no existe.
+    const falta =
+      error && (error.code === '42703' || error.code === 'PGRST204')
+        ? (Object.keys(van) as (keyof Opcionales)[]).find((c) => error.message?.includes(c))
+        : undefined
+    if (!falta) return { error }
+    if (van[falta]) return { error: null, aviso: AVISO_MIGRACION[falta] }
+    delete van[falta]
+  }
+}
+
+/** El precio final solo existe en un monto fijo. */
+function precioSegunTipo(codigo: string, precio: number | null): number | null {
+  return codigo === 'monto_fijo' ? precio : null
 }
 
 export async function crearPromocion(_prev: PromocionState, formData: FormData): Promise<PromocionState> {
@@ -137,16 +173,19 @@ export async function crearPromocion(_prev: PromocionState, formData: FormData):
     restricciones: campos.restricciones,
     activo: true,
   }
-  const { error, aviso } = await escribirConFranjas(
-    (conFranjas) =>
+  const { error, aviso } = await escribirConOpcionales(
+    (opcionales) =>
       admin
         .from('promociones')
         .insert({
           ...fila,
           updated_by: actorId,
-          ...(conFranjas ? { franjas_horarias: campos.franjas_horarias } : {}),
+          ...opcionales,
         }),
-    campos.franjas_horarias,
+    {
+      franjas_horarias: campos.franjas_horarias,
+      precio_socio: precioSegunTipo(tipo.codigo, campos.precio_socio),
+    },
   )
   if (aviso) return { error: aviso }
   if (error) return { error: mensajeDeError('No se pudo crear la promoción', error) }
@@ -191,18 +230,21 @@ export async function editarPromocion(_prev: PromocionState, formData: FormData)
     dias_semana: campos.dias_semana,
     restricciones: campos.restricciones,
   }
-  const { error, aviso } = await escribirConFranjas(
-    (conFranjas) =>
+  const { error, aviso } = await escribirConOpcionales(
+    (opcionales) =>
       admin
         .from('promociones')
         .update({
           ...cambios,
           updated_by: actorId,
-          ...(conFranjas ? { franjas_horarias: campos.franjas_horarias } : {}),
+          ...opcionales,
         })
         .eq('id', id)
         .eq('comercio_id', comercioId),
-    campos.franjas_horarias,
+    {
+      franjas_horarias: campos.franjas_horarias,
+      precio_socio: precioSegunTipo(tipo.codigo, campos.precio_socio),
+    },
   )
   if (aviso) return { error: aviso }
   if (error) return { error: mensajeDeError('No se pudieron guardar los cambios', error) }

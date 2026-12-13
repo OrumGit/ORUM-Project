@@ -20,6 +20,8 @@ type Promocion = {
   titulo: string
   tipoCodigo: TipoBeneficioCodigo
   valor: number | null
+  /** El precio final, si es lo que se le enseña al socio en vez del descuento. */
+  precioSocio?: number | null
   /** Vale AHORA (día y hora de Colombia). Si no, se ve apagada y no se puede elegir. */
   disponibleHoy: boolean
   /** «Hoy aplica desde las 6:00 p. m.», «Hoy no aplica»: por qué no se puede elegir ahora. */
@@ -150,6 +152,15 @@ export function ConfirmarVentaForm({
   const valorFinal = calcularValorFinal(compra, valorDescuento)
   const hayImporte = compra > 0
 
+  /*
+    EL SOCIO LLEGA DICIENDO «EL COMBO DE $22.900». Si el cajero teclea eso, la
+    caja le resta otra vez el descuento y cobra de menos. Se le dice qué
+    escribir, y se avisa si el importe no alcanza el precio normal.
+  */
+  const precioSocio = promocionSeleccionada?.precioSocio ?? null
+  const precioNormal = precioSocio ? precioSocio + (promocionSeleccionada?.valor ?? 0) : null
+  const cobraDeMenos = precioNormal !== null && hayImporte && compra < precioNormal
+
   const haySelectorSucursal = sucursales.length > 1
   const hayPromociones = promociones.length > 0
   /* Se exige elegir solo si hay alguna que hoy valga: si todas son de otros
@@ -250,7 +261,7 @@ export function ConfirmarVentaForm({
 
       {/* ── LA PROMOCIÓN ─────────────────────────────────────────────────── */}
       {hayPromociones ? (
-        <div ref={campoPromocion}>
+        <div ref={campoPromocion} className={styles.conAvisos}>
           <Field
             label="Promoción"
             error={faltaPromocion ? 'Elige la promoción que se aplica a esta venta.' : null}
@@ -268,7 +279,7 @@ export function ConfirmarVentaForm({
                 value: String(p.id),
                 /* La cifra corta DELANTE («30% · …»): si el título es largo
                    y se corta, lo que se pierde es el final, no el beneficio. */
-                label: `${formatearBeneficioCorto(p.tipoCodigo, p.valor)} · ${p.titulo}`,
+                label: `${formatearBeneficioCorto(p.tipoCodigo, p.valor, p.precioSocio)} · ${p.titulo}`,
                 /* La que hoy no toca se ve apagada y dice por qué. */
                 disabled: !p.disponibleHoy,
                 nota: p.disponibleHoy
@@ -277,6 +288,22 @@ export function ConfirmarVentaForm({
               }))}
             />
           </Field>
+
+          {precioSocio !== null && precioNormal !== null && (
+            <div aria-live="polite">
+              <Alert
+                tone={cobraDeMenos ? 'warning' : 'info'}
+                title={
+                  cobraDeMenos
+                    ? `Así el socio pagaría menos de ${PESOS.format(precioSocio)}`
+                    : `El socio paga ${PESOS.format(precioSocio)}`
+                }
+              >
+                En el valor de la compra va el precio normal, {PESOS.format(precioNormal)}: el
+                descuento se resta solo.
+              </Alert>
+            </div>
+          )}
 
           {/* Lo que el cajero tiene que leer ANTES de aplicar el descuento. */}
           {promocionSeleccionada?.restricciones && (
@@ -351,7 +378,9 @@ export function ConfirmarVentaForm({
             <div className={`${styles.resumenFila} ${styles.resumenDescuento}`}>
               <dt>
                 Descuento
+                {/* Con precio final, el renglón de al lado ya dice cuánto se resta. */}
                 {promocionSeleccionada &&
+                  !promocionSeleccionada.precioSocio &&
                   ` · ${formatearBeneficioCorto(promocionSeleccionada.tipoCodigo, promocionSeleccionada.valor)}`}
               </dt>
               <dd>−{PESOS.format(valorDescuento)}</dd>

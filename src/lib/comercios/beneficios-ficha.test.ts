@@ -93,4 +93,13 @@ describe('armarBeneficiosFicha', () => {
     expect(r.map((b) => b.tipo)).toEqual(['monto_fijo', 'dos_por_uno', 'regalo'])
     expect(r.every((b) => b.valor.length > 0)).toBe(true)
   })
+
+  it('con el precio final elegido, el titular es lo que paga el socio', () => {
+    const [b] = armarBeneficiosFicha(
+      [fila({ tipo_beneficio_id: 2, valor: 9100, precio_socio: 22900, titulo: 'Combo 3 mini burgers' })],
+      TIPOS,
+      HOY,
+    )
+    expect(b).toMatchObject({ valor: '$22.900 precio de socio', asunto: 'Combo 3 mini burgers' })
+  })
 })

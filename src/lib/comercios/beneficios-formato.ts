@@ -1,7 +1,26 @@
 import type { TipoBeneficioCodigo } from '@/lib/supabase/database.types'
 
-/** Texto amigable para mostrar un beneficio en el portal de miembros. */
-export function formatearBeneficio(tipoCodigo: TipoBeneficioCodigo, valor: number | null): string {
+/** Lo que sigue al precio final en la ficha: «$22.900 precio de socio». */
+export const PRECIO_DE_SOCIO = 'precio de socio'
+
+/** El precio final que se enseña, o `null` si se enseña el descuento. Solo «monto fijo» puede llevarlo. */
+function precioVisible(tipoCodigo: TipoBeneficioCodigo, precioSocio: number | null | undefined): string | null {
+  const precio = Number(precioSocio ?? 0)
+  return tipoCodigo === 'monto_fijo' && precio > 0 ? `$${precio.toLocaleString('es-CO')}` : null
+}
+
+/**
+ * Texto amigable para mostrar un beneficio en el portal de miembros.
+ * `precioSocio` (`promociones.precio_socio`): el administrador eligió enseñar
+ * lo que paga el socio y no cuánto se le descuenta.
+ */
+export function formatearBeneficio(
+  tipoCodigo: TipoBeneficioCodigo,
+  valor: number | null,
+  precioSocio?: number | null,
+): string {
+  const precio = precioVisible(tipoCodigo, precioSocio)
+  if (precio) return `${precio} ${PRECIO_DE_SOCIO}`
   switch (tipoCodigo) {
     case 'porcentaje':
       return `${valor ?? 0}% de descuento`
@@ -32,12 +51,18 @@ export function formatearBeneficio(tipoCodigo: TipoBeneficioCodigo, valor: numbe
  * quien la consume le pone además el icono del descuento al lado. «20%» en ese
  * sitio no es ambiguo; «20% de descuento» solo repite lo que ya se sabe.
  *
+ * Con el precio final, «A $22.900»: sin la «A» se leería como un descuento de
+ * $22.900, que es lo que dice esa misma insignia en las demás.
+ *
  * Función pura: se prueba sin DOM.
  */
 export function formatearBeneficioCorto(
   tipoCodigo: TipoBeneficioCodigo,
   valor: number | null,
+  precioSocio?: number | null,
 ): string {
+  const precio = precioVisible(tipoCodigo, precioSocio)
+  if (precio) return `A ${precio}`
   switch (tipoCodigo) {
     case 'porcentaje':
       return `${valor ?? 0}%`

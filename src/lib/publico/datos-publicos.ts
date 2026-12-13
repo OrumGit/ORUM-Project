@@ -434,7 +434,7 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
     // La forma CORTA («10%», «2x1»): en la tarjeta del directorio la frase
     // entera partía en dos líneas y el propietario la quería breve. La ficha
     // sigue diciendo «10% de descuento».
-    beneficioPorComercio.set(p.comercio_id, formatearBeneficioCorto(tipoCodigo, p.valor))
+    beneficioPorComercio.set(p.comercio_id, formatearBeneficioCorto(tipoCodigo, p.valor, p.precio_socio))
   }
 
   const categoriasPorComercio = new Map<number, CategoriaDeComercio[]>()
@@ -753,7 +753,7 @@ async function leerFichaPublica(id: number): Promise<FichaPublica | null> {
         .filter((p) => esPromocionVigente(p.activo, p.fecha_inicio, p.fecha_fin, hoy))
         .flatMap((p) => {
           const codigo = codigoTipo.get(p.tipo_beneficio_id)
-          return codigo ? [formatearBeneficio(codigo, p.valor)] : []
+          return codigo ? [formatearBeneficio(codigo, p.valor, p.precio_socio)] : []
         }),
     ),
   )

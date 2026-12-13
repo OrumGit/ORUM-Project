@@ -59,6 +59,7 @@ type Promocion = {
   tipo_beneficio_id: number
   dias_semana: number[] | null
   franjas_horarias?: unknown
+  precio_socio?: number | null
 }
 
 type Parte = 'datos' | 'ventas' | 'sucursales' | 'promociones' | 'imagenes' | 'resenas'
@@ -217,7 +218,13 @@ export default async function FichaComercioPage({
       header: 'Valor',
       numeric: true,
       width: '110px',
-      cell: (p) => (p.valor === null ? '—' : p.valor.toLocaleString('es-CO')),
+      // Con precio final, lo que ve el socio: se dice que es un precio.
+      cell: (p) =>
+        p.precio_socio
+          ? `A $${p.precio_socio.toLocaleString('es-CO')}`
+          : p.valor === null
+            ? '—'
+            : p.valor.toLocaleString('es-CO'),
     },
     {
       key: 'activo',

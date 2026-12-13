@@ -27,7 +27,7 @@ import { asuntoDelTitulo } from './titulo-beneficio'
 export type BeneficioSocio = {
   id: number
   tipo: TipoBeneficioCodigo
-  /** «10% de descuento», «Regalo». */
+  /** «10% de descuento», «Regalo», «$22.900 precio de socio». */
   valor: string
   /** «Brunch», «Bebida GRATIS»; vacío si el título no añade nada. */
   asunto: string
@@ -57,6 +57,8 @@ export type FilaPromocionFicha = {
   restricciones: string | null
   /** Sin la migración de franjas, `select('*')` no la trae. */
   franjas_horarias?: unknown
+  /** Igual: opcional hasta aplicar la migración 20261213120000. */
+  precio_socio?: number | null
 }
 
 /**
@@ -74,7 +76,7 @@ export function armarBeneficiosFicha(
     .flatMap((p) => {
       const tipo = codigoTipo.get(p.tipo_beneficio_id)
       if (!tipo) return []
-      const valor = formatearBeneficio(tipo, p.valor)
+      const valor = formatearBeneficio(tipo, p.valor, p.precio_socio)
       const franjas = normalizarFranjas(p.franjas_horarias)
       return [
         {

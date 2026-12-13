@@ -346,6 +346,22 @@ describe('mensajes', () => {
     }
   })
 
+  it('con el precio final elegido, la plantilla lo dice (una sola vez)', () => {
+    const combo = { promocionId: 999, tipoBeneficio: 'monto_fijo', valor: 9100, precioSocio: 22900 }
+    const m = armarMensaje(cand({ ...combo, tituloBeneficio: 'Combo 3 mini burgers' }), a('15:00'), 0)
+    expect(m.cuerpo).toContain('Combo 3 mini burgers a $22.900')
+    const ya = armarMensaje(cand({ ...combo, tituloBeneficio: 'Combo x $22.900' }), a('15:00'), 0)
+    expect(ya.cuerpo.match(/22\.900/g)).toHaveLength(1)
+  })
+
+  it('un mensaje propio que dice otro precio final ya no vale', () => {
+    const propio = MENSAJES_PROPIOS[124]
+    const combo = (precioSocio: number) =>
+      cand({ promocionId: 124, tipoBeneficio: 'monto_fijo', valor: 9100, dias: [6, 7], franjas: null, precioSocio })
+    expect(mensajeSigueValiendo(propio, combo(22900))).toBe(true)
+    expect(mensajeSigueValiendo(propio, combo(24900))).toBe(false)
+  })
+
   it('recortar', () => {
     expect(recortar('hola', 10)).toBe('hola')
     const r = recortar('uno dos tres cuatro cinco seis siete', 20)

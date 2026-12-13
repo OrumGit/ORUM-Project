@@ -7,6 +7,21 @@
   gap: var(--space-3);
 }
 
+.eleccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Como la etiqueta de un `Field`: aquí nombra un grupo, no un campo. */
+.pregunta {
+  margin: 0;
+  font-size: var(--t-callout-size);
+  line-height: var(--t-callout-leading);
+  font-weight: 600;
+  color: var(--text);
+}
+
 .cuenta {
   margin: 0;
   font-size: var(--t-footnote-size);

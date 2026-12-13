@@ -113,6 +113,7 @@ export default async function ComerciosHomePage() {
       titulo: p.titulo,
       tipoCodigo: codigoPorTipoId.get(p.tipo_beneficio_id)!,
       valor: p.valor,
+      precioSocio: p.precio_socio ?? null,
       // Vigente por fechas, pero puede no tocar hoy, o no a esta hora: se ve
       // apagada, con el aviso. La acción de la venta lo vuelve a comprobar.
       disponibleHoy: aplicaAhora(p.dias_semana, franjasDe(p), ahora),
@@ -154,6 +155,7 @@ export default async function ComerciosHomePage() {
                     titulo: p.titulo,
                     tipoCodigo: codigoPorTipoId.get(p.tipo_beneficio_id)!,
                     valor: p.valor,
+                    precioSocio: p.precio_socio ?? null,
                     diasSemana: p.dias_semana,
                     franjas: franjasDe(p),
                     restricciones: p.restricciones,

@@ -16,6 +16,8 @@ export type PromocionLateral = {
   titulo: string
   tipoCodigo: TipoBeneficioCodigo
   valor: number | null
+  /** El precio final, si es lo que se le enseña al socio. */
+  precioSocio: number | null
   diasSemana: number[] | null
   franjas: FranjasPromocion
   restricciones: string | null
@@ -45,7 +47,7 @@ export function ListaPromociones({
           <li key={p.id} className={styles.promocion}>
             {/* La cifra corta de las tarjetas del directorio («10%», «2x1»). */}
             <span className={styles.promocionValor}>
-              {formatearBeneficioCorto(p.tipoCodigo, p.valor)}
+              {formatearBeneficioCorto(p.tipoCodigo, p.valor, p.precioSocio)}
             </span>
             <span className={styles.promocionTitulo}>
               {p.titulo}

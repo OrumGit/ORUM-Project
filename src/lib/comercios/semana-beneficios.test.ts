@@ -242,6 +242,7 @@ describe('textos', () => {
   })
   it('parte la cifra del resto', () => {
     expect(partirValor('20% de descuento')).toEqual({ cifra: '20%', resto: 'de descuento' })
+    expect(partirValor('$22.900 precio de socio')).toEqual({ cifra: '$22.900', resto: 'precio de socio' })
     expect(partirValor('2x1')).toEqual({ cifra: '2x1', resto: '' })
   })
   it('las condiciones, una por línea y sin viñetas', () => {

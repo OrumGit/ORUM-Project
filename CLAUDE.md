@@ -1485,6 +1485,25 @@ descuenta», con un «Precio normal» opcional al lado que NO se guarda (sin
 más de la mitad pregunta si se escribió el precio final y ofrece el
 descuento correcto. Avisa, no bloquea. Lógica pura y probada en
 `lib/comercios/monto-fijo.ts`. Vista previa: `/dev/panel-movil?f=promocion-monto`.
+**Y el administrador elige QUÉ VE EL SOCIO** (13/12/2026: «no quiere que
+aparezca el valor del beneficio, por ejemplo 9.100; que se vea el descuento o
+el valor final que pagará el socio»): «El descuento» («$9.100 de descuento»)
+o «El precio final» («$22.900 *precio de socio*»; en la tarjeta del
+directorio, «A $22.900», porque sin la «A» se leería como un descuento).
+Columna `promociones.precio_socio`
+(`supabase/migrations/20261213120000_promociones_precio_socio.sql`, SE APLICA
+A MANO): `null` = el descuento. Con el precio final se escriben el precio
+normal y el del socio, y el descuento sale de la resta (`cuentaPrecio`); al
+cambiar de opción, lo escrito se convierte. **`valor` es SIEMPRE el
+descuento**: es lo que restan la caja, `fn_validar_venta` y Métricas, que no
+miran `precio_socio`. La caja dice «El socio paga $22.900» y que en la compra
+va el precio NORMAL, y avisa si se teclea menos (se restaría dos veces). Se
+pinta con `formatearBeneficio`/`formatearBeneficioCorto(tipo, valor,
+precio_socio)`: **una pantalla nueva que enseñe un beneficio les pasa los
+tres**. Sin la migración el código aguanta (`escribirConOpcionales`): solo
+avisa al guardar con el precio final. Vistas previas:
+`/dev/panel-movil?f=promocion-precio`, `?f=venta-precio` y
+`/dev/beneficios?caso=precio`. Sin probar con sesión real.
 
 **Los beneficios del Portal Público SE LEEN** (27/11/2026: «que los
 usuarios que no son miembros también puedan ver los beneficios, pero no las

@@ -558,6 +558,11 @@ export type Database = {
            * entonces `select('*')` no la trae. Se lee SIEMPRE con `normalizarFranjas`.
            */
           franjas_horarias?: { dias: number[]; desde: string; hasta: string }[] | null
+          /**
+           * Monto fijo: el precio final que se enseña en vez del descuento; `null` = el descuento.
+           * Opcional en el tipo: la migración 20261213120000 se aplica a mano.
+           */
+          precio_socio?: number | null
           activo: boolean
           created_at: Timestamp
           updated_at: Timestamp
@@ -576,6 +581,7 @@ export type Database = {
           dias_semana?: number[] | null
           restricciones?: string | null
           franjas_horarias?: { dias: number[]; desde: string; hasta: string }[] | null
+          precio_socio?: number | null
           activo?: boolean
           created_at?: Timestamp
           updated_at?: Timestamp
