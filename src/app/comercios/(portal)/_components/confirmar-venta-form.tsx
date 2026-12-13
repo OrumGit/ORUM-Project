@@ -407,6 +407,7 @@ export function ConfirmarVentaForm({
         size="lg"
         pildora
         fullWidth
+        className={styles.cobrar}
         loading={pending}
         icon={<Receipt size={17} />}
       >

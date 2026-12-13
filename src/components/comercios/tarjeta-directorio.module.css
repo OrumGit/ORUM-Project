@@ -130,6 +130,15 @@
   overflow: hidden;
 }
 
+/* Una palabra más larga que su renglón se parte con guion y por sílaba
+   («Natural-mente»), no por donde caiga. Solo las de 11 letras o más. */
+.nombre,
+.detalle {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 11 4 4;
+}
+
 .beneficio {
   display: inline-flex;
   align-items: center;
@@ -141,6 +150,26 @@
   color: var(--brand);
 }
 
+/* Un precio («A $22.900») no se parte en dos renglones: en el teléfono, con
+   dos tarjetas por fila, ocupa también el sitio del icono (13/12/2026). */
+@media (max-width: 420px) {
+  .beneficio[data-largo] .candado {
+    display: none;
+  }
+}
+
+/* En los teléfonos estrechos (hasta unos 375 px de pantalla) al texto le
+   quedaban entre 48 y 70 px junto al logotipo y los nombres se partían por la
+   mitad («Absur-do»): el logotipo va encima. Con `@media` y no `@container`: los
+   dos portales miden distinto su `contenido` con la misma pantalla, y en el
+   teléfono no hay barra lateral que cambie el ancho útil. */
+@media (max-width: 380px) {
+  .cuerpo {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /*
   EL DESENFOQUE. `user-select: none` para que no baste con seleccionar y
   copiar; no es seguridad —el texto está en el HTML—, es el gesto del
@@ -149,6 +178,7 @@
 /* El beneficio legible del socio: el mismo tamaño y oro que el
    desenfocado, sin el desenfoque. */
 .legible {
+  white-space: nowrap;
   font-size: var(--t-caption-size);
   font-weight: 600;
   color: var(--brand);

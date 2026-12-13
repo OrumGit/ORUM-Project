@@ -721,6 +721,9 @@
   z-index: 1;
 
   display: grid;
+  /* `minmax(0, …)`: un importe de siete cifras ensanchaba la columna y sacaba
+     el total y el botón de la ventana en un teléfono de 320 px. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   margin: 0 calc(-1 * var(--pad-ventana)) calc(-1 * var(--space-5));
   padding: var(--space-4) var(--pad-ventana) var(--space-5);
@@ -731,6 +734,7 @@
 
 .resumen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
 }
@@ -740,7 +744,9 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
+  /* Un importe largo en una ventana estrecha baja de renglón, a la derecha. */
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
 }
 
 .resumenFila {
@@ -750,7 +756,7 @@
 }
 
 .resumen dd {
-  margin: 0;
+  margin: 0 0 0 auto;
   white-space: nowrap;
 }
 
@@ -781,6 +787,12 @@
   -webkit-font-smoothing: auto;
 }
 
+/* A todo el ancho, el relleno lateral de la píldora no se ve: se le quita
+   para que quepa «Cobrar $ 1.000.000» en la ventana más estrecha. */
+.pieVenta .cobrar {
+  padding-inline: var(--space-3);
+}
+
 /* ==========================================================================
    AL LADO  ·  las promociones vigentes y la ayuda
    ========================================================================== */
@@ -809,6 +821,13 @@
   padding-block: var(--space-3);
 }
 
+/* Con alguna cifra larga, la cifra va encima de su título (lo decide
+   `ListaPromociones`). */
+.promociones[data-apilada] .promocion {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
 .promocion:first-child {
   padding-top: 0;
 }
@@ -821,8 +840,6 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-/* La cifra, en el serif y en el oro de texto del portal. 22px y peso 600:
-   texto grande, así que el 4,93:1 de `--gold-650` sobre blanco sobra. */
 /* La promoción y, debajo, lo que el cajero tiene que leer de ella. */
 .conAvisos {
   display: flex;
@@ -830,6 +847,8 @@
   gap: var(--space-3);
 }
 
+/* La cifra, en el serif y en el oro de texto del portal. 22px y peso 600:
+   texto grande, así que el 4,93:1 de `--gold-650` sobre blanco sobra. */
 .promocionValor {
   font-family: var(--font-display);
   font-size: var(--t-title-2-size);
@@ -837,7 +856,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--brand);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   -webkit-font-smoothing: auto;
 }
 
@@ -845,7 +864,7 @@
   font-size: var(--t-callout-size);
   line-height: 1.45;
   color: var(--text);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .promocionDias {

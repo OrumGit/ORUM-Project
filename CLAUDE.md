@@ -1504,6 +1504,13 @@ tres**. Sin la migración el código aguanta (`escribirConOpcionales`): solo
 avisa al guardar con el precio final. Vistas previas:
 `/dev/panel-movil?f=promocion-precio`, `?f=venta-precio` y
 `/dev/beneficios?caso=precio`. Sin probar con sesión real.
+Un precio ocupa más que «10%», y al revisarlo salieron fallos que ya estaban:
+en la tarjeta del directorio el beneficio no se parte (en el teléfono uno
+largo, `data-largo`, usa el sitio del icono) y hasta ~375 px de pantalla el
+logotipo va ENCIMA del nombre (al lado, los nombres se partían por la mitad);
+en «Tus promociones» de la caja, si una cifra pasa de 7 caracteres todas van
+encima de su título (`data-apilada`); las opciones largas de `SelectMenu`
+bajan de renglón en vez de sacar una barra horizontal.
 
 **Los beneficios del Portal Público SE LEEN** (27/11/2026: «que los
 usuarios que no son miembros también puedan ver los beneficios, pero no las

@@ -63,7 +63,8 @@ export function TarjetaDirectorio({
           {detalle && <span className={estilos.detalle}>{detalle}</span>}
           {comercio.beneficioDestacado &&
             (beneficioLegible(socio) ? (
-              <span className={estilos.beneficio}>
+              // «A $22.900»: en el teléfono necesita el sitio del icono.
+              <span className={estilos.beneficio} data-largo={comercio.beneficioDestacado.length > 7 || undefined}>
                 <TicketPercent size={13} aria-hidden="true" className={estilos.candado} />
                 {/* La cifra va sola («10%»): el icono y el sitio ya dicen que
                     es un descuento. El lector de pantalla no ve el icono. */}

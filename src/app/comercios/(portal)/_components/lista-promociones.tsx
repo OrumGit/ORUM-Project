@@ -38,16 +38,19 @@ export function ListaPromociones({
   ahoraServidor: string
 }) {
   const instante = useInstanteAlMinuto() ?? new Date(ahoraServidor)
+  const cifras = promociones.map((p) => formatearBeneficioCorto(p.tipoCodigo, p.valor, p.precioSocio))
 
   return (
-    <ul className={styles.promociones}>
-      {promociones.map((p) => {
+    // Una cifra larga («A $22.900») no cabe en la columna y se partía: entonces
+    // TODAS van encima de su título, para que la lista siga alineada.
+    <ul className={styles.promociones} data-apilada={cifras.some((c) => c.length > 7) || undefined}>
+      {promociones.map((p, i) => {
         const estado = estadoPromocion(p.diasSemana, p.franjas, instante)
         return (
           <li key={p.id} className={styles.promocion}>
             {/* La cifra corta de las tarjetas del directorio («10%», «2x1»). */}
             <span className={styles.promocionValor}>
-              {formatearBeneficioCorto(p.tipoCodigo, p.valor, p.precioSocio)}
+              {cifras[i]}
             </span>
             <span className={styles.promocionTitulo}>
               {p.titulo}

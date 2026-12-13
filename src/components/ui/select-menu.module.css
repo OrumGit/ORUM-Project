@@ -111,6 +111,15 @@
   overscroll-behavior: contain;
 }
 
+/* Un nombre largo baja de renglón: en una sola línea se salía del menú y la
+   lista sacaba una barra horizontal (13/12/2026). */
+.lista > button {
+  padding-block: var(--space-2);
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: left;
+}
+
 /* En táctil, filas más altas: el mínimo de un objetivo es `--tap-min`. */
 @media (pointer: coarse) {
   .lista > * {
