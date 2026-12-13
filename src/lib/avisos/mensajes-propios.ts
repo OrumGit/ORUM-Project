@@ -269,13 +269,13 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
     // JUAN CABAL | Fisioterapia y Rendimiento Físico · Masaje de descarga premium
     titulo: "💪 Masaje de descarga a $110.000",
     cuerpo: "Tus músculos lo piden: masaje de descarga premium en Juan Cabal a $110.000 (antes $150.000).",
-    segun: {"tipo": "monto_fijo", "valor": 110000, "dias": null, "franjas": null},
+    segun: {"tipo": "monto_fijo", "valor": 40000, "dias": null, "franjas": null},
   },
   62: {
     // JUAN CABAL | Fisioterapia y Rendimiento Físico · Entrenamiento personalizado semi privado
     titulo: "🏋️ 4 semanas de entreno a $220.000",
     cuerpo: "Entrenamiento semiprivado (máximo 3 personas) en Juan Cabal: primer ciclo a $220.000, antes $260.000.",
-    segun: {"tipo": "monto_fijo", "valor": 220000, "dias": null, "franjas": null},
+    segun: {"tipo": "monto_fijo", "valor": 40000, "dias": null, "franjas": null},
   },
   63: {
     // Koko y Menta · 10% de descuento en toda la carta
@@ -415,13 +415,13 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
     // JUAN CABAL | Fisioterapia y Rendimiento Físico · Entrenamiento privado 1a1 5 días a la semana
     titulo: "🔥 Plan completo 1 a 1 a $400.000",
     cuerpo: "5 días de entreno privado, plan de alimentación y un masaje de descarga al mes en Juan Cabal.",
-    segun: {"tipo": "monto_fijo", "valor": 400000, "dias": null, "franjas": null},
+    segun: {"tipo": "monto_fijo", "valor": 60000, "dias": null, "franjas": null},
   },
   88: {
     // JUAN CABAL | Fisioterapia y Rendimiento Físico · Entrenamiento privado 1a1 3 días a la semana.
     titulo: "🏋️ Tu entrenador, solo para ti",
     cuerpo: "Entrenamiento privado 1 a 1, 3 días por semana, a $320.000 por ser ORUM. Empieza esta semana.",
-    segun: {"tipo": "monto_fijo", "valor": 320000, "dias": null, "franjas": null},
+    segun: {"tipo": "monto_fijo", "valor": 40000, "dias": null, "franjas": null},
   },
   89: {
     // Lake Park · 15% de descuento en toda la carta
@@ -639,7 +639,7 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
     // Mundo Alitas · 3 mini burger + Cocacola x 22.900
     titulo: "🍔 3 mini burgers + Coca-Cola x $22.900",
     cuerpo: "Combo de fin de semana en Mundo Alitas a $22.900 (antes $32.000).",
-    segun: {"tipo": "monto_fijo", "valor": 22900, "dias": [6, 7], "franjas": null},
+    segun: {"tipo": "monto_fijo", "valor": 9100, "dias": [6, 7], "franjas": null},
   },
   126: {
     // NewApple · Bono regalo x 30.000
@@ -651,7 +651,7 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
     // Fun Bakery · Caja 3 galletas x 31.000
     titulo: "🍪 3 galletas de autor x $31.000",
     cuerpo: "La caja de 3 galletas de Fun Bakery sale a $31.000 (antes $35.000). Para compartir… o no.",
-    segun: {"tipo": "monto_fijo", "valor": 31000, "dias": null, "franjas": null},
+    segun: {"tipo": "monto_fijo", "valor": 4000, "dias": null, "franjas": null},
   },
   128: {
     // Fun Bakery · 10% descuento en bebidas

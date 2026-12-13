@@ -63,10 +63,10 @@ const PLANES = [
   { id: 2, nombre: 'Membresía semestral', precio: 70000 },
 ]
 const TIPOS = [
-  { id: 1, codigo: 'porcentaje', nombre: 'Descuento en porcentaje' },
-  { id: 2, codigo: 'monto_fijo', nombre: 'Descuento fijo' },
-  { id: 3, codigo: 'dos_por_uno', nombre: '2x1' },
-  { id: 4, codigo: 'regalo', nombre: 'Regalo' },
+  { id: 1, codigo: 'porcentaje', nombre: 'Descuento por porcentaje' },
+  { id: 2, codigo: 'dos_por_uno', nombre: '2x1' },
+  { id: 3, codigo: 'monto_fijo', nombre: 'Monto fijo' },
+  { id: 4, codigo: 'regalo', nombre: 'Regalo/cortesía' },
 ]
 const FOTO = '/icons/socio-512.png'
 
@@ -257,6 +257,26 @@ const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPan
             { dias: [2, 3], desde: '08:00', hasta: '09:30' },
             { dias: [6, 7], desde: '00:00', hasta: '23:59' },
           ],
+        }}
+      />
+    ),
+  },
+  'promocion-monto': {
+    titulo: 'Promoción de monto fijo',
+    contenido: (
+      <PromocionForm
+        comercioId={1}
+        tipos={TIPOS}
+        promocion={{
+          id: 2,
+          titulo: 'Masaje de descarga',
+          descripcion: 'Precio normal $150.000.',
+          tipo_beneficio_id: 3,
+          valor: 110000,
+          fecha_inicio: null,
+          fecha_fin: null,
+          dias_semana: null,
+          restricciones: null,
         }}
       />
     ),

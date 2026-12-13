@@ -1,0 +1,31 @@
+/* La cuenta de un beneficio de monto fijo (12/12/2026): los dos campos y,
+   debajo, lo que leerá y pagará el socio. */
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cuenta {
+  margin: 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-leading);
+  color: var(--text-2);
+}
+
+.cuenta b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.aviso p {
+  margin: 0;
+}

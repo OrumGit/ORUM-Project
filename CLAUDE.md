@@ -1474,6 +1474,17 @@ el cierre» es 23:59), hasta `MAX_FRANJAS` (6) y sin cruzarse el mismo día.
   no) y la escritura (`escribirConFranjas`) reintenta sin ella; solo si la
   promoción LLEVA franjas avisa de que falta aplicarla.
 
+**En «Monto fijo», el valor es LO QUE SE DESCUENTA** (12/12/2026). Las seis
+promociones de ese tipo en producción tenían el precio final («$110.000» en
+un masaje de $150.000): el socio leía «$110.000 de descuento» y la caja
+habría cobrado $40.000. Se corrigieron los valores, y el formulario
+(`CampoMontoFijo`) ya no dice «Monto del beneficio» sino «Cuánto se
+descuenta», con un «Precio normal» opcional al lado que NO se guarda (sin
+`name`): debajo dice qué leerá y cuánto pagará el socio, y si se descuenta
+más de la mitad pregunta si se escribió el precio final y ofrece el
+descuento correcto. Avisa, no bloquea. Lógica pura y probada en
+`lib/comercios/monto-fijo.ts`. Vista previa: `/dev/panel-movil?f=promocion-monto`.
+
 **Los beneficios del Portal Público SE LEEN** (27/11/2026: «que los
 usuarios que no son miembros también puedan ver los beneficios, pero no las
 reseñas ni nada de eso que pueda perjudicar al negocio; guarda la lógica de

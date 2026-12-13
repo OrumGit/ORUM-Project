@@ -26,6 +26,7 @@ import {
   type PromocionState,
 } from '../../../promociones-actions'
 import styles from '@/styles/formulario.module.css'
+import { CampoMontoFijo } from './campo-monto-fijo'
 import { EditorFranjas } from './editor-franjas'
 
 type TipoOpcion = { id: number; codigo: string; nombre: string }
@@ -54,7 +55,7 @@ const ETIQUETAS: Record<string, string> = {
   descripcion: 'Descripción',
   restricciones: 'Condiciones y restricciones',
   tipo_beneficio_id: 'Tipo de beneficio',
-  valor: 'Valor del beneficio',
+  valor: 'Cuánto se descuenta',
   fecha_inicio: 'Fecha de inicio',
   fecha_fin: 'Fecha de fin',
 }
@@ -65,7 +66,7 @@ function reglasPara(tipos: TipoOpcion[]) {
     const tipo = tipos.find((t) => String(t.id) === todos.tipo_beneficio_id)
     if (!tipo || TIPOS_SIN_VALOR.has(tipo.codigo)) return null
     if (v.trim() === '') {
-      return tipo.codigo === 'porcentaje' ? 'Escribe el porcentaje de descuento.' : 'Escribe el monto del beneficio.'
+      return tipo.codigo === 'porcentaje' ? 'Escribe el porcentaje de descuento.' : 'Escribe cuánto se descuenta.'
     }
     return tipo.codigo === 'porcentaje' ? porcentaje(v, todos) : precio()(v, todos)
   }
@@ -109,6 +110,11 @@ export function PromocionForm({
   const requiereValor = tipoSeleccionado
     ? !TIPOS_SIN_VALOR.has(tipoSeleccionado.codigo)
     : true
+
+  // Controlado porque el monto fijo hace la cuenta con él (`CampoMontoFijo`).
+  const [valor, setValor] = useState(
+    promocion?.valor == null ? '' : promocion.valor.toLocaleString('es-CO'),
+  )
 
   const sinTipos = tipos.length === 0
   const v = useValidacion(reglasPara(tipos))
@@ -173,19 +179,20 @@ export function PromocionForm({
             />
           </Field>
 
-          {requiereValor && (
-            <Field
-              label={esPorcentaje ? 'Porcentaje de descuento' : 'Monto del beneficio'}
-              help={esPorcentaje ? 'Entre 1 y 100.' : 'En pesos colombianos. Puedes escribirlo con puntos: 20.000.'}
-              error={v.error('valor')}
-            >
+          {requiereValor && esPorcentaje && (
+            <Field label="Porcentaje de descuento" help="Entre 1 y 100." error={v.error('valor')}>
               <Input
                 name="valor"
                 inputMode="decimal"
                 numeric
-                defaultValue={promocion?.valor ?? ''}
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
               />
             </Field>
+          )}
+
+          {requiereValor && !esPorcentaje && (
+            <CampoMontoFijo valor={valor} alCambiar={setValor} error={v.error('valor')} />
           )}
 
           <div className={styles.pareja}>
