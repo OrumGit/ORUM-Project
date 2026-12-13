@@ -328,7 +328,7 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
   },
   71: {
     // Armor Tech · 20 % de descuento
-    titulo: "📱 Tu iPhone merece cariño",
+    titulo: "📱 Tu celular merece cariño",
     cuerpo: "Cases, vidrios y más accesorios con 20% de descuento en Armor Tech.",
     segun: {"tipo": "porcentaje", "valor": 20, "dias": null, "franjas": null},
   },
