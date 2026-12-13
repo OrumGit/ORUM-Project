@@ -45,6 +45,8 @@ type Props = {
   favoritos?: number[]
   /** Entre el banner y los filtros (el aviso de la última novedad del socio). */
   aviso?: ReactNode
+  /** La hora de la petición (ISO): «Disponible ahora» filtra ya en el servidor. */
+  ahoraServidor?: string
 }
 
 export function DirectorioComercios({
@@ -55,6 +57,7 @@ export function DirectorioComercios({
   socio = false,
   favoritos,
   aviso,
+  ahoraServidor,
 }: Props) {
   /*
     SIN `<Suspense>` alrededor, a propósito. `useSearchParams` solo exige esa
@@ -72,6 +75,7 @@ export function DirectorioComercios({
       bajada={bajada}
       socio={socio}
       aviso={aviso}
+      ahoraServidor={ahoraServidor}
     />
   )
 

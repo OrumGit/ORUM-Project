@@ -41,6 +41,7 @@ export default async function VistaPreviaDirectorioSocio({
           bajada="Vista previa con el catálogo real y sin sesión."
           socio
           favoritos={[]}
+          ahoraServidor={new Date().toISOString()}
           aviso={top === '0' ? undefined : <TopComerciosSocio key="top" top={{ ventas, calificados: [] }} />}
         />
       </main>

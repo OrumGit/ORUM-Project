@@ -7,6 +7,7 @@ import {
   ahoraEnBogota,
   DIA_FESTIVOS,
   estadoAhora,
+  festivoSinHorario,
   partesEstado,
   semanaCompleta,
   sinCortarHoras,
@@ -90,6 +91,12 @@ export function HorarioSede({
 
   const estado = instante ? estadoAhora(horario, instante) : null
   const partes = estado ? partesEstado(estado) : null
+  /* Hoy es festivo y la sede no dijo qué hace en festivos: se lee su día de la
+     semana, y se avisa de que puede no ser así. */
+  const avisoFestivo =
+    instante && festivoSinHorario(horario, instante) ? (
+      <span className={estilos.festivo}>Hoy es festivo: el horario puede cambiar.</span>
+    ) : null
   const semana = semanaCompleta(horario, instante ? ahoraEnBogota(instante).fecha : null)
 
   return (
@@ -116,6 +123,7 @@ export function HorarioSede({
           Ver horario
           <ChevronRight size={14} aria-hidden="true" className={estilos.verIcono} />
         </button>
+        {avisoFestivo}
       </p>
 
       <Overlay
@@ -134,6 +142,7 @@ export function HorarioSede({
                 {partes.detalle && (
                   <span className={estilos.ahoraDetalle}>{sinCortarHoras(partes.detalle)}</span>
                 )}
+                {avisoFestivo}
               </span>
             </p>
           )}

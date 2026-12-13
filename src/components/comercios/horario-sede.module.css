@@ -29,6 +29,13 @@
   color: var(--text-3);
 }
 
+/* Solo en un festivo sin regla propia: un renglón aparte, discreto. */
+.festivo {
+  display: block;
+  font-size: var(--t-footnote-size);
+  color: var(--text-3);
+}
+
 /* La palabra lleva el color; el texto la dice igual. */
 .palabra {
   font-weight: 600;

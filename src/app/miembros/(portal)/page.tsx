@@ -85,6 +85,7 @@ export default async function MiembrosHomePage() {
       bajada="Elige dónde usar tu membresía: muestra tu carnet en la caja y el descuento es tuyo al momento."
       socio
       favoritos={favoritos}
+      ahoraServidor={new Date().toISOString()}
       aviso={
         <>
           {avisos && <PreguntaAvisos preferencias={avisos} />}

@@ -112,7 +112,7 @@ export default async function VistaPreviaBeneficios() {
                   <AdornoEstrella />
                   Tus beneficios ORUM
                 </p>
-                <BeneficiosSocio beneficios={BENEFICIOS} />
+                <BeneficiosSocio beneficios={BENEFICIOS} horarios={[HORARIO]} />
               </div>
             }
           />

@@ -1254,7 +1254,12 @@ antes se daba por abierta y 37 de 75 comercios salían a cualquier hora,
 restaurantes a las 3 a. m. incluidos (lo reportó un socio). Un comercio sin
 horario sigue en el directorio; solo no sale con «Disponible ahora» hasta que
 se le cargue. Los AVISOS de beneficios siguen dándola por abierta (el valor
-por defecto, `'abierta'`): no se cambió sin que se pidiera. El catálogo trae `sedes` (ciudad +
+por defecto, `'abierta'`): no se cambió sin que se pidiera. **Y el primer
+pintado ya sale filtrado** (12/12/2026): el Inicio pasa `ahoraServidor` (la
+hora de la petición) y el navegador sigue con la suya; antes, al abrir con
+`?ahora=1` salían un instante todos los comercios. `useInstanteAlMinuto`
+avisa justo al cambiar el minuto y al VOLVER a la app (`visibilitychange`,
+`pageshow`). El catálogo trae `sedes` (ciudad +
 horario, `leerHorariosDeSucursales`; clave `publico-catalogo-v5`) y el
 Portal Público también las recibe vacías.
 
@@ -1380,7 +1385,10 @@ función `reemplazar_horario_sucursal` (`service_role`), que además toca
   `horario-formulario.ts` y `horario-datos.ts` (lectura tolerante: sin la
   tabla devuelve vacío, nunca lanza). **TODO es hora de Colombia**
   (`ahoraEnBogota`), nunca la del navegador ni la del servidor. Un festivo usa
-  la fila 8; sin esa fila, se rige por su día de la semana.
+  la fila 8; sin esa fila, se rige por su día de la semana. Y entonces
+  la ficha y la ventana avisan «Hoy es festivo: el horario puede cambiar.»
+  (`festivoSinHorario`, 12/12/2026): casi ninguna sede tiene su regla de
+  festivos.
 - **Se edita solo en el panel** (`EditorHorario`, dentro de `SucursalForm`, que
   manda el JSON en el campo oculto `horario`). El comercio NO lo edita desde
   «Mi negocio» (decisión del propietario; posible fase posterior). El editor
@@ -1504,7 +1512,14 @@ BAJAN al siguiente (09/12/2026: era una rejilla con los días en `auto` y,
 con «Martes, miércoles, sábado y domingo», «Todo el día» se partía palabra
 a palabra y se salía de la tarjeta; la vista previa del panel tenía el
 mismo fallo)—; y
-«Condiciones: …» pequeño y gris. **No vuelvas al recuadro hundido, al
+«Condiciones: …» pequeño y gris. **Desde el 12/12/2026 ese estado mira también el LOCAL**
+(`disponibilidadEnFicha`, `lib/comercios/disponibilidad-ficha.ts`, pura y
+probada; `BeneficiosSocio` recibe `horarios`): no dice «Disponible hoy» junto
+a una sede que dice «Cerrado ahora», sino «Hoy desde las 3:30 p. m. · el
+local está cerrado ahora» —la primera hora de hoy en que coinciden la
+promoción y alguna sede— o «Hoy no disponible · el local está cerrado». Una
+sede sin horario cargado no cambia nada: la ficha no inventa un «cerrado».
+**No vuelvas al recuadro hundido, al
 rótulo «CUÁNDO PUEDES USARLO» en versales, a la píldora con punto ni a la
 negrita.** La caja del comercio sigue con el texto corto del cajero
 (`textoEstadoPromocion`). Entre beneficios, un filo fino. El título de una

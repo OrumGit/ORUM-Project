@@ -94,9 +94,19 @@ type Props = {
   socio: boolean
   /** Lo que va entre el banner y los filtros: el aviso de la última novedad (portal del socio). */
   aviso?: ReactNode
+  /** La hora de la petición (ISO), para «Disponible ahora» en el primer pintado. */
+  ahoraServidor?: string
 }
 
-export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio, aviso }: Props) {
+export function DirectorioInteractivo({
+  base,
+  directorio,
+  titulo,
+  bajada,
+  socio,
+  aviso,
+  ahoraServidor,
+}: Props) {
   /*
     LOS FILTROS SE LEEN SOLO CUANDO LA URL ES LA DEL DIRECTORIO (bug del
     03/10/2026). Al tocar un comercio, la ficha se abre ENCIMA como ruta
@@ -145,8 +155,11 @@ export function DirectorioInteractivo({ base, directorio, titulo, bajada, socio,
   )
 
   /* El minuto de «Disponible ahora»: el catálogo sale de caché, así que la
-     hora la pone el navegador (`null` en el servidor: ahí no filtra aún). */
-  const instante = useInstanteAlMinuto()
+     hora la pone el navegador. En el primer pintado vale la del servidor
+     (12/12/2026): sin ella, al abrir con el filtro puesto salían un instante
+     TODOS los comercios, también los cerrados. */
+  const instanteVivo = useInstanteAlMinuto()
+  const instante = instanteVivo ?? (ahoraServidor ? new Date(ahoraServidor) : null)
 
   const filtrados = filtrarDirectorio(directorio.comercios, filtros, categoriaDe, instante)
   const comercios = idsFavoritos ? filtrados.filter((c) => idsFavoritos.has(c.id)) : filtrados

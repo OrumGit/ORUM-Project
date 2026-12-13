@@ -186,7 +186,10 @@ export default async function FichaPublicaPage({
               </p>
               {ficha.detalleBeneficios.length > 0 ? (
                 <>
-                  <BeneficiosSocio beneficios={ficha.detalleBeneficios} />
+                  <BeneficiosSocio
+                    beneficios={ficha.detalleBeneficios}
+                    horarios={ficha.sedes.map((s) => s.horario)}
+                  />
                   <p className={estilos.beneficioSocios}>
                     <Button href={HREF_UNETE} variant="ghost" size="sm" icon={<Sparkles size={14} />}>
                       Hazte socio para usarlo

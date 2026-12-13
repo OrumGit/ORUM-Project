@@ -2,8 +2,8 @@
 
 import { BadgeDollarSign, CalendarClock, Gift, Percent, Ticket } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { sinCortarHoras } from '@/lib/comercios/horario'
-import { estadoPromocion, partesDisponibilidad } from '@/lib/comercios/franjas-promocion'
+import { sinCortarHoras, type HorarioSucursal } from '@/lib/comercios/horario'
+import { disponibilidadEnFicha } from '@/lib/comercios/disponibilidad-ficha'
 import type { TipoBeneficioCodigo } from '@/lib/supabase/database.types'
 import type { BeneficioSocio } from '@/lib/comercios/beneficios-ficha'
 import { useInstanteAlMinuto } from './use-minuto'
@@ -29,6 +29,10 @@ import estilos from './beneficios-socio.module.css'
   que pidió el cliente el 28/10: el titular dice el beneficio y en qué
   (`asuntoDelTitulo`) y va subrayado, y nada en crema.
 
+  Desde el 12/12/2026 el estado mira también si el LOCAL atiende
+  (`disponibilidadEnFicha`): no dice «Disponible hoy» junto a una sede que
+  dice «Cerrado ahora».
+
   De cliente solo por el estado de «ahora» (`useInstanteAlMinuto`): el resto
   llega pintado del servidor y el estado aparece al montar.
 */
@@ -42,14 +46,22 @@ const ICONO: Record<TipoBeneficioCodigo, ReactNode> = {
   regalo: <Gift size={18} />,
 }
 
-export function BeneficiosSocio({ beneficios }: { beneficios: BeneficioSocio[] }) {
+export function BeneficiosSocio({
+  beneficios,
+  horarios,
+}: {
+  beneficios: BeneficioSocio[]
+  /** El horario de cada sede del comercio (`[]` = esa sede no lo tiene cargado). */
+  horarios: readonly HorarioSucursal[]
+}) {
   const instante = useInstanteAlMinuto()
 
   return (
     <ul className={estilos.lista}>
       {beneficios.map((b) => {
-        const estado = instante ? estadoPromocion(b.dias, b.franjas, instante) : null
-        const disponible = estado ? partesDisponibilidad(estado) : null
+        const disponible = instante
+          ? disponibilidadEnFicha(b.dias, b.franjas, horarios, instante)
+          : null
         return (
           <li key={b.id} className={estilos.beneficio}>
             <span className={estilos.icono} aria-hidden="true">
@@ -79,9 +91,9 @@ export function BeneficiosSocio({ beneficios }: { beneficios: BeneficioSocio[] }
               <div className={estilos.uso}>
                 <CalendarClock size={15} aria-hidden="true" className={estilos.usoIcono} />
                 <div className={estilos.usoCuerpo}>
-                  {disponible && estado && (
+                  {disponible && (
                     <p className={estilos.estado}>
-                      <span className={estilos.palabra} data-tipo={estado.tipo}>
+                      <span className={estilos.palabra} data-tipo={disponible.tipo}>
                         {sinCortarHoras(disponible.palabra)}
                       </span>
                       {disponible.detalle && <> · {sinCortarHoras(disponible.detalle)}</>}

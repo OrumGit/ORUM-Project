@@ -248,7 +248,9 @@ export function EditorHorario({
           <fieldset className={`${estilosForm.grupoDias} ${styles.bloque}`}>
             <legend className={estilosForm.grupoDiasTitulo}>Festivos</legend>
             <p className={estilosForm.grupoDiasAyuda}>
-              Una sola regla para todos los festivos de Colombia.
+              Una sola regla para todos los festivos de Colombia, también el 25 de diciembre y el
+              1 de enero. Con «Igual que ese día», la sucursal sale abierta si ese día de la
+              semana abre.
             </p>
             <Radio
               name="festivos-modo"

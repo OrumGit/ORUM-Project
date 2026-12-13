@@ -195,6 +195,16 @@ export function ahoraEnBogota(instante: Date): { fecha: string; minutos: number 
   }
 }
 
+/**
+ * ¿Hoy es festivo y la sede no tiene regla de festivos? Entonces se rige por
+ * su día de la semana («Igual que ese día», lo que viene puesto en el
+ * panel), y la ficha avisa de que puede cambiar (12/12/2026).
+ */
+export function festivoSinHorario(horario: HorarioSucursal, instante: Date): boolean {
+  if (horario.length === 0 || horario.some((f) => f.dia === DIA_FESTIVOS)) return false
+  return esFestivoColombia(ahoraEnBogota(instante).fecha)
+}
+
 export function estadoAhora(horario: HorarioSucursal, instante: Date): EstadoHorario {
   if (horario.length === 0) return { tipo: 'sin_horario', proximo: null }
 

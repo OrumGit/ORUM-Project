@@ -286,7 +286,7 @@ export default async function FichaComercioPage({
           {beneficios.length > 0 ? (
             /* El titular subrayado, cuándo aplica y si aplica AHORA, y las
                condiciones: `BeneficiosSocio` (28/10/2026). */
-            <BeneficiosSocio beneficios={beneficios} />
+            <BeneficiosSocio beneficios={beneficios} horarios={sedes.map((s) => s.horario ?? [])} />
           ) : (
             <p className={estilos.beneficioPronto}>
               Este aliado no tiene beneficios vigentes hoy. En cuanto publique uno, aparecerá aquí.
