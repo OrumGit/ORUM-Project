@@ -3,6 +3,7 @@ import { Store, TriangleAlert } from 'lucide-react'
 import { EmptyState } from '@/components/ui/feedback'
 import { TituloSeccion } from '@/components/ui/titulo-seccion'
 import { obtenerMiComercio } from '@/lib/comercios/comercio-sesion'
+import { porImportancia } from '@/lib/comercios/importancia'
 import { esPromocionVigente } from '@/lib/comercios/promocion-vigente'
 import {
   aplicaAhora,
@@ -108,6 +109,8 @@ export default async function ComerciosHomePage() {
         esPromocionVigente(p.activo, p.fecha_inicio, p.fecha_fin, hoy) &&
         codigoPorTipoId.has(p.tipo_beneficio_id),
     )
+    // El principal primero, como en las tarjetas y en la ficha.
+    .sort(porImportancia)
     .map((p) => ({
       id: p.id,
       titulo: p.titulo,

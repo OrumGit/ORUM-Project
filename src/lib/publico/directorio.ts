@@ -1,6 +1,7 @@
 import { normalizarNombre } from '../comercios/iconos-categoria'
 import { aplicaAhora, type FranjaPromocion } from '../comercios/franjas-promocion'
 import { ahoraEnBogota, estadoAhora, type HorarioSucursal } from '../comercios/horario'
+import { beneficioDelDia } from '../comercios/importancia'
 
 /* ==========================================================================
    EL DIRECTORIO PÚBLICO  ·  filtrar y ordenar, sin tocar la base
@@ -97,6 +98,29 @@ export type UsoBeneficio = {
   /** `fecha_inicio`/`fecha_fin`, fechas civiles 'YYYY-MM-DD' (`null` = sin límite). */
   desde: string | null
   hasta: string | null
+}
+
+/** Un uso con lo que dice la tarjeta: «2x1», «10%», «A $22.900». */
+export type UsoConTexto = UsoBeneficio & { texto: string }
+
+/**
+ * QUÉ BENEFICIO DICE LA TARJETA (13/12/2026). `usos` llega por importancia
+ * (el principal primero, `lib/comercios/importancia.ts`):
+ *
+ *   · sin filtro, el más importante de los que valen hoy;
+ *   · con tipos elegidos, el más importante DE ESOS: quien filtra por «%» ve
+ *     el %, no el 2x1 (decisión del propietario);
+ *   · con «Disponible ahora», uno que valga en este minuto.
+ */
+export function beneficioDeTarjeta(
+  usos: readonly UsoConTexto[],
+  filtros: Pick<FiltrosDirectorio, 'beneficios' | 'ahora'>,
+  instante: Date,
+): string | null {
+  const tipos = new Set<string>(filtros.beneficios)
+  const suyos = tipos.size > 0 ? usos.filter((u) => tipos.has(u.tipo)) : usos
+  const yaMismo = filtros.ahora ? suyos.find((u) => usoDisponibleAhora(u, instante)) : undefined
+  return (yaMismo ?? beneficioDelDia(suyos, ahoraEnBogota(instante).fecha))?.texto ?? null
 }
 
 /**

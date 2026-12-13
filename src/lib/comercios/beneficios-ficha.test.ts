@@ -102,4 +102,13 @@ describe('armarBeneficiosFicha', () => {
     )
     expect(b).toMatchObject({ valor: '$22.900 precio de socio', asunto: 'Combo 3 mini burgers' })
   })
+
+  it('el principal va primero; los que no tienen puesto, detrás', () => {
+    const r = armarBeneficiosFicha(
+      [fila({ id: 1 }), fila({ id: 2, importancia: 2 }), fila({ id: 3, importancia: 1 })],
+      TIPOS,
+      HOY,
+    )
+    expect(r.map((b) => b.id)).toEqual([3, 2, 1])
+  })
 })

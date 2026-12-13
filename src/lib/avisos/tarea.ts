@@ -96,6 +96,7 @@ export async function leerCandidatos(admin: Admin, hoy: string): Promise<Candida
       tipoBeneficio: tipo,
       valor: p.valor === null ? null : Number(p.valor),
       precioSocio: p.precio_socio == null ? null : Number(p.precio_socio),
+      importancia: p.importancia ?? null,
       tituloBeneficio: p.titulo,
       dias: p.dias_semana ?? null,
       franjas: normalizarFranjas((p as { franjas_horarias?: unknown }).franjas_horarias),

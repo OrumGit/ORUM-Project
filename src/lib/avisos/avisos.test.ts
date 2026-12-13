@@ -477,3 +477,33 @@ describe('configuración', () => {
     expect(c.enSeco).toBe(true)
   })
 })
+
+/* ------------------------------------------------- la importancia (13/12/2026) */
+
+describe('con los beneficios ordenados por el administrador', () => {
+  const peticion = (candidatos: Candidato[], previos: PeticionAviso['previos'] = []): PeticionAviso => ({
+    candidatos,
+    tipo: 'comida',
+    tramo: 'noche',
+    instante: a('19:00'),
+    favoritos: new Set(),
+    previos,
+    azar: () => 0,
+  })
+  const ids = (p: PeticionAviso) => gruposDePrioridad(p).flat().map((c) => c.promocionId)
+  const segundo = cand({ promocionId: 1, importancia: 2 })
+  const principal = cand({ promocionId: 2, importancia: 1 })
+
+  it('solo entra el principal de cada comercio', () => {
+    expect(ids(peticion([segundo, principal, cand({ promocionId: 3, comercioId: 11 })]))).toEqual([2, 3])
+  })
+
+  it('el secundario entra si el principal hoy no vale o ya se mandó', () => {
+    expect(ids(peticion([segundo, { ...principal, dias: [6] }]))).toEqual([1])
+    expect(ids(peticion([segundo, principal], [{ comercioId: 10, promocionId: 2, fecha: '2026-12-05' }]))).toEqual([1])
+  })
+
+  it('sin ordenar, entran todos como antes', () => {
+    expect(ids(peticion([cand({ promocionId: 1 }), cand({ promocionId: 2 })]))).toEqual([1, 2])
+  })
+})

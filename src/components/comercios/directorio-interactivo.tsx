@@ -14,6 +14,7 @@ import type { CatalogoPublico } from '@/lib/publico/datos-publicos'
 import {
   alternarBeneficio,
   alternarCategoria,
+  beneficioDeTarjeta,
   BENEFICIOS_FILTRO,
   etiquetaBeneficios,
   ETIQUETAS_ORDEN,
@@ -601,7 +602,17 @@ export function DirectorioInteractivo({
             {comercios.map((c, i) => (
               /* En la celda y no en la tarjeta: la tarjeta se levanta al apuntarla. */
               <li key={c.id} className={[estilos.celda, revelarEscalonado(i)].join(' ')}>
-                <TarjetaDirectorio comercio={c} socio={socio} />
+                {/* Qué beneficio dice: el que toca según los filtros y la hora
+                    del navegador. El Portal Público no filtra por beneficio y
+                    trae puesto el de hoy. */}
+                <TarjetaDirectorio
+                  comercio={
+                    socio && instante
+                      ? { ...c, beneficioDestacado: beneficioDeTarjeta(c.usosBeneficio, filtros, instante) }
+                      : c
+                  }
+                  socio={socio}
+                />
                 {/* Hermano del enlace, no hijo: ver `favoritos.tsx`. */}
                 {conFavoritos && (
                   <BotonFavorito comercioId={c.id} nombre={c.nombre} className={estilos.corazon} />

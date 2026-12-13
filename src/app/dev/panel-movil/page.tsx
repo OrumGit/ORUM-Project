@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card'
 import { Cifra } from '@/components/ui/cifra'
 import { AnuncioForm } from '@/app/OrumAdminLogin/anuncios/_components/anuncio-form'
 import { ResenasAdmin } from '@/app/OrumAdminLogin/comercios/[id]/_components/resenas-admin'
+import { ImportanciaBeneficios } from '@/app/OrumAdminLogin/comercios/[id]/_components/importancia-beneficios'
 import { VisibilidadComercio } from '@/app/OrumAdminLogin/comercios/[id]/_components/visibilidad-comercio'
 import { EditarComercioForm } from '@/app/OrumAdminLogin/comercios/[id]/editar/_components/editar-comercio-form'
 import { GestorImagenes } from '@/app/OrumAdminLogin/comercios/[id]/imagenes/_components/gestor-imagenes'
@@ -233,6 +234,33 @@ const PIEZAS: Record<string, { titulo: string; contenido: React.ReactNode; enPan
           visible={{ publico: true, miembros: true }}
           disponible={false}
           aliadoActivo
+        />
+      </div>
+    ),
+  },
+  importancia: {
+    titulo: 'Ficha del comercio · Cuál se ve primero',
+    enPanel: true,
+    contenido: (
+      <div className={ficha.estados}>
+        <ImportanciaBeneficios
+          comercioId={1}
+          hoy="2026-12-15"
+          disponible
+          beneficios={[
+            { id: 1, titulo: 'Pizzas medianas', texto: '2x1', cuando: 'De martes a jueves', dias: [2, 3, 4], franjas: null, desde: null, hasta: null },
+            { id: 2, titulo: 'Combo de 3 mini hamburguesas con papas y bebida para compartir', texto: 'A $1.250.000', cuando: 'Sábados y domingos', dias: [6, 7], franjas: null, desde: null, hasta: null },
+            { id: 3, titulo: 'En toda la carta', texto: '10%', cuando: 'Todos los días', dias: null, franjas: null, desde: null, hasta: null },
+          ]}
+        />
+        <ImportanciaBeneficios
+          comercioId={2}
+          hoy="2026-12-15"
+          disponible={false}
+          beneficios={[
+            { id: 4, titulo: 'Bebida de cortesía', texto: 'Regalo', cuando: 'Todos los días', dias: null, franjas: null, desde: null, hasta: null },
+            { id: 5, titulo: 'En toda la carta', texto: '15%', cuando: 'Todos los días', dias: null, franjas: null, desde: null, hasta: null },
+          ]}
         />
       </div>
     ),

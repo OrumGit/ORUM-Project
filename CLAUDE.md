@@ -1512,6 +1512,33 @@ en «Tus promociones» de la caja, si una cifra pasa de 7 caracteres todas van
 encima de su título (`data-apilada`); las opciones largas de `SelectMenu`
 bajan de renglón en vez de sacar una barra horizontal.
 
+**El administrador ORDENA los beneficios de cada comercio** (13/12/2026:
+«elegir la importancia: cuál es el principal, el secundario y demás; el
+principal aparece en todo lado; si en el día solo hay uno, que se muestre ese
+uno»). La regla: se enseña EL MÁS IMPORTANTE DE LOS QUE VALEN HOY; si hoy no
+vale ninguno, el principal. Columna `promociones.importancia` (1 = principal;
+`null` = sin ordenar, detrás y por antigüedad;
+`supabase/migrations/20261213140000_promociones_importancia.sql`, SE APLICA A
+MANO; sin ella todo sigue por antigüedad y el orden no se puede guardar).
+
+- **Lógica pura y probada** en `lib/comercios/importancia.ts`
+  (`porImportancia`, `beneficioDelDia`, `semanaDelPrincipal`,
+  `ordenAGuardar`). **Una pantalla nueva que liste beneficios ordena con
+  `porImportancia`**; nunca con `.order('importancia')` (la columna puede no
+  existir).
+- **La tarjeta con filtros** (`beneficioDeTarjeta`, `lib/publico/directorio.ts`;
+  lo eligió el propietario): filtrar por un tipo sigue sacando a todo comercio
+  que lo tenga, y la tarjeta dice el más importante DE ESE TIPO (quien filtra
+  por «%» no lee «2x1»); con «Disponible ahora», uno que valga en este minuto.
+  El beneficio de hoy se calcula FUERA de la caché (`catalogoDe`).
+- También van en ese orden la ficha (las dos), la caja y los avisos: de un
+  comercio ordenado solo se anuncia su principal, o el siguiente si el
+  principal no vale o ya se mandó (`soloElPrincipal`).
+- **Se ordena en la ficha del panel**, pestaña Promociones («Cuál se ve
+  primero», `ImportanciaBeneficios`), solo con dos activos o más: «Hacer
+  principal» y flechas, se guarda al tocar, y debajo dice qué se verá cada día.
+  Vista previa: `/dev/panel-movil?f=importancia`. Sin probar con sesión real.
+
 **Los beneficios del Portal Público SE LEEN** (27/11/2026: «que los
 usuarios que no son miembros también puedan ver los beneficios, pero no las
 reseñas ni nada de eso que pueda perjudicar al negocio; guarda la lógica de

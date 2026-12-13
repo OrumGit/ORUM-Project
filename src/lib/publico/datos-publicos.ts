@@ -9,6 +9,7 @@ import { obtenerAnunciosVisibles } from '@/lib/anuncios/consultas'
 import { resolverLogoComercio } from '@/lib/comercios/logo-comercio'
 import { leerHorariosDeSucursales } from '@/lib/comercios/horario-datos'
 import type { HorarioSucursal } from '@/lib/comercios/horario'
+import { beneficioDelDia, porImportancia } from '@/lib/comercios/importancia'
 import { esPromocionVigente } from '@/lib/comercios/promocion-vigente'
 import { formatearBeneficio, formatearBeneficioCorto } from '@/lib/comercios/beneficios-formato'
 import { armarBeneficiosFicha, type BeneficioSocio } from '@/lib/comercios/beneficios-ficha'
@@ -21,7 +22,7 @@ import {
   ordenarCategorias,
   type CategoriaDeComercio,
   type SedeHorario,
-  type UsoBeneficio,
+  type UsoConTexto,
 } from './directorio'
 import { catalogoPara, faltaColumnaVisibilidad, leerVisibilidad, type Visibilidad } from '@/lib/comercios/visibilidad'
 import { prepararPlanes, type PlanPublico } from './planes'
@@ -217,7 +218,8 @@ export type ComercioVitrina = {
   ciudadIds: number[]
   ciudades: string[]
   logoUrl: string | null
-  /** Texto ya formateado del beneficio vigente más visible, o `null`. */
+  /** Texto ya formateado del beneficio que se enseña HOY (el más importante
+   *  de los que valen), o `null`. Lo pone `catalogoDe`, tras la caché. */
   beneficioDestacado: string | null
   /**
    * La fotografía del local, que NO es el logotipo: `comercios.portada_url`
@@ -239,7 +241,7 @@ export type ComercioVitrina = {
    * «Disponible ahora» del portal de miembros (07/12/2026). El Portal Público
    * no lo usa y lo recibe vacío (`sinUsos`): no viaja a su página.
    */
-  usosBeneficio: UsoBeneficio[]
+  usosBeneficio: UsoConTexto[]
   /**
    * Sus sedes activas con su horario de atención: «Disponible ahora» pide
    * además que alguna esté abierta (09/12/2026). Como `usosBeneficio`, el
@@ -408,10 +410,10 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
     ciudadesDelClub.add(s.ciudad_id)
   }
 
-  const beneficioPorComercio = new Map<number, string>()
   const tiposPorComercio = new Map<number, Set<string>>()
-  const usosPorComercio = new Map<number, UsoBeneficio[]>()
-  for (const p of promociones ?? []) {
+  const usosPorComercio = new Map<number, UsoConTexto[]>()
+  // El principal primero: es el orden en que `usosBeneficio` los guarda.
+  for (const p of [...(promociones ?? [])].sort(porImportancia)) {
     // Una promoción caducada no se anuncia: la caja del comercio la rechazaría.
     if (!esPromocionVigente(p.activo, p.fecha_inicio, p.fecha_fin, hoy)) continue
     const codigo = codigoTipo.get(p.tipo_beneficio_id)
@@ -421,6 +423,10 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
       const usos = usosPorComercio.get(p.comercio_id) ?? []
       usos.push({
         tipo: codigo,
+        // La forma CORTA («10%», «2x1»): en la tarjeta del directorio la frase
+        // entera partía en dos líneas y el propietario la quería breve. La
+        // ficha sigue diciendo «10% de descuento».
+        texto: formatearBeneficioCorto(codigo, p.valor, p.precio_socio),
         dias: p.dias_semana ?? null,
         franjas: normalizarFranjas((p as { franjas_horarias?: unknown }).franjas_horarias),
         desde: p.fecha_inicio,
@@ -428,13 +434,6 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
       })
       usosPorComercio.set(p.comercio_id, usos)
     }
-    if (beneficioPorComercio.has(p.comercio_id)) continue
-    const tipoCodigo = codigoTipo.get(p.tipo_beneficio_id)
-    if (!tipoCodigo) continue
-    // La forma CORTA («10%», «2x1»): en la tarjeta del directorio la frase
-    // entera partía en dos líneas y el propietario la quería breve. La ficha
-    // sigue diciendo «10% de descuento».
-    beneficioPorComercio.set(p.comercio_id, formatearBeneficioCorto(tipoCodigo, p.valor, p.precio_socio))
   }
 
   const categoriasPorComercio = new Map<number, CategoriaDeComercio[]>()
@@ -466,7 +465,7 @@ async function leerCatalogoPublico(): Promise<CatalogoPublico> {
         c.logo_url,
         c.marca_id ? (logoDeMarca.get(c.marca_id) ?? null) : null,
       ),
-      beneficioDestacado: beneficioPorComercio.get(c.id) ?? null,
+      beneficioDestacado: null,
       portadaUrl: (c.portada_url ?? '').trim() || null,
       visible: leerVisibilidad(c),
       tiposBeneficio: Array.from(tiposPorComercio.get(c.id) ?? []).sort(),
@@ -492,7 +491,8 @@ const catalogoEnCache = unstable_cache(
   // lo tenía y el filtro «Beneficio» la dejaría vacía. v4 (07/12/2026):
   // `usosBeneficio`, para «Disponible ahora». v5 (09/12/2026): `sedes`, con
   // su horario, para que «Disponible ahora» mire también si atienden.
-  ['publico-catalogo-v5'],
+  // v6 (13/12/2026): los usos van por importancia y con su texto.
+  ['publico-catalogo-v6'],
   OPCIONES_CACHE,
 )
 const cargarCatalogoPublico = cache(() =>
@@ -504,11 +504,27 @@ const cargarCatalogoPublico = cache(() =>
 )
 
 /**
+ * El catálogo de un portal con el beneficio que toca HOY en cada tarjeta. Va
+ * fuera de la caché: «hoy» lo pone la petición, no el minuto en que se guardó.
+ */
+async function catalogoDe(portal: 'publico' | 'miembros'): Promise<CatalogoPublico> {
+  const catalogo = catalogoPara(await cargarCatalogoPublico(), portal)
+  const hoy = hoyISO()
+  return {
+    ...catalogo,
+    comercios: catalogo.comercios.map((c) => ({
+      ...c,
+      beneficioDestacado: beneficioDelDia(c.usosBeneficio, hoy)?.texto ?? null,
+    })),
+  }
+}
+
+/**
  * Lo que pinta la landing: cinco destacados, las fotos del carrusel y el
  * total del club.
  */
 export const obtenerVitrinaPublica = cache(async (): Promise<DatosVitrina> => {
-  const { comercios } = sinUsos(catalogoPara(await cargarCatalogoPublico(), 'publico'))
+  const { comercios } = sinUsos(await catalogoDe('publico'))
 
   /*
     Delante, quien tiene algo que enseñar. Una tarjeta de «destacados» sin
@@ -600,7 +616,7 @@ function sinUsos(catalogo: CatalogoPublico): CatalogoPublico {
 
 /** El directorio del Portal Público, con sus opciones de filtro. */
 export const obtenerDirectorioPublico = cache(
-  async (): Promise<CatalogoPublico> => sinUsos(catalogoPara(await cargarCatalogoPublico(), 'publico')),
+  async (): Promise<CatalogoPublico> => sinUsos(await catalogoDe('publico')),
 )
 
 /**
@@ -608,7 +624,7 @@ export const obtenerDirectorioPublico = cache(
  * con los comercios que el administrador puso a la vista de los socios.
  */
 export const obtenerDirectorioMiembros = cache(
-  async (): Promise<CatalogoPublico> => catalogoPara(await cargarCatalogoPublico(), 'miembros'),
+  async (): Promise<CatalogoPublico> => catalogoDe('miembros'),
 )
 
 /* ==========================================================================
@@ -717,7 +733,7 @@ async function leerFichaPublica(id: number): Promise<FichaPublica | null> {
   const categorias = exigir(rCategorias, 'las categorías')
   const subcategorias = exigir(rSubcategorias, 'las subcategorías')
   const filasCategoria = exigir(rFilasCategoria, 'las categorías del comercio')
-  const promociones = exigir(rPromociones, 'las promociones')
+  const promociones = [...(exigir(rPromociones, 'las promociones') ?? [])].sort(porImportancia)
   const tipos = exigir(rTipos, 'los tipos de beneficio')
   const sucursales = exigir(rSucursales, 'las sucursales')
   const ciudades = exigir(rCiudades, 'las ciudades')

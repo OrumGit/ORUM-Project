@@ -15,6 +15,9 @@
     4. Prioridad: los FAVORITOS del socio; luego, el viernes y el sábado en
        la tarde, los planes de fin de semana; luego lo que vale pocos días; y
        luego el resto. Dentro de cada grupo, al azar.
+    5. De un comercio con sus beneficios ordenados solo entra el MÁS
+       IMPORTANTE de los que pueden salir: el secundario, cuando el principal
+       hoy no vale o ya se mandó hace poco (13/12/2026).
 
   Puro y probado: no lee la base ni el reloj.
 */
@@ -23,6 +26,7 @@ import { sedeAbiertaAhora, usoDisponibleAhora, type SedeHorario } from '../publi
 import type { FranjaPromocion } from '../comercios/franjas-promocion'
 import { ahoraEnBogota } from '../comercios/horario'
 import { sumarDiasISO } from '../shared/fecha'
+import { porImportancia } from '../comercios/importancia'
 import { casaConTipo, esPlan, grupoDeComercio, type CategoriaAviso } from './grupos'
 import type { TipoAviso, Tramo } from './tramos'
 
@@ -36,6 +40,8 @@ export type Candidato = {
   valor: number | null
   /** El precio final, si es lo que se le enseña al socio en vez del descuento. */
   precioSocio?: number | null
+  /** Su puesto en el comercio (1 = principal); sin él, no está ordenado. */
+  importancia?: number | null
   /** El título del beneficio en el panel («20% de descuento en toda la carta»). */
   tituloBeneficio: string
   dias: number[] | null
@@ -89,6 +95,20 @@ export function yaSeRepite(c: Candidato, previos: readonly EnvioPrevio[], hoy: s
   )
 }
 
+/** De cada comercio ORDENADO por el administrador, su beneficio más importante. */
+function soloElPrincipal(candidatos: readonly Candidato[]): Candidato[] {
+  const mejor = new Map<number, Candidato>()
+  const orden = (c: Candidato) => ({ id: c.promocionId, importancia: c.importancia })
+  for (const c of candidatos) {
+    const otro = mejor.get(c.comercioId)
+    if (!otro || porImportancia(orden(c), orden(otro)) < 0) mejor.set(c.comercioId, c)
+  }
+  return candidatos.filter((c) => {
+    const primero = mejor.get(c.comercioId)!
+    return primero.importancia == null || primero === c
+  })
+}
+
 export type PeticionAviso = {
   candidatos: readonly Candidato[]
   tipo: TipoAviso
@@ -105,11 +125,13 @@ export function gruposDePrioridad(p: PeticionAviso): Candidato[][] {
   const diaSemana = new Date(`${hoy}T12:00:00Z`).getUTCDay() // 0 = domingo … 6 = sábado
   const finDeSemana = p.tramo === 'tarde' && p.tipo !== 'comida' && (diaSemana === 5 || diaSemana === 6)
 
-  const validos = p.candidatos.filter(
-    (c) =>
-      casaConTipo(grupoDeComercio(c.categorias), p.tipo) &&
-      !yaSeRepite(c, p.previos, hoy) &&
-      disponibleCerca(c, p.instante),
+  const validos = soloElPrincipal(
+    p.candidatos.filter(
+      (c) =>
+        casaConTipo(grupoDeComercio(c.categorias), p.tipo) &&
+        !yaSeRepite(c, p.previos, hoy) &&
+        disponibleCerca(c, p.instante),
+    ),
   )
   const grupos: Candidato[][] = [[], [], [], []]
   for (const c of validos) {

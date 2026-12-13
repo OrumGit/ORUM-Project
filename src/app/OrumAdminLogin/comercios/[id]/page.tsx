@@ -26,6 +26,9 @@ import { ResenasAdmin } from './_components/resenas-admin'
 import { obtenerResenasParaAdmin } from '@/lib/resenas/datos'
 import { ReenviarActivacion } from '../../_components/reenviar-activacion'
 import { VisibilidadComercio } from './_components/visibilidad-comercio'
+import { ImportanciaBeneficios } from './_components/importancia-beneficios'
+import { formatearBeneficioCorto } from '@/lib/comercios/beneficios-formato'
+import { porImportancia } from '@/lib/comercios/importancia'
 import { leerVisibilidad, textoVisibilidad } from '@/lib/comercios/visibilidad'
 import { VentasComercio } from './_components/ventas-comercio'
 import { cargarVentasComercio } from '@/lib/comercios/ventas-comercio-datos'
@@ -60,6 +63,9 @@ type Promocion = {
   dias_semana: number[] | null
   franjas_horarias?: unknown
   precio_socio?: number | null
+  importancia?: number | null
+  fecha_inicio: string | null
+  fecha_fin: string | null
 }
 
 type Parte = 'datos' | 'ventas' | 'sucursales' | 'promociones' | 'imagenes' | 'resenas'
@@ -135,7 +141,7 @@ export default async function FichaComercioPage({
       .eq('comercio_id', comercioId)
       .is('deleted_at', null)
       .order('titulo'),
-    admin.from('tipos_beneficio').select('id, nombre'),
+    admin.from('tipos_beneficio').select('id, nombre, codigo'),
     admin
       .from('comercio_imagenes')
       .select('id', { count: 'exact', head: true })
@@ -178,7 +184,29 @@ export default async function FichaComercioPage({
     })
     .join(', ')
   const listaSucursales = (sucursales ?? []) as Sucursal[]
-  const listaPromociones = (promociones ?? []) as Promocion[]
+  const listaPromociones = ((promociones ?? []) as Promocion[]).sort(porImportancia)
+  // Los que se ordenan: los activos que no han caducado.
+  const hoy = hoyISO()
+  const paraOrdenar = listaPromociones
+    .filter((p) => p.activo && (!p.fecha_fin || p.fecha_fin >= hoy))
+    .flatMap((p) => {
+      const codigo = (tipos ?? []).find((t) => t.id === p.tipo_beneficio_id)?.codigo
+      if (!codigo) return []
+      const franjas = normalizarFranjas(p.franjas_horarias)
+      const lineas = lineasFranjas(franjas)
+      return [
+        {
+          id: p.id,
+          titulo: p.titulo,
+          texto: formatearBeneficioCorto(codigo, p.valor, p.precio_socio),
+          cuando: lineas.length > 0 ? lineas.join('; ') : (textoDias(p.dias_semana) ?? 'Todos los días'),
+          dias: p.dias_semana,
+          franjas,
+          desde: p.fecha_inicio,
+          hasta: p.fecha_fin,
+        },
+      ]
+    })
   const totalFotos = (fotosGaleria ?? 0) + (comercio.portada_url ? 1 : 0)
   const nombreTipo = new Map((tipos ?? []).map((t) => [t.id, t.nombre]))
   const base = `/OrumAdminLogin/comercios/${comercio.id}`
@@ -474,6 +502,14 @@ export default async function FichaComercioPage({
                 Nueva promoción
               </Button>
             </div>
+            {paraOrdenar.length > 1 && (
+              <ImportanciaBeneficios
+                comercioId={comercio.id}
+                beneficios={paraOrdenar}
+                hoy={hoy}
+                disponible={listaPromociones.some((p) => 'importancia' in p)}
+              />
+            )}
             <DataList
               caption={`Promociones de ${comercio.nombre}`}
               items={listaPromociones}

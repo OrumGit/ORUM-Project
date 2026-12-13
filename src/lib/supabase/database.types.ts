@@ -563,6 +563,11 @@ export type Database = {
            * Opcional en el tipo: la migración 20261213120000 se aplica a mano.
            */
           precio_socio?: number | null
+          /**
+           * Su puesto en el comercio: 1 = principal. `null` = sin ordenar. Opcional en el
+           * tipo: la migración 20261213140000 se aplica a mano. Ver `importancia.ts`.
+           */
+          importancia?: number | null
           activo: boolean
           created_at: Timestamp
           updated_at: Timestamp
@@ -582,6 +587,7 @@ export type Database = {
           restricciones?: string | null
           franjas_horarias?: { dias: number[]; desde: string; hasta: string }[] | null
           precio_socio?: number | null
+          importancia?: number | null
           activo?: boolean
           created_at?: Timestamp
           updated_at?: Timestamp

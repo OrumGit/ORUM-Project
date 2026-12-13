@@ -6,6 +6,7 @@ import {
   type FranjaPromocion,
   type GrupoUso,
 } from './franjas-promocion'
+import { porImportancia } from './importancia'
 import { esPromocionVigente } from './promocion-vigente'
 import { asuntoDelTitulo } from './titulo-beneficio'
 
@@ -59,10 +60,13 @@ export type FilaPromocionFicha = {
   franjas_horarias?: unknown
   /** Igual: opcional hasta aplicar la migración 20261213120000. */
   precio_socio?: number | null
+  /** 1 = principal. Opcional hasta aplicar la migración 20261213140000. */
+  importancia?: number | null
 }
 
 /**
- * Las promociones VIGENTES de un comercio, listas para `BeneficiosSocio`.
+ * Las promociones VIGENTES de un comercio, listas para `BeneficiosSocio`, en
+ * el orden de importancia que les dio el administrador: el principal, primero.
  * `codigoTipo`: el código de cada `tipos_beneficio.id`; una promoción con un
  * tipo desconocido no se enseña (no se sabría cómo decirla).
  */
@@ -71,7 +75,8 @@ export function armarBeneficiosFicha(
   codigoTipo: ReadonlyMap<number, TipoBeneficioCodigo>,
   hoy: string,
 ): BeneficioSocio[] {
-  return promociones
+  return [...promociones]
+    .sort(porImportancia)
     .filter((p) => esPromocionVigente(p.activo, p.fecha_inicio, p.fecha_fin, hoy))
     .flatMap((p) => {
       const tipo = codigoTipo.get(p.tipo_beneficio_id)

@@ -2,11 +2,13 @@ import { describe, it, expect } from 'vitest'
 import {
   alternarBeneficio,
   alternarCategoria,
+  beneficioDeTarjeta,
   etiquetaBeneficios,
   usoDisponibleAhora,
   sedeAbiertaAhora,
   type SedeHorario,
   type UsoBeneficio,
+  type UsoConTexto,
   filtrarFavoritos,
   compararNombres,
   filtrarDirectorio,
@@ -616,5 +618,38 @@ describe('filtro «Disponible ahora» (portal de miembros)', () => {
     expect(
       filtrarDirectorio(conSedes, SIN_FILTROS, new Map(), MARTES_8PM).map((c) => c.nombre),
     ).toEqual(['Bar', 'Café', 'Spa'])
+  })
+})
+
+describe('beneficioDeTarjeta (el principal, 13/12/2026)', () => {
+  const MARTES = new Date('2026-12-15T15:00:00Z') // martes, 10 a. m. en Bogotá
+  const u = (texto: string, tipo: string, dias: number[] | null = null, franjas: UsoConTexto['franjas'] = null) =>
+    ({ texto, tipo, dias, franjas, desde: null, hasta: null }) satisfies UsoConTexto
+  const dice = (usos: UsoConTexto[], filtros: Partial<FiltrosDirectorio> = {}) =>
+    beneficioDeTarjeta(usos, { ...SIN_FILTROS, ...filtros }, MARTES)
+  // La Casa de Alana: 2x1 principal, luego 10% y 50%.
+  const alana = [u('2x1', 'dos_por_uno'), u('10%', 'porcentaje'), u('50%', 'porcentaje')]
+
+  it('sin filtro, el principal', () => {
+    expect(dice(alana)).toBe('2x1')
+  })
+
+  it('filtrando por un tipo, el más importante de ese tipo', () => {
+    expect(dice(alana, { beneficios: ['porcentaje'] })).toBe('10%')
+    expect(dice(alana, { beneficios: ['porcentaje', 'dos_por_uno'] })).toBe('2x1')
+  })
+
+  it('si el principal hoy no vale, el que sí', () => {
+    expect(dice([u('2x1', 'dos_por_uno', [6]), u('10%', 'porcentaje')])).toBe('10%')
+  })
+
+  it('con «Disponible ahora», uno que valga en este minuto', () => {
+    const tarde = u('2x1', 'dos_por_uno', [2], [{ dias: [2], desde: '17:00', hasta: '20:00' }])
+    expect(dice([tarde, u('10%', 'porcentaje')])).toBe('2x1')
+    expect(dice([tarde, u('10%', 'porcentaje')], { ahora: true })).toBe('10%')
+  })
+
+  it('sin beneficios, nada', () => {
+    expect(dice([])).toBeNull()
   })
 })

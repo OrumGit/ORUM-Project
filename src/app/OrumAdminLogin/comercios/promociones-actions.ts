@@ -14,6 +14,7 @@ import {
 } from '@/lib/comercios/franjas-promocion'
 import { leerRestricciones } from '@/lib/comercios/restricciones-promocion'
 import { cuentaPrecio } from '@/lib/comercios/monto-fijo'
+import { ordenAGuardar } from '@/lib/comercios/importancia'
 import { leerPesos } from '@/lib/validacion/reglas'
 import type { TipoBeneficioCodigo } from '@/lib/supabase/database.types'
 
@@ -252,6 +253,56 @@ export async function editarPromocion(_prev: PromocionState, formData: FormData)
   revalidatePath(`/OrumAdminLogin/comercios/${comercioId}`)
 
   updateTag('publico')
+  return { ok: true }
+}
+
+/**
+ * Guarda la IMPORTANCIA de los beneficios de un comercio: `ids`, del principal
+ * al último. Solo se escriben las filas que cambian de puesto, para no llenar
+ * la bitácora de ediciones que no lo son.
+ */
+export async function ordenarPromociones(comercioId: number, ids: number[]): Promise<PromocionState> {
+  const actorId = await exigirSuperAdmin()
+  if (!actorId) return { error: 'No tienes permiso para ordenar los beneficios.' }
+  // Los argumentos de una acción llegan del navegador: el tipo no los garantiza.
+  if (!Number.isInteger(comercioId) || comercioId < 1 || !Array.isArray(ids)) {
+    return { error: 'No se pudo guardar el orden.' }
+  }
+
+  const admin = createAdminClient()
+  const { data: filas, error: errorLectura } = await admin
+    .from('promociones')
+    .select('*')
+    .eq('comercio_id', comercioId)
+    .is('deleted_at', null)
+  if (errorLectura) return { error: mensajeDeError('No se pudieron leer los beneficios', errorLectura) }
+  if (!filas?.some((p) => 'importancia' in p)) {
+    return { error: 'Para ordenar los beneficios falta aplicar la migración 20261213140000_promociones_importancia.sql en Supabase.' }
+  }
+
+  const orden = ordenAGuardar(ids, filas)
+  if (!orden) return { error: 'Los beneficios cambiaron mientras los ordenabas. Recarga la página e inténtalo de nuevo.' }
+
+  const antes = new Map(filas.map((p) => [p.id, p.importancia ?? null]))
+  const resultados = await Promise.all(
+    orden.flatMap((id, i) =>
+      antes.get(id) === i + 1
+        ? []
+        : [
+            admin
+              .from('promociones')
+              .update({ updated_by: actorId, importancia: i + 1 })
+              .eq('id', id)
+              .eq('comercio_id', comercioId),
+          ],
+    ),
+  )
+  // Aunque alguna falle, las demás ya cambiaron: la pantalla enseña lo que hay.
+  revalidatePath(`/OrumAdminLogin/comercios/${comercioId}`)
+  updateTag('publico')
+
+  const fallo = resultados.find((r) => r.error)?.error
+  if (fallo) return { error: mensajeDeError('No se pudo guardar el orden', fallo) }
   return { ok: true }
 }
 
