@@ -190,8 +190,11 @@
   color: var(--text-2);
 }
 
+/* `--relleno-cuerpo`: ver `modal.module.css`. */
 .cuerpo {
-  padding: 0 var(--space-6) var(--space-6);
+  --relleno-cuerpo: var(--space-6);
+
+  padding: 0 var(--relleno-cuerpo) var(--space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
   flex: 1;

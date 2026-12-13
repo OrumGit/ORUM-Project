@@ -7,13 +7,37 @@
    ========================================================================== */
 
 /*
+  EL MARCO mide la ficha, y por él preguntan sus piezas (`@container ficha`):
+  la misma ficha vive en una página y en una ventana, y lo que decide si caben
+  dos columnas es su ancho, no el de la pantalla.
+*/
+.marco {
+  /* Tamaños del nombre en el diseño aprobado (no son peldaños del sistema). */
+  --nombre: 2.25rem;
+  --nombre-largo: 1.75rem;
+
+  container-type: inline-size;
+  container-name: ficha;
+  /* Un contenedor medido no aporta ancho propio: sin este `width`, dentro de
+     un flex en columna (el Portal de Miembros) se quedaría en cero. */
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/*
   A pantalla completa la ficha pone su propia superficie (la sombra la
-  despega del crema). Dentro del overlay NO: la superficie la pone el
+  despega del fondo). Dentro del overlay NO: la superficie la pone el
   diálogo o la hoja, y una tarjeta dentro de otra se lee como un error.
+
+  `--lado` es el aire a los lados del contenido y `--sangria` lo que la tira
+  de fotos tiene que salirse para llegar al borde: aquí, lo mismo; dentro de
+  una ventana, el relleno que esa ventana declara (`--relleno-cuerpo`).
 */
 .ficha {
-  max-width: 720px;
-  margin: 0 auto;
+  --lado: var(--space-5);
+  --sangria: var(--space-5);
+
   overflow: hidden;
 
   border: 1px solid var(--border-superficie);
@@ -22,26 +46,15 @@
   box-shadow: var(--shadow-raised), var(--edge);
 }
 
-/* Dentro del diálogo no se sangra la portada hasta su borde: el relleno del
-   cuerpo cambia entre diálogo y hoja, y un margen negativo que lo adivine se
-   rompe en cuanto uno de los dos cambia. La foto se redondea dentro. */
 .enOverlay {
-  max-width: none;
+  --lado: 0px;
+  --sangria: var(--relleno-cuerpo, 0px);
+
   overflow: visible;
   border: none;
   border-radius: 0;
   background: none;
   box-shadow: none;
-}
-
-.enOverlay .portadaFoto,
-.enOverlay .portadaVacia {
-  border-radius: var(--radius-md);
-}
-
-.enOverlay .cuerpo {
-  padding-inline: 0;
-  padding-bottom: 0;
 }
 
 .volver {
@@ -69,15 +82,11 @@
   border-radius: var(--radius-xs);
 }
 
-/* --- Portada con el logo montado en el canto ----------------------------- */
+/* --- Portada -------------------------------------------------------------- */
 
 .portada {
   position: relative;
   aspect-ratio: 16 / 9;
-  /* Sin `overflow: hidden`: el logo sale por el canto inferior. Las
-     esquinas de arriba las recorta `.ficha`. */
-
-  --placa-logo-w: 72px;
 }
 
 .portadaFoto,
@@ -98,53 +107,93 @@
   inset: 0;
 }
 
-.enOverlay .portadaBoton {
+/* El radio va en la CAJA y lo heredan el botón (`Ampliable` pide `inherit`) y
+   el relleno: puesto en el botón, en la compilación final ganaba el de
+   `visor-imagenes.module.css` y la foto salía con esquinas rectas. */
+.enOverlay .portada {
   border-radius: var(--radius-md);
 }
 
 .portadaVacia {
+  border-radius: inherit;
   background: var(--fondo-franja-oscura), var(--franja-surface);
 }
 
-/* La placa del logo con un aro de crema que la separa de la foto y su
-   sombra flotante: es el objeto que se monta sobre el canto. */
+/* --- El nombre, con el logo montado en el canto de la portada -------------- */
+
+.cabecera {
+  padding-inline: var(--lado);
+}
+
+/* La placa del logo con un aro que la separa de la foto y su sombra flotante:
+   es el objeto que se monta sobre el canto. */
 .logo {
-  position: absolute;
-  left: var(--space-6);
-  bottom: 0;
-  translate: 0 50%;
-  display: inline-flex;
-  border-radius: var(--radius-full);
-  /* El botón que amplía el logo hereda el círculo. */
   --placa-logo-w: 88px;
+
+  position: relative;
+  display: inline-flex;
+  margin-top: calc(var(--placa-logo-w) / -2);
+  border-radius: var(--radius-full);
   box-shadow:
     0 0 0 var(--space-1) var(--surface),
     var(--shadow-flotante);
 }
 
-/* --- Cuerpo -------------------------------------------------------------- */
+.titulos {
+  min-width: 0;
+  margin-top: var(--space-4);
+}
 
-.cuerpo {
+/* La silueta de carga: sus barras, separadas como el nombre y su detalle. */
+.siluetaTitulos {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: calc(var(--space-9) + var(--space-2)) var(--space-6) var(--space-6);
+  gap: var(--space-2);
 }
 
 .nombre {
-  margin: 0 0 var(--space-1);
+  margin: 0;
   font-family: var(--font-display);
-  font-size: var(--t-title-1-size);
-  line-height: var(--t-title-1-leading);
-  font-weight: 700;
+  font-size: var(--nombre);
+  line-height: 1.12;
+  font-weight: 500;
+  letter-spacing: -0.015em;
   color: var(--text);
+  overflow-wrap: break-word;
+  text-wrap: balance;
   -webkit-font-smoothing: auto;
 }
 
+.nombre[data-largo] {
+  font-size: var(--nombre-largo);
+}
+
 .detalle {
-  margin: 0;
-  font-size: var(--t-footnote-size);
-  color: var(--text-3);
+  margin: var(--space-2) 0 0;
+  font-size: var(--t-callout-size);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+/* --- Los datos y las fotos · los beneficios -------------------------------- */
+
+.datos,
+.principal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--lado) 0;
+}
+
+.principal {
+  gap: var(--space-5);
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-7);
+}
+
+.enOverlay .principal {
+  padding-bottom: 0;
 }
 
 .sedes {
@@ -240,43 +289,6 @@
   white-space: pre-line;
 }
 
-.galeria {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.galeriaCelda {
-  position: relative;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--surface-hueco);
-}
-
-/* «+N» sobre la última celda cuando hay más fotos de las que caben: el visor
-   las enseña todas. */
-.galeriaMas {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--negro-900) 55%, transparent);
-  font-size: var(--t-title-3-size);
-  font-weight: 700;
-  color: var(--blanco);
-  pointer-events: none;
-}
-
-.galeriaFoto {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 /* --- El beneficio desenfocado ------------------------------------------- */
 
 /*
@@ -341,22 +353,118 @@
   color: var(--text-2);
 }
 
-/* Público con los beneficios a la vista (27/11/2026): «Hazte socio para
-   usarlo», bajo los beneficios y separado por el mismo filo fino que hay
-   entre uno y otro. */
+/* Público con los beneficios a la vista: «Hazte socio para usarlo», bajo la
+   tarjeta y centrado. */
 .beneficioSocios {
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
+  margin: 0;
+  text-align: center;
 }
 
 /*
-  «Preguntar por WhatsApp» en el oro pálido del rediseño (`--gold-300`) con
-  texto en tinta: 12,65:1. Sobre la ficha blanca el relleno pálido no marca
-  un borde de 3:1, pero no lo necesita: el texto nombra el botón, y la
-  sombra lo levanta. Tokens sobre el propio botón, no en un envoltorio.
+  «Mostrar mi carnet» y «Preguntar por WhatsApp»: el oro de marca con texto en
+  tinta (8,5:1), el del diseño aprobado el 13/12/2026 y el mismo de «Únete a
+  ORUM». Como relleno no marca un filo de 3:1 contra el blanco: lo nombra su
+  texto. Tokens sobre el propio botón, no en un envoltorio.
 */
 .botonOro {
-  --action-gold: var(--gold-300);
+  --action-gold: var(--gold-500);
   --action-gold-fg: var(--tinta-1);
+}
+
+/*
+  DOS COLUMNAS, con el orden del teléfono en el DOM (portada, nombre, datos,
+  beneficios): la izquierda —portada y datos— va con `float` y la derecha deja
+  ese hueco con su margen. Una rejilla no sirve: ataría el alto de cada fila
+  de la izquierda al de la derecha, y la lista de beneficios puede ser larga.
+*/
+@container ficha (min-width: 820px) {
+  .ficha {
+    --lado: 0px;
+    --izquierda: clamp(300px, 38%, 420px);
+    --hueco: clamp(40px, 5%, 56px);
+    --nombre: 2.75rem;
+    --nombre-largo: 2.125rem;
+
+    padding: calc(var(--space-8) + var(--space-1));
+  }
+
+  .ficha.enOverlay {
+    padding: var(--space-5);
+  }
+
+  .ficha::after {
+    content: '';
+    display: block;
+    clear: both;
+  }
+
+  .volver {
+    display: flex;
+    width: fit-content;
+    margin: calc(var(--space-5) * -1) 0 var(--space-3);
+  }
+
+  .portada,
+  .datos {
+    float: left;
+    clear: left;
+    width: var(--izquierda);
+  }
+
+  .portada {
+    aspect-ratio: 1;
+    border-radius: var(--radius-md);
+  }
+
+  .portada[data-vacia] {
+    aspect-ratio: 16 / 9;
+  }
+
+  /* Las dos fotos, pegadas a la principal; debajo, el texto. */
+  .datos {
+    padding-top: var(--space-3);
+  }
+
+  .datos > [data-cuantas] {
+    order: -1;
+  }
+
+  .sedes {
+    order: 1;
+  }
+
+  .cabecera,
+  .principal {
+    margin-left: calc(var(--izquierda) + var(--hueco));
+  }
+
+  .cabecera {
+    display: flex;
+    align-items: center;
+    min-height: 84px;
+  }
+
+  /* La X de la ventana flota en esta esquina. */
+  .enOverlay .cabecera {
+    padding-right: var(--space-8);
+  }
+
+  .logo {
+    --placa-logo-w: 84px;
+    flex-shrink: 0;
+    margin: 0 var(--space-5) 0 0;
+    box-shadow: var(--shadow-raised);
+  }
+
+  .titulos {
+    margin-top: 0;
+  }
+
+  .detalle {
+    font-size: var(--t-body-size);
+  }
+
+  .principal {
+    padding-block: var(--space-7) 0;
+  }
 }

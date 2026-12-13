@@ -37,6 +37,10 @@ export type BeneficioSocio = {
   dias: number[] | null
   franjas: FranjaPromocion[] | null
   restricciones: string | null
+  /** Vigencia ('YYYY-MM-DD', inclusive). La semana de la ficha no promete un
+   *  beneficio el sábado si se acaba el viernes. */
+  inicio: string | null
+  fin: string | null
 }
 
 /** Lo que hace falta de una fila de `promociones` (`select('*')`). */
@@ -85,6 +89,8 @@ export function armarBeneficiosFicha(
           dias: p.dias_semana,
           franjas,
           restricciones: p.restricciones,
+          inicio: p.fecha_inicio,
+          fin: p.fecha_fin,
         },
       ]
     })

@@ -10,6 +10,7 @@ import {
   obtenerWhatsappSoporte,
   obtenerWhatsappSoporteEstricto,
 } from '@/lib/publico/datos-publicos'
+import { hoyISO } from '@/lib/shared/fecha'
 import { detalleComercio } from '@/lib/publico/directorio'
 import { URL_SITIO } from '@/lib/publico/sitio'
 import { MENSAJE_WHATSAPP_PUBLICO } from '@/lib/publico/whatsapp'
@@ -176,30 +177,26 @@ export default async function FichaPublicaPage({
           beneficiosALaVista() ? (
             /*
               LOS BENEFICIOS, A LA VISTA (27/11/2026): los mismos que ve el
-              socio, con cuándo se usan y sus condiciones. «Hazte socio» dice
-              lo que falta para usarlos.
+              socio, por días y con sus condiciones. «Hazte socio» dice lo que
+              falta para usarlos. `fecha` es solo la primera pintura: este HTML
+              se guarda 5 minutos y el «hoy» lo pone el navegador.
             */
-            <div className={estilos.beneficioTextos}>
-              <p className={estilos.beneficioEtiqueta}>
-                <AdornoEstrella />
-                {ficha.detalleBeneficios.length > 1 ? 'Beneficios para socios ORUM' : 'Beneficio para socios ORUM'}
-              </p>
-              {ficha.detalleBeneficios.length > 0 ? (
-                <>
-                  <BeneficiosSocio
-                    beneficios={ficha.detalleBeneficios}
-                    horarios={ficha.sedes.map((s) => s.horario)}
-                  />
+            <BeneficiosSocio
+              titulo={ficha.detalleBeneficios.length === 1 ? 'Beneficio para socios' : 'Beneficios para socios'}
+              beneficios={ficha.detalleBeneficios}
+              horarios={ficha.sedes.map((s) => s.horario)}
+              fecha={hoyISO()}
+              vacio="Pronto con beneficio para socios."
+              pie={
+                ficha.detalleBeneficios.length > 0 && (
                   <p className={estilos.beneficioSocios}>
                     <Button href={HREF_UNETE} variant="ghost" size="sm" icon={<Sparkles size={14} />}>
                       Hazte socio para usarlo
                     </Button>
                   </p>
-                </>
-              ) : (
-                <p className={estilos.beneficioPronto}>Pronto con beneficio para socios.</p>
-              )}
-            </div>
+                )
+              }
+            />
           ) : (
             /*
               EL BENEFICIO, DESENFOCADO (29/09–27/11/2026; se conserva). Se ve
@@ -207,7 +204,7 @@ export default async function FichaPublicaPage({
               recibe la misma información que el vidente —«exclusivo para
               socios»—, no el texto que el vidente tampoco puede leer.
             */
-            <>
+            <div className={estilos.beneficio}>
               <div className={estilos.beneficioTextos}>
                 <p className={estilos.beneficioEtiqueta}>
                   <AdornoEstrella />
@@ -227,7 +224,7 @@ export default async function FichaPublicaPage({
               <Button href="/miembros/login" variant="ghost" size="sm" icon={<Lock size={14} />}>
                 Inicia sesión para verlo
               </Button>
-            </>
+            </div>
           )
         }
         accion={

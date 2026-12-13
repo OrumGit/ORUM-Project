@@ -6,7 +6,6 @@ import { resolverVolverAlCatalogo } from '@/lib/miembros/volver-catalogo'
 import { createClient } from '@/lib/supabase/server'
 import { armarBeneficiosFicha } from '@/lib/comercios/beneficios-ficha'
 import { BeneficiosSocio } from '@/components/comercios/beneficios-socio'
-import { AdornoEstrella } from '@/components/ui/marca/marca'
 import { resolverLogoComercio } from '@/lib/comercios/logo-comercio'
 import { leerHorariosDeSucursales } from '@/lib/comercios/horario-datos'
 import { transicionComercio } from '@/lib/comercios/transiciones'
@@ -278,21 +277,13 @@ export default async function FichaComercioPage({
       enOverlay={enOverlay}
       transicion={transicion}
       beneficio={
-        <div className={estilos.beneficioTextos}>
-          <p className={estilos.beneficioEtiqueta}>
-            <AdornoEstrella />
-            {beneficios.length > 1 ? 'Tus beneficios ORUM' : 'Tu beneficio ORUM'}
-          </p>
-          {beneficios.length > 0 ? (
-            /* El titular subrayado, cuándo aplica y si aplica AHORA, y las
-               condiciones: `BeneficiosSocio` (28/10/2026). */
-            <BeneficiosSocio beneficios={beneficios} horarios={sedes.map((s) => s.horario ?? [])} />
-          ) : (
-            <p className={estilos.beneficioPronto}>
-              Este aliado no tiene beneficios vigentes hoy. En cuanto publique uno, aparecerá aquí.
-            </p>
-          )}
-        </div>
+        <BeneficiosSocio
+          titulo={beneficios.length === 1 ? 'Tu beneficio' : 'Tus beneficios'}
+          beneficios={beneficios}
+          horarios={sedes.map((s) => s.horario ?? [])}
+          fecha={hoy}
+          vacio="Este aliado no tiene beneficios vigentes hoy. En cuanto publique uno, aparecerá aquí."
+        />
       }
       accion={<BotonMostrarCarnet className={estilos.botonOro} />}
       resenas={

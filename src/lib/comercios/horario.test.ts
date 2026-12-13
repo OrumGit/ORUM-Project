@@ -5,6 +5,7 @@ import {
   DIA_FESTIVOS,
   estadoAhora,
   etiquetaDias,
+  festivoSinHorario,
   formatearHora,
   jornadaLegible,
   nombreDias,
@@ -389,5 +390,16 @@ describe('semanaCompleta (la ventana del horario)', () => {
     const sinFestivos = semanaCompleta(horario.slice(0, -1), '2026-12-08')
     expect(sinFestivos.festivos).toBeNull()
     expect(sinFestivos.dias.find((d) => d.esHoy)?.nombre).toBe('Martes')
+  })
+})
+
+describe('festivoSinHorario', () => {
+  const semana = [1, 2, 3, 4, 5, 6, 7].map((d) => dia(d, '09:00', '18:00'))
+  const navidad = new Date('2026-12-25T10:00:00-05:00')
+  it('solo en un festivo, con horario y sin regla de festivos', () => {
+    expect(festivoSinHorario(semana, navidad)).toBe(true)
+    expect(festivoSinHorario(semana, new Date('2026-12-15T10:00:00-05:00'))).toBe(false)
+    expect(festivoSinHorario([], navidad)).toBe(false)
+    expect(festivoSinHorario([...semana, dia(DIA_FESTIVOS, null, null)], navidad)).toBe(false)
   })
 })

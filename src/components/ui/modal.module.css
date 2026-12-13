@@ -138,6 +138,31 @@
   padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
+.cabeceraFlotante {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-4);
+  right: var(--space-4);
+  padding: 0;
+}
+
+/* Sobre una foto o un texto que pasa por debajo: lleva su propio fondo. */
+.cabeceraFlotante .cerrar {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-card), var(--edge);
+}
+
+/* La franja ya no está: el cuerpo es lo primero y sigue la curva de arriba. */
+.cabeceraFlotante + .marcoCuerpo {
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+}
+
 .textos {
   display: flex;
   flex-direction: column;
@@ -159,8 +184,12 @@
   color: var(--text-2);
 }
 
+/* `--relleno-cuerpo`: lo que tiene que salirse una pieza para llegar al borde
+   de la ventana (la tira de fotos de una ficha). */
 .cuerpo {
-  padding: 0 var(--space-6) var(--space-6);
+  --relleno-cuerpo: var(--space-6);
+
+  padding: 0 var(--relleno-cuerpo) var(--space-6);
   overflow-y: auto;
   flex: 1;
 }
@@ -274,10 +303,13 @@
 }
 
 @media (max-width: 640px) {
-  .cabecera,
-  .cuerpo {
+  .cabecera {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
+  }
+
+  .cuerpo {
+    --relleno-cuerpo: var(--space-4);
   }
 
   .pie {

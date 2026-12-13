@@ -800,7 +800,7 @@ async function leerFichaPublica(id: number): Promise<FichaPublica | null> {
 // El `id` entra en la clave de caché automáticamente (argumentos de la función).
 const fichaEnCache = unstable_cache(
   (id: number) => circuito.ejecutar(`ficha-${id}`, () => leerFichaPublica(id)),
-  ['publico-ficha-v2'],
+  ['publico-ficha-v3'],
   OPCIONES_CACHE,
 )
 export const obtenerFichaPublica = cache((id: number) =>

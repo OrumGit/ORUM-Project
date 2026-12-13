@@ -1,129 +1,276 @@
 'use client'
 
-import { BadgeDollarSign, CalendarClock, Gift, Percent, Ticket } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { sinCortarHoras, type HorarioSucursal } from '@/lib/comercios/horario'
-import { disponibilidadEnFicha } from '@/lib/comercios/disponibilidad-ficha'
-import type { TipoBeneficioCodigo } from '@/lib/supabase/database.types'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { CalendarDays, ChevronDown } from 'lucide-react'
+import { sinCortarHoras, ahoraEnBogota, type HorarioSucursal } from '@/lib/comercios/horario'
 import type { BeneficioSocio } from '@/lib/comercios/beneficios-ficha'
+import {
+  armarSemana,
+  avisoTerminados,
+  contarBeneficios,
+  estadoHoy,
+  horasDelDia,
+  lineasCuando,
+  listaCondiciones,
+  partirValor,
+  tituloDia,
+  todosLosDiasIguales,
+  vuelta,
+  type EstadoBeneficio,
+} from '@/lib/comercios/semana-beneficios'
 import { useInstanteAlMinuto } from './use-minuto'
 import estilos from './beneficios-socio.module.css'
 
 /*
-  LOS BENEFICIOS DEL SOCIO EN LA FICHA  ·  versión minimalista (29/10/2026)
+  LOS BENEFICIOS DE LA FICHA, POR DÍAS  ·  13/12/2026
   ---------------------------------------------------------------------------
-  La anterior (28/10) no gustó: «mucha negrita, se ve muy cargado; que sea
-  minimalista y se entienda a la primera». Ahora cada beneficio es:
+  Diseño aprobado por el propietario en el lienzo «Opciones para los
+  beneficios de la ficha» (opción G, mejorada), para el Portal de Miembros y
+  para el Portal Público:
 
-    (%)  10% de descuento · Tu compra          ← el valor en 600, lo demás normal,
-         Obtén el cambio de helado…               subrayado FINO dorado
-         🗓 Disponible hoy                        ← solo la palabra en su color
-            Todos los días   Todo el día          ← la semana, peso normal
-         Condiciones: beneficios alternativos…    ← pequeño y gris
+    Tus beneficios
+    ¿Qué día vas?
+    ┌──────────────────────────────────────────┐
+    │ Hoy  Dom  Lun  Mar  Mié  Jue  Vie        │  ← abre SIEMPRE en hoy
+    │ (12)  13   14   15   16   17   18        │
+    ├──────────────────────────────────────────┤
+    │ Hoy, sábado · 3 beneficios               │
+    │ 20% de descuento                         │
+    │ Bebidas                                  │
+    │ ● Disponible ahora              Ver más ⌄│
+    └──────────────────────────────────────────┘
 
-  Sin recuadro, sin rótulo en versales, sin píldora con punto, sin negrita
-  en los días. Lo que dice «cuándo» es la misma lectura que el horario de la
-  sede (`HorarioSede`): un icono, una frase de estado y los días con sus
-  horas. El estado lo dice la palabra («Disponible ahora», «Hoy desde las
-  6:00 p. m.», «Hoy no disponible»): el color nunca va solo. Se conserva lo
-  que pidió el cliente el 28/10: el titular dice el beneficio y en qué
-  (`asuntoDelTitulo`) y va subrayado, y nada en crema.
+    · Cerrado, cada beneficio dice el valor, en qué y si se puede usar; el
+      resto (descripción, días, condiciones) está en «Ver más». Un título
+      larguísimo se corta a dos líneas y entero al abrir.
+    · Sin días que elegir (todos iguales) no hay tira.
+    · Fuera de hora no es una mala noticia: dice cuándo vuelve, nunca en rojo.
 
-  Desde el 12/12/2026 el estado mira también si el LOCAL atiende
-  (`disponibilidadEnFicha`): no dice «Disponible hoy» junto a una sede que
-  dice «Cerrado ahora».
+  Qué vale cada día y qué se dice lo decide `lib/comercios/semana-beneficios.ts`
+  (puro y probado), que mira también el horario del local.
 
-  De cliente solo por el estado de «ahora» (`useInstanteAlMinuto`): el resto
-  llega pintado del servidor y el estado aparece al montar.
+  De cliente porque «hoy» y «ahora» los pone el navegador: la ficha pública
+  se guarda cinco minutos. `fecha` es el hoy del servidor, para que la primera
+  pintura ya traiga los días; el estado de cada uno aparece al montar.
 */
 
 export type { BeneficioSocio }
 
-const ICONO: Record<TipoBeneficioCodigo, ReactNode> = {
-  porcentaje: <Percent size={18} strokeWidth={2.25} />,
-  monto_fijo: <BadgeDollarSign size={19} />,
-  dos_por_uno: <Ticket size={18} />,
-  regalo: <Gift size={18} />,
+function Beneficio({
+  beneficio,
+  estado,
+  texto,
+}: {
+  beneficio: BeneficioSocio
+  estado: EstadoBeneficio | null
+  /** Lo que dice la línea de abajo; `null` mientras no se sepa la hora. */
+  texto: string | null
+}) {
+  const { cifra, resto } = partirValor(beneficio.valor)
+  const condiciones = listaCondiciones(beneficio.restricciones)
+
+  return (
+    <li className={estilos.beneficio}>
+      <details className={estilos.detalles}>
+        <summary className={estilos.resumen}>
+          <span className={estilos.valor}>
+            {cifra}
+            {resto && (
+              <>
+                {' '}
+                <em className={estilos.valorResto}>{resto}</em>
+              </>
+            )}
+          </span>
+          {beneficio.asunto && (
+            <span className={estilos.asunto}>
+              <span className="sr-only">: </span>
+              {beneficio.asunto}
+            </span>
+          )}
+          <span className={estilos.linea}>
+            <span className={estilos.estado} data-tipo={estado?.tipo}>
+              {texto && (
+                <>
+                  <span className={estilos.punto} aria-hidden="true" />
+                  <span>{sinCortarHoras(texto)}</span>
+                </>
+              )}
+            </span>
+            {/* El estado abierto/cerrado ya lo dice el propio `<summary>`. */}
+            <span className={estilos.mas} aria-hidden="true">
+              <span className={estilos.verMas}>Ver más</span>
+              <span className={estilos.verMenos}>Ver menos</span>
+              <ChevronDown size={15} className={estilos.masIcono} />
+            </span>
+          </span>
+        </summary>
+
+        <div className={estilos.contenido}>
+          {beneficio.descripcion && <p className={estilos.descripcion}>{beneficio.descripcion}</p>}
+
+          <div className={estilos.cuando}>
+            <CalendarDays size={16} aria-hidden="true" className={estilos.cuandoIcono} />
+            <div className={estilos.cuandoLineas}>
+              {lineasCuando(beneficio.cuando).map((l) => (
+                <p key={l}>{sinCortarHoras(l)}</p>
+              ))}
+              {estado?.localCerrado && <p className={estilos.terminado}>El local está cerrado ahora.</p>}
+              {estado?.tipo === 'otro_dia' && <p className={estilos.terminado}>Por hoy ya terminó.</p>}
+            </div>
+          </div>
+
+          {condiciones.length > 0 && (
+            <div className={estilos.condiciones}>
+              <p className={estilos.condicionesRotulo}>Condiciones</p>
+              <ul className={estilos.condicionesLista}>
+                {condiciones.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </details>
+    </li>
+  )
 }
 
 export function BeneficiosSocio({
+  titulo,
   beneficios,
   horarios,
+  fecha: fechaServidor,
+  vacio,
+  pie,
 }: {
+  /** «Tus beneficios»: la última palabra va en cursiva dorada. */
+  titulo: string
   beneficios: BeneficioSocio[]
   /** El horario de cada sede del comercio (`[]` = esa sede no lo tiene cargado). */
   horarios: readonly HorarioSucursal[]
+  /** Hoy en Colombia según el servidor ('YYYY-MM-DD'). */
+  fecha: string
+  /** Qué decir si el comercio no tiene ninguno. */
+  vacio: string
+  /** Debajo de la tarjeta («Hazte socio para usarlo», en el Portal Público). */
+  pie?: ReactNode
 }) {
+  const idTitulo = useId()
   const instante = useInstanteAlMinuto()
+  const [elegido, setElegido] = useState(0)
+  const botones = useRef<(HTMLButtonElement | null)[]>([])
+
+  const hoy = instante ? ahoraEnBogota(instante).fecha : fechaServidor
+  const semana = armarSemana(beneficios, horarios, hoy)
+  const hayAlguno = semana.some((d) => d.beneficios.length > 0)
+  const conTira = hayAlguno && !todosLosDiasIguales(semana)
+  const indice = conTira ? elegido : 0
+  const dia = semana[indice]
+
+  const estados = dia.beneficios.map((b) =>
+    indice === 0 && instante ? estadoHoy(b, horarios, instante) : null,
+  )
+  const sabidos = estados.filter((e) => e !== null)
+  const aviso =
+    !conTira && sabidos.length === dia.beneficios.length ? avisoTerminados(dia.beneficios, sabidos, hoy) : null
+  /* Con el aviso arriba, repetir la hora en cada uno sobra («Mañana»). */
+  const mismaVuelta = new Set(sabidos.map((e) => e.texto)).size === 1
+  const sinBeneficio = dia.beneficios.length === 0 ? vuelta(semana, indice) : null
+
+  const corte = titulo.lastIndexOf(' ') + 1
+
+  const texto = (b: BeneficioSocio, e: EstadoBeneficio | null): string | null => {
+    if (indice > 0) return horasDelDia(b, dia.fecha)
+    if (!e) return null
+    return aviso && mismaVuelta ? e.texto.split(' a la')[0] : e.texto
+  }
 
   return (
-    <ul className={estilos.lista}>
-      {beneficios.map((b) => {
-        const disponible = instante
-          ? disponibilidadEnFicha(b.dias, b.franjas, horarios, instante)
-          : null
-        return (
-          <li key={b.id} className={estilos.beneficio}>
-            <span className={estilos.icono} aria-hidden="true">
-              {ICONO[b.tipo]}
-            </span>
+    <section className={estilos.seccion} aria-labelledby={idTitulo}>
+      <div>
+        <h2 id={idTitulo} className={estilos.titulo}>
+          {titulo.slice(0, corte)}
+          <em>{titulo.slice(corte)}</em>
+        </h2>
+        {conTira && <p className={estilos.pregunta}>¿Qué día vas?</p>}
+      </div>
 
-            <div className={estilos.cuerpo}>
-              <p className={estilos.titular}>
-                <span className={estilos.marcador}>
-                  <span className={estilos.valor}>{b.valor}</span>
-                  {b.asunto && (
-                    <>
-                      {/* El «·» se queda con el valor: si el titular parte,
-                          la segunda línea no empieza por un punto suelto. */}
-                      <span className={estilos.separador} aria-hidden="true">
-                        {'\u00a0·'}{' '}
-                      </span>
-                      <span className="sr-only">: </span>
-                      {b.asunto}
-                    </>
-                  )}
-                </span>
-              </p>
-
-              {b.descripcion && <p className={estilos.descripcion}>{b.descripcion}</p>}
-
-              <div className={estilos.uso}>
-                <CalendarClock size={15} aria-hidden="true" className={estilos.usoIcono} />
-                <div className={estilos.usoCuerpo}>
-                  {disponible && (
-                    <p className={estilos.estado}>
-                      <span className={estilos.palabra} data-tipo={disponible.tipo}>
-                        {sinCortarHoras(disponible.palabra)}
-                      </span>
-                      {disponible.detalle && <> · {sinCortarHoras(disponible.detalle)}</>}
-                    </p>
-                  )}
-                  <dl className={estilos.usoLista} aria-label="Cuándo puedes usarlo">
-                    {b.cuando.map((g) => (
-                      <div key={g.dias} className={estilos.usoFila}>
-                        <dt className={estilos.usoDias}>{g.dias}</dt>
-                        <dd className={estilos.usoHoras}>
-                          {g.horas.map((h) => (
-                            <span key={h}>{sinCortarHoras(h)}</span>
-                          ))}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+      {!hayAlguno ? (
+        <p className={estilos.vacio}>{vacio}</p>
+      ) : (
+        <div className={estilos.tarjeta}>
+          {conTira && (
+            <div className={estilos.marcoTira}>
+              <div className={estilos.tira} role="group" aria-label="Elige el día">
+                {semana.map((d, i) => (
+                  <button
+                    key={d.fecha}
+                    ref={(el) => {
+                      botones.current[i] = el
+                    }}
+                    type="button"
+                    className={estilos.dia}
+                    data-vacio={d.beneficios.length === 0 || undefined}
+                    aria-pressed={i === indice}
+                    aria-label={`${i === 0 ? 'Hoy, ' : ''}${d.nombre} ${d.numero}, ${contarBeneficios(d.beneficios.length)}`}
+                    onClick={() => setElegido(i)}
+                  >
+                    <span className={estilos.diaNombre}>{d.corto}</span>
+                    <span className={estilos.diaNumero}>{d.numero}</span>
+                  </button>
+                ))}
               </div>
-
-              {b.restricciones && (
-                <p className={estilos.condiciones}>
-                  <span className={estilos.condicionesRotulo}>Condiciones: </span>
-                  {b.restricciones}
-                </p>
-              )}
             </div>
-          </li>
-        )
-      })}
-    </ul>
+          )}
+
+          {/* `key`: al cambiar de día entra el contenido nuevo, con todo cerrado. */}
+          <div key={dia.fecha} className={estilos.panel}>
+            {conTira && (
+              <h3 className={estilos.diaTitulo} aria-live="polite">
+                {tituloDia(dia.nombre, indice)}
+                <span> · {contarBeneficios(dia.beneficios.length)}</span>
+              </h3>
+            )}
+
+            {aviso && (
+              <div className={estilos.aviso}>
+                <p className={estilos.avisoTitulo}>{sinCortarHoras(aviso.titulo)}</p>
+                <p className={estilos.avisoDetalle}>{sinCortarHoras(aviso.detalle)}</p>
+              </div>
+            )}
+
+            {sinBeneficio && (
+              <div className={estilos.sinBeneficio}>
+                <p className={estilos.avisoTitulo}>{sinCortarHoras(sinBeneficio.texto)}</p>
+                <button
+                  type="button"
+                  className={estilos.irAlDia}
+                  onClick={() => {
+                    setElegido(sinBeneficio.indice)
+                    // Este botón desaparece: el foco pasa al día al que se fue.
+                    botones.current[sinBeneficio.indice]?.focus()
+                  }}
+                >
+                  Ver el {sinBeneficio.nombre}
+                </button>
+              </div>
+            )}
+
+            {dia.beneficios.length > 0 && (
+              <ul className={estilos.lista}>
+                {dia.beneficios.map((b, i) => (
+                  <Beneficio key={b.id} beneficio={b} estado={estados[i]} texto={texto(b, estados[i])} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* En su fragmento: llega del servidor como pieza diferida y, suelto entre
+          hermanos, React pedía una `key` que aquí no significa nada. */}
+      <>{pie}</>
+    </section>
   )
 }

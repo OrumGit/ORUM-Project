@@ -1,205 +1,495 @@
 /* ==========================================================================
-   LOS BENEFICIOS DEL SOCIO  ·  versión minimalista (29/10/2026)
-   Uno debajo de otro, separados por un filo. Peso normal en casi todo: solo
-   el valor del titular (600) y la palabra del estado (600, en su color).
-   La tarjeta la pone la ficha (`.beneficio`); aquí solo la lista.
+   LOS BENEFICIOS DE LA FICHA, POR DÍAS  ·  13/12/2026
+   --------------------------------------------------------------------------
+   Diseño aprobado (opción G, mejorada): «elegante y lujoso». El valor en el
+   serif de la marca y en oro, todo lo demás en peso normal, aire entre uno y
+   otro y ningún relleno. El día elegido lo dice un aro dorado de 1px (y
+   `aria-pressed`), nunca un fondo. Ver `beneficios-socio.tsx`.
    ========================================================================== */
 
-.lista {
+.seccion {
+  /* Tamaños propios del diseño aprobado: no son peldaños del sistema. */
+  --valor: 1.875rem;
+  --valor-resto: 1.125rem;
+  --aviso: 1.5rem;
+  --dia-aro: 42px;
+  --dia-alto: 70px;
+
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--valor);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  -webkit-font-smoothing: auto;
+}
+
+.titulo em {
+  font-style: italic;
+  color: var(--brand);
+}
+
+.pregunta {
+  margin: var(--space-1) 0 0;
+  font-size: var(--t-body-size);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.vacio {
+  margin: 0;
+  font-size: var(--t-body-size);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.tarjeta {
+  padding: var(--space-4) var(--space-5) 0;
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised), var(--edge);
+}
+
+/* --- La tira de días ------------------------------------------------------ */
+
+/* Sale un poco del relleno de la tarjeta: el primer y el último aro quedan a
+   plomo con el texto de abajo. */
+.tira {
+  display: flex;
+  margin-inline: calc(var(--space-2) * -1);
+}
+
+.marcoTira {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dia {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--dia-alto);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diaNombre {
+  font-size: var(--t-caption-size);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.diaNumero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: var(--dia-aro);
+  aspect-ratio: 1;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: auto;
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+
+/* El aro: aparece creciendo, solo `opacity` y `scale`. */
+.diaNumero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--gold-600);
+  border-radius: var(--radius-full);
+  opacity: 0;
+  scale: 0.9;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    scale var(--dur-base) var(--ease-out);
+}
+
+.dia[aria-pressed='true'] .diaNumero::after {
+  opacity: 1;
+  scale: 1;
+}
+
+.dia[aria-pressed='true'] .diaNombre {
+  color: var(--text);
+}
+
+/* Un día sin beneficio: más claro (sigue en AA). */
+.dia[data-vacio] {
+  color: var(--text-3);
+}
+
+.dia[data-vacio] .diaNombre {
+  color: var(--text-3);
+}
+
+.dia[data-vacio] .diaNumero {
+  opacity: 0.85;
+}
+
+@media (hover: hover) {
+  .dia:hover .diaNumero {
+    translate: 0 -2px;
+  }
+}
+
+.dia:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* --- El día elegido ------------------------------------------------------- */
+
+.panel {
+  animation: entrar var(--dur-base) var(--ease-out);
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.diaTitulo {
+  margin: 0;
+  padding-top: var(--space-4);
+  font-size: var(--t-callout-size);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: normal;
+  color: var(--text);
+}
+
+.diaTitulo span {
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.aviso {
+  padding-block: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.avisoTitulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--aviso);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+  -webkit-font-smoothing: auto;
+}
+
+.avisoDetalle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--t-callout-size);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.sinBeneficio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-6) 0 var(--space-7);
+}
+
+.irAlDia {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-6);
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: var(--shadow-card), var(--edge);
+  font: inherit;
+  font-size: var(--t-callout-size);
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    translate var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .irAlDia:hover {
+    translate: 0 -1px;
+    box-shadow: var(--shadow-raised), var(--edge);
+  }
+}
+
+.irAlDia:active {
+  translate: 0 1px;
+  box-shadow: var(--shadow-press);
+}
+
+.irAlDia:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* --- Cada beneficio ------------------------------------------------------- */
+
+.lista {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.beneficio {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-4);
-  padding-block: var(--space-5);
-}
-
-.beneficio:first-child {
-  padding-top: var(--space-2);
-}
-
-.beneficio:last-child {
-  padding-bottom: 0;
-}
-
-/* Entre beneficios, el filo fino de las filas: separa sin encajonar. */
 .beneficio + .beneficio {
   border-top: 1px solid var(--border-subtle);
 }
 
-/* --- El icono, en un aro fino ------------------------------------------------- */
-
-.icono {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-full);
-  box-shadow: inset 0 0 0 1px var(--brand-edge);
-  color: var(--brand);
+/* Todo el renglón abre y cierra: es el blanco del dedo. */
+.resumen {
+  display: block;
+  padding: var(--space-5) 0;
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.icono svg {
-  width: 16px;
-  height: 16px;
+.resumen::-webkit-details-marker {
+  display: none;
 }
 
-.cuerpo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
+.resumen:active {
+  opacity: 0.7;
 }
 
-/* --- El titular ----------------------------------------------------------------
-   Sigue subrayado (lo pidió el cliente el 28/10), pero con un trazo FINO
-   dorado bajo el texto en vez del marcador grueso. El texto va en tinta: el
-   contraste lo da la tinta, no el oro. */
-.titular {
-  margin: 0;
-  font-size: var(--t-title-3-size);
-  line-height: 1.4;
-  font-weight: 400;
-  color: var(--text);
-  text-wrap: balance;
-}
-
-.marcador {
-  text-decoration-line: underline;
-  text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--brand-edge);
-  text-underline-offset: 0.3em;
+.resumen:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .valor {
-  font-weight: 600;
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--valor);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--brand);
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: auto;
 }
 
-.separador {
-  color: var(--text-3);
+.valorResto {
+  font-size: var(--valor-resto);
+  font-style: italic;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* En peso normal, y cerrado como mucho dos líneas: hay títulos muy largos. */
+.asunto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: var(--space-2);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.detalles[open] .asunto {
+  display: block;
+  overflow: visible;
+}
+
+/* Si el estado no cabe al lado de «Ver más», ocupa su renglón y «Ver más»
+   baja: antes se partía en trozos de una palabra. */
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-2);
+  font-size: var(--t-callout-size);
+  line-height: 1.5;
+}
+
+.estado {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--text-2);
+}
+
+/* Lleno solo cuando se puede usar ya: la forma y el texto lo dicen, el color
+   acompaña. */
+.punto {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin: 7px var(--space-2) 0 0;
+  border: 1px solid var(--text-3);
+  border-radius: var(--radius-full);
+}
+
+.estado[data-tipo='ahora'] {
+  color: var(--success);
+}
+
+.estado[data-tipo='ahora'] .punto {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+
+.mas {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  color: var(--brand);
+}
+
+.masIcono {
+  margin-left: var(--space-1);
+  transition: rotate var(--dur-base) var(--ease-out);
+}
+
+.verMenos,
+.detalles[open] .verMas {
+  display: none;
+}
+
+.detalles[open] .verMenos {
+  display: inline;
+}
+
+.detalles[open] .masIcono {
+  rotate: 180deg;
+}
+
+/* --- Abierto -------------------------------------------------------------- */
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+}
+
+.detalles[open] .contenido {
+  animation: entrar var(--dur-slow) var(--ease-out);
 }
 
 .descripcion {
   margin: 0;
-  font-size: var(--t-callout-size);
-  line-height: 1.5;
+  font-size: var(--t-body-size);
+  line-height: 1.6;
   color: var(--text-2);
-}
-
-/* --- Cuándo puedes usarlo ----------------------------------------------------------
-   La misma lectura que el horario de la sede: el icono, la frase del estado
-   y los días con sus horas. Sin recuadro ni rótulo. */
-
-.uso {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  font-size: var(--t-callout-size);
-  line-height: 1.5;
-}
-
-.usoIcono {
-  flex-shrink: 0;
-  margin-top: calc((1lh - 15px) / 2);
-  color: var(--brand);
-}
-
-.usoCuerpo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.estado {
-  margin: 0;
-  color: var(--text-2);
-}
-
-/* La palabra lleva el color (de texto: los tres pasan AA sobre blanco); el
-   texto la dice igual. */
-.palabra {
-  font-weight: 600;
-  color: var(--danger);
-}
-
-.palabra[data-tipo='aplica'] {
-  color: var(--success);
-}
-
-.palabra[data-tipo='mas_tarde'] {
-  color: var(--warning);
-}
-
-.usoLista {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-}
-
-/*
-  Días a la izquierda, horas a la derecha; si no caben en un renglón, las
-  horas bajan al siguiente (09/12/2026). Era una rejilla con la columna de
-  los días en `auto`: con «Martes, miércoles, sábado y domingo» esa columna
-  se quedaba con todo el ancho y «Todo el día» se partía palabra a palabra
-  y se salía de la tarjeta.
-*/
-.usoFila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--space-5);
-}
-
-.usoDias {
-  min-width: 0;
-  color: var(--text-2);
-}
-
-.usoHoras {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  margin: 0 0 0 auto;
-  max-width: 100%;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
-/* --- Condiciones: pequeño y gris, sin icono ni negrita -------------------------- */
-
-.condiciones {
-  margin: 0;
-  font-size: var(--t-footnote-size);
-  line-height: 1.5;
-  color: var(--text-3);
+  text-wrap: pretty;
   white-space: pre-line;
 }
 
-.condicionesRotulo {
+.cuando {
+  display: flex;
+  align-items: flex-start;
+  font-size: var(--t-callout-size);
+  line-height: 1.55;
   color: var(--text-2);
 }
 
-/* Estrecho: menos aire entre el icono y el texto. Con `@media` y no
-   `@container`: la ficha se abre también encima, en una ventana que no es
-   el contenedor `contenido`. */
-@media (max-width: 480px) {
-  .beneficio {
-    gap: var(--space-3);
+.cuandoIcono {
+  flex-shrink: 0;
+  margin: 3px var(--space-2) 0 0;
+  color: var(--brand);
+}
+
+.cuandoLineas {
+  min-width: 0;
+}
+
+.cuandoLineas p {
+  margin: 0;
+}
+
+.cuandoLineas .terminado {
+  color: var(--text);
+}
+
+.condiciones {
+  font-size: var(--t-callout-size);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.condicionesRotulo {
+  margin: 0 0 var(--space-1);
+  color: var(--text);
+}
+
+.condicionesLista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.condicionesLista li + li {
+  margin-top: var(--space-1);
+}
+
+/* --- Con sitio (la columna derecha del ordenador) -------------------------- */
+
+@container ficha (max-width: 300px) {
+  .tarjeta {
+    padding-inline: var(--space-4);
+  }
+}
+
+@container ficha (min-width: 820px) {
+  .tarjeta {
+    padding: var(--space-5) var(--space-7) var(--space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .detalles[open] .contenido {
+    animation: none;
   }
 
-  .icono {
-    width: 32px;
-    height: 32px;
+  .diaNumero,
+  .diaNumero::after,
+  .masIcono,
+  .irAlDia {
+    transition: none;
   }
 }

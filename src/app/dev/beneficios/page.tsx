@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation'
 import { FichaComercio, type SedeFicha } from '@/components/comercios/ficha-comercio'
 import { BeneficiosSocio, type BeneficioSocio } from '@/components/comercios/beneficios-socio'
-import fichaEstilos from '@/components/comercios/ficha-comercio.module.css'
-import { AdornoEstrella } from '@/components/ui/marca/marca'
+import fotoMarca from '@/components/ui/marca/foto-hero.webp'
+import { hoyISO } from '@/lib/shared/fecha'
 import { PromocionForm } from '@/app/OrumAdminLogin/comercios/[id]/promociones/_components/promocion-form'
 import { cuandoUsarlo, normalizarFranjas } from '@/lib/comercios/franjas-promocion'
 import type { DiaHorario } from '@/lib/comercios/horario'
@@ -18,8 +18,10 @@ export const metadata = {
  * de franjas del panel, con datos FALSOS y solo en desarrollo. Las pantallas
  * reales exigen sesión de socio o de administrador; esta no.
  *
- * Los datos imitan a Coraje (el caso que lo pidió): dos turnos martes y
- * miércoles y otros dos el fin de semana.
+ * Por defecto, los datos imitan a Coraje: dos turnos martes y miércoles y
+ * otros dos el fin de semana. `?caso=iguales` (todos los días lo mismo: sin
+ * tira), `?caso=ocho` (ocho beneficios), `?caso=largo` (textos larguísimos),
+ * `?caso=vacio`. `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
  */
 
 const fila = (
@@ -42,45 +44,110 @@ const FRANJAS = normalizarFranjas([
   { dias: [6, 7], desde: '19:00', hasta: '20:00' },
 ])
 
+type Datos = Partial<BeneficioSocio> & Pick<BeneficioSocio, 'valor'>
+let siguiente = 1
+const beneficio = ({ dias = null, franjas = null, ...resto }: Datos): BeneficioSocio => ({
+  id: siguiente++,
+  tipo: 'porcentaje',
+  asunto: '',
+  descripcion: null,
+  restricciones: null,
+  inicio: null,
+  fin: null,
+  ...resto,
+  dias,
+  franjas,
+  cuando: cuandoUsarlo(dias, franjas),
+})
+
+const NO_ACUMULABLE = 'No acumulable con otras promociones.'
+
 const BENEFICIOS: BeneficioSocio[] = [
-  {
-    id: 1,
-    tipo: 'porcentaje',
+  beneficio({
     valor: '10% de descuento',
     asunto: 'Toda la carta',
-    descripcion: null,
-    cuando: cuandoUsarlo([2, 3, 6, 7], FRANJAS),
     dias: [2, 3, 6, 7],
     franjas: FRANJAS,
     restricciones:
       'No aplica para domicilios.\nNo acumulable con otras promociones.\nEl beneficio no aplica sobre consumo de terceros cuyo pago no esté a cargo del miembro ORUM.',
-  },
-  {
-    id: 2,
-    tipo: 'porcentaje',
+  }),
+  beneficio({
     valor: '10% de descuento',
     asunto: 'Brunch',
-    descripcion: null,
-    cuando: cuandoUsarlo([2, 3, 4], null),
     dias: [2, 3, 4],
-    franjas: null,
     restricciones: 'Incluye a todos los integrantes de la mesa.',
-  },
-  {
-    id: 3,
+  }),
+  beneficio({
     tipo: 'regalo',
     valor: 'Regalo',
     asunto: 'Bebida GRATIS',
     descripcion: 'Por cada desayuno consumido te obsequiamos tu bebida.',
-    cuando: cuandoUsarlo([1, 2, 3, 4, 5, 6], null),
     dias: [1, 2, 3, 4, 5, 6],
-    franjas: null,
     restricciones: 'Aplica en todas las bebidas de la carta. Solo para la persona que tiene la membresía.',
-  },
+  }),
 ]
 
-export default async function VistaPreviaBeneficios() {
+const TODOS = [1, 2, 3, 4, 5, 6, 7]
+const DIARIA = normalizarFranjas([{ dias: TODOS, desde: '17:00', hasta: '20:00' }])
+
+const CASOS: Record<string, { nombre: string; beneficios: BeneficioSocio[]; horario: DiaHorario[] }> = {
+  iguales: {
+    nombre: 'Barangus',
+    horario: [],
+    beneficios: ['20% de descuento', '2x1', 'Regalo'].map((valor, i) =>
+      beneficio({ valor, asunto: ['Carnes a la parrilla', 'Cócteles', 'Postre'][i], franjas: DIARIA, restricciones: NO_ACUMULABLE }),
+    ),
+  },
+  ocho: {
+    nombre: 'Comercio de ejemplo',
+    horario: HORARIO,
+    beneficios: TODOS.concat(8).map((n) =>
+      beneficio({
+        valor: n % 3 === 0 ? '2x1' : `${n * 5}% de descuento`,
+        asunto: `Producto número ${n}`,
+        descripcion: 'Escoge el que más te provoque.',
+        dias: n % 2 === 0 ? null : [1, 3, 5, 6],
+        restricciones: NO_ACUMULABLE,
+      }),
+    ),
+  },
+  largo: {
+    nombre: 'Restaurante y Centro de Bienestar La Casa de los Abuelos',
+    horario: HORARIO,
+    beneficios: [
+      beneficio({
+        tipo: 'monto_fijo',
+        valor: '$125.000 de descuento',
+        asunto:
+          'Combo familiar de alitas originales con papas rústicas, cuatro salsas de la casa, ensalada fresca y dos litros de limonada de coco',
+        descripcion: 'Para cuatro personas. Precio normal $320.000. Como socio pagas $195.000.',
+        restricciones: `${NO_ACUMULABLE}\nAplica únicamente en el punto de venta principal y con reserva previa de al menos un día.`,
+      }),
+      beneficio({
+        valor: '30% de descuento',
+        asunto: 'Valoración, limpieza profunda, hidratación y masaje relajante de espalda con aceites esenciales',
+        dias: [1, 2, 3, 4, 5],
+        franjas: normalizarFranjas([{ dias: [1, 2, 3, 4, 5], desde: '11:30', hasta: '15:00' }]),
+        restricciones: 'Con cita previa.',
+      }),
+    ],
+  },
+  vacio: { nombre: 'Comercio sin beneficios', horario: HORARIO, beneficios: [] },
+}
+
+export default async function VistaPreviaBeneficios({
+  searchParams,
+}: {
+  searchParams: Promise<{ caso?: string; fotos?: string }>
+}) {
   if (process.env.NODE_ENV === 'production') notFound()
+
+  const { caso = '', fotos = '7' } = await searchParams
+  const { nombre, beneficios, horario } = CASOS[caso] ?? {
+    nombre: 'Coraje',
+    beneficios: BENEFICIOS,
+    horario: HORARIO,
+  }
 
   const sedes: SedeFicha[] = [
     {
@@ -89,31 +156,34 @@ export default async function VistaPreviaBeneficios() {
       direccion: 'Cra 23 # 30a - 17',
       ciudadNombre: 'Tuluá',
       telefono: '3001325756',
-      horario: HORARIO,
+      horario,
     },
   ]
 
   return (
-    <div className={estilos.pagina}>
+    <div className={`${estilos.pagina} ${estilos.ancha}`}>
       <section className={estilos.bloque}>
         <h2 className={estilos.titulo}>Ficha del socio</h2>
         <div className={portal.portal} data-theme="light">
           <FichaComercio
-            nombre="Coraje"
+            nombre={nombre}
             detalle="Gastronomía (Cafés) · Tuluá"
             logoUrl={null}
-            portadaUrl={null}
+            portadaUrl={fotoMarca.src}
             sedes={sedes}
             descripcion="Coraje Coffee Co. es un café restaurante en Tuluá que combina café de especialidad, desayunos, brunch y platos fuertes."
-            fotos={[]}
+            fotos={Array.from({ length: Number(fotos) || 0 }, (_, i) => ({
+              url: `${fotoMarca.src}?foto=${i}`,
+              alt: `Foto ${i + 1}`,
+            }))}
             beneficio={
-              <div className={fichaEstilos.beneficioTextos}>
-                <p className={fichaEstilos.beneficioEtiqueta}>
-                  <AdornoEstrella />
-                  Tus beneficios ORUM
-                </p>
-                <BeneficiosSocio beneficios={BENEFICIOS} horarios={[HORARIO]} />
-              </div>
+              <BeneficiosSocio
+                titulo="Tus beneficios"
+                beneficios={beneficios}
+                horarios={[horario]}
+                fecha={hoyISO()}
+                vacio="Este aliado no tiene beneficios vigentes hoy. En cuanto publique uno, aparecerá aquí."
+              />
             }
           />
         </div>

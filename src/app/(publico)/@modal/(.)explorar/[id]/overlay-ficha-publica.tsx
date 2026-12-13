@@ -25,7 +25,9 @@ export function OverlayFichaPublica({ children }: { children: ReactNode }) {
       open
       onClose={() => router.back()}
       ariaLabel="Ficha del comercio"
-      width="640px"
+      /* Dos columnas en el ordenador (`FichaComercio`, 13/12/2026). */
+      width="1120px"
+      cerrarFlotante
       detent="large"
     >
       {children}

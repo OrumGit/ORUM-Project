@@ -71,6 +71,12 @@ type Props = {
   /** Oculta la X. Úsalo solo si el pie ya ofrece una salida clara. */
   hideClose?: boolean
   /**
+   * La X flota en la esquina, sobre el contenido, en vez de ocupar una franja
+   * entera arriba. Para una ventana SIN título cuyo contenido empieza con una
+   * foto (la ficha de un comercio).
+   */
+  cerrarFlotante?: boolean
+  /**
    * El contenido ES la superficie: sin panel, sin cabecera, sin X ni relleno.
    * Quien lo usa pinta su propio fondo y su propia salida (el carnet del
    * socio, que es la ventana entera y lleva la X dentro). Se conservan el
@@ -143,6 +149,7 @@ export function Modal({
   width = '480px',
   ariaLabel,
   hideClose = false,
+  cerrarFlotante = false,
   desnudo = false,
   className,
   cerrarAlPulsarFuera = true,
@@ -357,7 +364,7 @@ export function Modal({
       ) : (
         <div className={styles.contenido}>
           {tieneCabecera && (
-            <div className={styles.cabecera}>
+            <div className={[styles.cabecera, cerrarFlotante && styles.cabeceraFlotante].filter(Boolean).join(' ')}>
               <div className={styles.textos}>
                 {title && (
                   <h2 className={styles.titulo} id={tituloId}>
@@ -390,7 +397,7 @@ export function Modal({
                 ref={refCuerpo}
                 data-barra=""
                 data-desvanece=""
-                className={[styles.cuerpo, !tieneCabecera && styles.cuerpoSinCabecera]
+                className={[styles.cuerpo, (!tieneCabecera || cerrarFlotante) && styles.cuerpoSinCabecera]
                   .filter(Boolean)
                   .join(' ')}
               >

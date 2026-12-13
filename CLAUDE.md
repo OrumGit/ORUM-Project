@@ -341,8 +341,9 @@ que los otros tres portales no cambian:
 **Reglas que se relajan SOLO en la fachada**, porque el boceto las pide y el
 contraste AA de texto se sigue cumpliendo:
 
-- **Relleno `--gold-300` sobre claro** (el botón de WhatsApp de la ficha): el
-  texto en tinta da 12,65:1; el relleno pálido no marca un filo de 3:1 contra
+- **Relleno de oro sobre claro** (el botón de WhatsApp de la ficha, en
+  `--gold-500` desde el 13/12/2026; antes `--gold-300`): el
+  texto en tinta da 8,5:1 o más; el relleno pálido no marca un filo de 3:1 contra
   el blanco, y no hace falta porque el texto nombra el botón.
 - **Botones con texto sin filo de 3:1** («Quiero ser aliado», los disparadores
   Ciudad/Ordenar): los identifica su texto. El filo de 3:1 sigue siendo
@@ -1490,12 +1491,12 @@ usuarios que no son miembros también puedan ver los beneficios, pero no las
 reseñas ni nada de eso que pueda perjudicar al negocio; guarda la lógica de
 los beneficios ocultos por si el cliente quiere volver a ponerlo»). La
 tarjeta del directorio dice el beneficio («20%») y la ficha pública enseña
-cada beneficio ENTERO con `BeneficiosSocio` —titular, descripción, cuándo y
-condiciones— bajo «Beneficio(s) para socios ORUM», con «Hazte socio para
+los mismos que el socio con `BeneficiosSocio` (por días, ver abajo) bajo
+«Beneficio(s) para socios», con «Hazte socio para
 usarlo» (a `#membresias`). Las dos fichas arman la lista con la MISMA
 función, `armarBeneficiosFicha` (`lib/comercios/beneficios-ficha.ts`, pura y
 probada); la pública la guarda en `FichaPublica.detalleBeneficios` (clave de
-caché `publico-ficha-v2`). **El interruptor es UNA línea**:
+caché `publico-ficha-v3`). **El interruptor es UNA línea**:
 `BENEFICIOS_EN_EL_PORTAL_PUBLICO` en `lib/publico/beneficios-publicos.ts`
 (`'a-la-vista'` · `'oculto'`); con `'oculto'` vuelve la versión desenfocada
 con el candado e «Inicia sesión para verlo», que se conserva entera en la
@@ -1504,39 +1505,56 @@ ni ventas, sea cual sea el interruptor. Comprobado con los comercios reales
 (lectura) a 390 y 1280 px, en la ficha completa y en la que abre encima, y
 con el interruptor en los dos valores.
 
-**Los beneficios en la ficha del socio** (`BeneficiosSocio`; versión
-MINIMALISTA del 29/10/2026: «mucha negrita, se ve muy cargado; que se
-entienda a la primera»). El recuadro del beneficio (`.beneficio`) es una
-TARJETA BLANCA con su sombra (nunca el crema) con el rótulo «Tus beneficios
-ORUM» y la estrella. Cada beneficio: su icono por tipo en un aro FINO
-dorado; el TITULAR (`asuntoDelTitulo`, `lib/comercios/titulo-beneficio.ts`:
-el valor y, tras «·», en qué) en peso normal con el valor en 600 y
-SUBRAYADO con un trazo fino dorado (el cliente pidió subrayado el 28/10; el
-marcador grueso se retiró); la descripción en gris; CUÁNDO, con la misma
-lectura que el horario de la sede: el calendario dorado, una frase de
-estado donde solo la PALABRA lleva su color (`partesDisponibilidad`:
-«Disponible ahora · hasta las 9:30 a. m.», «Disponible hoy», «Hoy desde
-las 6:00 p. m.», «Hoy no disponible»; de cliente, `useInstanteAlMinuto`) y
-debajo los días con sus horas (`cuandoUsarlo`), en peso normal —días a
-la izquierda y horas a la derecha, y si no caben en un renglón las horas
-BAJAN al siguiente (09/12/2026: era una rejilla con los días en `auto` y,
-con «Martes, miércoles, sábado y domingo», «Todo el día» se partía palabra
-a palabra y se salía de la tarjeta; la vista previa del panel tenía el
-mismo fallo)—; y
-«Condiciones: …» pequeño y gris. **Desde el 12/12/2026 ese estado mira también el LOCAL**
-(`disponibilidadEnFicha`, `lib/comercios/disponibilidad-ficha.ts`, pura y
-probada; `BeneficiosSocio` recibe `horarios`): no dice «Disponible hoy» junto
-a una sede que dice «Cerrado ahora», sino «Hoy desde las 3:30 p. m. · el
-local está cerrado ahora» —la primera hora de hoy en que coinciden la
-promoción y alguna sede— o «Hoy no disponible · el local está cerrado». Una
-sede sin horario cargado no cambia nada: la ficha no inventa un «cerrado».
-**No vuelvas al recuadro hundido, al
-rótulo «CUÁNDO PUEDES USARLO» en versales, a la píldora con punto ni a la
-negrita.** La caja del comercio sigue con el texto corto del cajero
-(`textoEstadoPromocion`). Entre beneficios, un filo fino. El título de una
-promoción se escribe CORTO («Brunch»): lo pide la ayuda del formulario.
-Vista previa con datos falsos (Coraje, el caso que lo pidió) y el editor de
-franjas: `/dev/beneficios`.
+**LA FICHA DEL COMERCIO, rediseñada** (13/12/2026; opción «G mejorada» del
+lienzo, aprobada por el propietario: «se tendrán varios beneficios en cada
+comercio; algo elegante y lujoso», «ver únicamente el título con el subtítulo
+y el disponible, y si quiere verlo completo, ver más», «que puedan poner
+textos muy largos», «no me gusta cómo se ve en PC»). Es UNA (`FichaComercio`)
+para los dos portales, completa o encima.
+
+- **Los beneficios van POR DÍAS** (`BeneficiosSocio`, de cliente): «Tus
+  *beneficios*» y «¿Qué día vas?» (en el Público, «Beneficios para
+  *socios*»); una tarjeta blanca con los siete días desde hoy —el elegido en
+  un aro fino dorado, los que no tienen nada en gris—, que abre SIEMPRE en
+  hoy. Si todos los días son iguales, no hay tira. Cada beneficio CERRADO
+  (`<details>`) dice tres cosas: el valor en el serif dorado («20% *de
+  descuento*»), en qué (Montserrat, dos renglones como mucho; entero al
+  abrir) y si se puede usar; «Ver más» enseña la descripción, los días con
+  sus horas y las condiciones, una por renglón.
+- **Fuera de hora no es una mala noticia**: nunca «no disponible» ni rojo.
+  «Disponible ahora», «Hoy desde las 5:00 p. m.», «Mañana a las 8:00 a. m.»;
+  si ya terminaron todos, «Vuelven mañana a las 5:00 p. m.»; un día sin
+  nada, cuándo vuelve y un botón a ese día. Punto lleno/hueco Y texto.
+- **Qué vale cada día lo decide `lib/comercios/semana-beneficios.ts`** (puro
+  y probado; sustituye a `disponibilidad-ficha.ts`): cruza vigencia, días y
+  franjas de la promoción con el horario de las sedes. Una sede sin horario
+  cuenta como abierta, y un beneficio que no coincide con el horario ningún
+  día se enseña igual: la ficha no lo esconde. La caja sigue con su texto
+  corto (`textoEstadoPromocion`).
+- **En el ordenador, dos columnas** (contenedor `ficha` ≥ 820 px): fotos,
+  descripción y sedes a la izquierda; logotipo, nombre, beneficios, WhatsApp
+  y reseñas a la derecha. Es con `float`, no con rejilla, para que el orden
+  del HTML sea el del teléfono. Un nombre de 26 letras o más baja un paso
+  (`data-largo`). La ventana encima mide 1120 px y su X flota en un círculo
+  (`Overlay cerrarFlotante`). `--relleno-cuerpo` lo dicen `Modal` y `Sheet`
+  para que la tira de fotos llegue al canto.
+- **Las fotos se deslizan en el teléfono** (`GaleriaFicha`: «que el cliente
+  pueda desplazar a los lados»): desde tres, una tira con encaje que asoma
+  la siguiente, la del centro a su tamaño y las demás un poco más atrás
+  (`animation-timeline: view`; sin soporte, o con movimiento reducido, todas
+  iguales), una línea dorada de avance y «1 de 7». También con el ratón;
+  arrastrar no abre la foto, tocarla sí (el visor de siempre). Una foto va a
+  lo ancho y dos, lado a lado. En dos columnas, dos miniaturas y «+N».
+  Cuentas puras en `lib/comercios/galeria.ts`.
+- **No vuelvas** a la lista con todo abierto, al subrayado dorado, al icono
+  por tipo, al rótulo «Tus beneficios ORUM» en versales ni a la negrita. El
+  título de una promoción se sigue escribiendo CORTO («Brunch»).
+- ⚠️ `.marco` es un contenedor medido (`container-type`) y no aporta ancho:
+  lleva `width: 100%`. Sin él, dentro de un flex en columna (el Portal de
+  Miembros) la ficha medía 0.
+- Vista previa con datos falsos y el editor de franjas: `/dev/beneficios`
+  (`?caso=iguales|ocho|largo|vacio`, `?fotos=0` a `8`). Sin probar con una
+  sesión de socio real.
 
 `Button` `Spinner` · `Field` `Input` `Select` `SelectMenu` `SelectorFecha` `Textarea` `Switch` `Checkbox` `Radio`
 `SegmentedControl` · `Card` `FormCard` `Stack` `Grid` `Section` `PageHeader` `Divider` ·

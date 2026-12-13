@@ -186,6 +186,16 @@ function segmentosDe(horario: HorarioSucursal, fecha: string): Segmento[] {
   ]
 }
 
+/**
+ * Cuándo ATIENDE la sede en una fecha civil, en minutos desde sus 00:00 (pasada
+ * la medianoche, más de 1440). `[]` = ese día no abre. Cuenta los festivos.
+ */
+export function tramosAbiertos(horario: HorarioSucursal, fecha: string): { desde: number; hasta: number }[] {
+  return segmentosDe(horario, fecha)
+    .filter((s) => s.tipo === 'abierto')
+    .map(({ desde, hasta }) => ({ desde, hasta }))
+}
+
 /** La fecha civil y los minutos desde las 00:00 en Bogotá (UTC−5) de un instante. */
 export function ahoraEnBogota(instante: Date): { fecha: string; minutos: number } {
   const local = new Date(instante.getTime() - DESFASE_BOGOTA_MS)

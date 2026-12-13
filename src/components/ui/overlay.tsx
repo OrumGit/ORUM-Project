@@ -53,6 +53,8 @@ type Props = {
    * sitio, sin animar la entrada. Ver `continuidad-ventana.ts`.
    */
   continua?: boolean
+  /** En el diálogo de escritorio, la X flota sobre el contenido (ver `Modal`). */
+  cerrarFlotante?: boolean
   children?: ReactNode
 }
 
@@ -67,6 +69,7 @@ export function Overlay({
   detent = 'large',
   desnudo = false,
   continua = false,
+  cerrarFlotante = false,
   children,
 }: Props) {
   const enEscritorio = useMediaQuery(ESCRITORIO)
@@ -97,6 +100,7 @@ export function Overlay({
         footer={footer}
         width={width}
         sinEntrada={continua}
+        cerrarFlotante={cerrarFlotante}
       >
         {children}
       </Modal>

@@ -51,7 +51,9 @@ export function OverlayFicha({ children }: { children: ReactNode }) {
         X al título.
       */
       ariaLabel="Ficha del comercio"
-      width="640px"
+      /* Dos columnas en el ordenador (`FichaComercio`, 13/12/2026). */
+      width="1120px"
+      cerrarFlotante
       detent="large"
     >
       {children}
