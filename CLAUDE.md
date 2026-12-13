@@ -1520,7 +1520,10 @@ para los dos portales, completa o encima.
   (`<details>`) dice tres cosas: el valor en el serif dorado («20% *de
   descuento*»), en qué (Montserrat, dos renglones como mucho; entero al
   abrir) y si se puede usar; «Ver más» enseña la descripción, los días con
-  sus horas y las condiciones, una por renglón.
+  sus horas y las condiciones, una por renglón. **«Ver más» va SIEMPRE en su
+  renglón, el último, alineado con los textos** (13/12/2026: «que se mantenga
+  al final para que nunca se desalinee»), y abierto, «Ver menos» al final de
+  todo: no lo vuelvas a poner a la derecha del estado.
 - **Fuera de hora no es una mala noticia**: nunca «no disponible» ni rojo.
   «Disponible ahora», «Hoy desde las 5:00 p. m.», «Mañana a las 8:00 a. m.»;
   si ya terminaron todos, «Vuelven mañana a las 5:00 p. m.»; un día sin

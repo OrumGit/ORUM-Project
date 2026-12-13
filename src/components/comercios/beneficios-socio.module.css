@@ -329,23 +329,14 @@
   overflow: visible;
 }
 
-/* Si el estado no cabe al lado de «Ver más», ocupa su renglón y «Ver más»
-   baja: antes se partía en trozos de una palabra. */
-.linea {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-4);
-  margin-top: var(--space-2);
-  font-size: var(--t-callout-size);
-  line-height: 1.5;
-}
-
+/* El alto se reserva: el texto llega cuando el navegador sabe la hora. */
 .estado {
   display: flex;
   align-items: flex-start;
-  min-width: 0;
+  min-height: 1.5em;
+  margin-top: var(--space-2);
+  font-size: var(--t-callout-size);
+  line-height: 1.5;
   color: var(--text-2);
 }
 
@@ -369,32 +360,67 @@
   background: var(--success);
 }
 
-
+/* «Ver más» y «Ver menos»: el mismo enlace, siempre el último renglón. */
 .mas {
-  flex-shrink: 0;
-  margin-left: auto;
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
+  width: fit-content;
+  margin-top: var(--space-3);
+  font-size: var(--t-callout-size);
   font-weight: 500;
+  line-height: 1.5;
   color: var(--brand);
 }
 
 .masIcono {
+  flex-shrink: 0;
   margin-left: var(--space-1);
-  transition: rotate var(--dur-base) var(--ease-out);
+  transition: translate var(--dur-fast) var(--ease-out);
 }
 
-.verMenos,
 .detalles[open] .verMas {
   display: none;
 }
 
-.detalles[open] .verMenos {
-  display: inline;
+.verMenos {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
 }
 
-.detalles[open] .masIcono {
-  rotate: 180deg;
+/* El dedo toca más de lo que se ve. */
+.verMenos::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: var(--tap-min);
+  transform: translateY(-50%);
+}
+
+.verMenos:active {
+  opacity: 0.7;
+}
+
+.verMenos:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+@media (hover: hover) {
+  .resumen:hover .masIcono {
+    translate: 0 2px;
+  }
+
+  .verMenos:hover .masIcono {
+    translate: 0 -2px;
+  }
 }
 
 /* --- Abierto -------------------------------------------------------------- */

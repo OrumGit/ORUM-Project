@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { CalendarDays, ChevronDown } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronUp } from 'lucide-react'
 import { sinCortarHoras, ahoraEnBogota, type HorarioSucursal } from '@/lib/comercios/horario'
 import type { BeneficioSocio } from '@/lib/comercios/beneficios-ficha'
 import {
@@ -37,7 +37,8 @@ import estilos from './beneficios-socio.module.css'
     │ Hoy, sábado · 3 beneficios               │
     │ 20% de descuento                         │
     │ Bebidas                                  │
-    │ ● Disponible ahora              Ver más ⌄│
+    │ ● Disponible ahora                       │
+    │ Ver más ⌄                                │
     └──────────────────────────────────────────┘
 
     · Cerrado, cada beneficio dice el valor, en qué y si se puede usar; el
@@ -68,10 +69,22 @@ function Beneficio({
 }) {
   const { cifra, resto } = partirValor(beneficio.valor)
   const condiciones = listaCondiciones(beneficio.restricciones)
+  const detalles = useRef<HTMLDetailsElement>(null)
+
+  /* El botón desaparece al cerrar: el foco vuelve al beneficio, y la pantalla
+     también si su principio había quedado arriba. */
+  const cerrar = () => {
+    const d = detalles.current
+    if (!d) return
+    d.open = false
+    const resumen = d.querySelector('summary')
+    resumen?.focus({ preventScroll: true })
+    resumen?.scrollIntoView({ block: 'nearest' })
+  }
 
   return (
     <li className={estilos.beneficio}>
-      <details className={estilos.detalles}>
+      <details ref={detalles} className={estilos.detalles}>
         <summary className={estilos.resumen}>
           <span className={estilos.valor}>
             {cifra}
@@ -88,21 +101,21 @@ function Beneficio({
               {beneficio.asunto}
             </span>
           )}
-          <span className={estilos.linea}>
-            <span className={estilos.estado} data-tipo={estado?.tipo}>
-              {texto && (
-                <>
-                  <span className={estilos.punto} aria-hidden="true" />
-                  <span>{sinCortarHoras(texto)}</span>
-                </>
-              )}
-            </span>
-            {/* El estado abierto/cerrado ya lo dice el propio `<summary>`. */}
-            <span className={estilos.mas} aria-hidden="true">
-              <span className={estilos.verMas}>Ver más</span>
-              <span className={estilos.verMenos}>Ver menos</span>
-              <ChevronDown size={15} className={estilos.masIcono} />
-            </span>
+          <span className={estilos.estado} data-tipo={estado?.tipo}>
+            {texto && (
+              <>
+                <span className={estilos.punto} aria-hidden="true" />
+                <span>{sinCortarHoras(texto)}</span>
+              </>
+            )}
+          </span>
+          {/* SIEMPRE en su renglón, al final y alineado con los textos: al lado
+              del estado, unas veces cabía y otras caía suelto. Abierto se
+              esconde y «Ver menos» queda al final de todo. El estado
+              abierto/cerrado ya lo dice el propio `<summary>`. */}
+          <span className={`${estilos.mas} ${estilos.verMas}`} aria-hidden="true">
+            Ver más
+            <ChevronDown size={15} className={estilos.masIcono} />
           </span>
         </summary>
 
@@ -130,6 +143,12 @@ function Beneficio({
               </ul>
             </div>
           )}
+
+          <button type="button" className={`${estilos.mas} ${estilos.verMenos}`} onClick={cerrar}>
+            Ver menos
+            <span className="sr-only"> de {beneficio.asunto || beneficio.valor}</span>
+            <ChevronUp size={15} aria-hidden="true" className={estilos.masIcono} />
+          </button>
         </div>
       </details>
     </li>
