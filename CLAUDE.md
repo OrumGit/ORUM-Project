@@ -1248,9 +1248,13 @@ catálogo sale de caché, así que la hora la pone el navegador
 tenga en cuenta el horario de la sede»): además del beneficio, alguna sede
 del comercio tiene que estar atendiendo (`sedeAbiertaAhora`, con
 `estadoAhora`; el almuerzo cuenta como cerrado), y con una ciudad elegida
-solo cuentan las sedes de esa ciudad. Lo que no se sabe NO esconde: una sede
-sin horario cargado (la mitad, ese día) se da por abierta, como la ficha,
-que sin horario no dice «Cerrado». El catálogo trae `sedes` (ciudad +
+solo cuentan las sedes de esa ciudad. ⚠️ **Desde el 12/12/2026 una sede SIN
+horario cargado NO cuenta como abierta** (`sedeAbiertaAhora(…, 'cerrada')`):
+antes se daba por abierta y 37 de 75 comercios salían a cualquier hora,
+restaurantes a las 3 a. m. incluidos (lo reportó un socio). Un comercio sin
+horario sigue en el directorio; solo no sale con «Disponible ahora» hasta que
+se le cargue. Los AVISOS de beneficios siguen dándola por abierta (el valor
+por defecto, `'abierta'`): no se cambió sin que se pidiera. El catálogo trae `sedes` (ciudad +
 horario, `leerHorariosDeSucursales`; clave `publico-catalogo-v5`) y el
 Portal Público también las recibe vacías.
 

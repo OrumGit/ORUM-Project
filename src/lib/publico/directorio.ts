@@ -119,21 +119,31 @@ export function usoDisponibleAhora(uso: UsoBeneficio, instante: Date): boolean {
 export type SedeHorario = { ciudadId: number; horario: HorarioSucursal }
 
 /**
+ * Qué se supone de una sede SIN horario cargado (o de un comercio sin sedes
+ * leídas): `'abierta'` no esconde a nadie (los avisos de beneficios);
+ * `'cerrada'` solo deja pasar lo que se SABE abierto. «Disponible ahora» usa
+ * `'cerrada'` desde el 12/12/2026: con `'abierta'`, 37 de 75 comercios sin
+ * horario salían a cualquier hora, también restaurantes a las 3 a. m.
+ */
+export type SinHorario = 'abierta' | 'cerrada'
+
+/**
  * ¿Hay alguna sede del comercio ATENDIENDO en este instante? Con una ciudad
  * elegida, solo cuentan sus sedes de esa ciudad. La hora del almuerzo cuenta
- * como cerrado. Lo que NO sabemos no esconde a nadie: una sede sin horario
- * cargado —o un comercio sin sedes leídas— se da por abierta, como la ficha,
- * que sin horario no dice «Cerrado».
+ * como cerrado. Una sede sin horario cargado —o un comercio sin sedes
+ * leídas— cuenta según `sinHorario`.
  */
 export function sedeAbiertaAhora(
   sedes: readonly SedeHorario[] | undefined,
   ciudadId: number | null,
   instante: Date,
+  sinHorario: SinHorario = 'abierta',
 ): boolean {
+  const supone = sinHorario === 'abierta'
   const deLaCiudad = (sedes ?? []).filter((s) => ciudadId === null || s.ciudadId === ciudadId)
-  if (deLaCiudad.length === 0) return true
-  return deLaCiudad.some(
-    (s) => s.horario.length === 0 || estadoAhora(s.horario, instante).tipo === 'abierto',
+  if (deLaCiudad.length === 0) return supone
+  return deLaCiudad.some((s) =>
+    s.horario.length === 0 ? supone : estadoAhora(s.horario, instante).tipo === 'abierto',
   )
 }
 
@@ -416,7 +426,9 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
     ahora», el comercio entra si su 2x1 vale ahora — no si tiene un 2x1 el
     sábado y un regalo que vale hoy. Y además alguna de sus sedes tiene que
     estar atendiendo (en la ciudad elegida, si hay una): un beneficio que
-    «vale» a las 11 de la noche no sirve si el local cerró a las 8.
+    «vale» a las 11 de la noche no sirve si el local cerró a las 8. Una sede
+    SIN horario cargado no cuenta como abierta (12/12/2026): no sabemos si
+    atiende, y «Disponible ahora» promete que sí.
   */
   const tipos = new Set<string>(filtros.beneficios)
   const filtraAhora = filtros.ahora && instante !== null
@@ -427,7 +439,7 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
     return (
       (c.usosBeneficio ?? []).some(
         (u) => (tipos.size === 0 || tipos.has(u.tipo)) && usoDisponibleAhora(u, instante),
-      ) && sedeAbiertaAhora(c.sedes, filtros.ciudadId, instante)
+      ) && sedeAbiertaAhora(c.sedes, filtros.ciudadId, instante, 'cerrada')
     )
   }
 
