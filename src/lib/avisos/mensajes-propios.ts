@@ -133,9 +133,9 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
   },
   39: {
     // Coraje · 10% de descuento en toda la carta
-    titulo: "☕ Café de especialidad, 10% menos",
-    cuerpo: "Hoy en Coraje: brunch, café de especialidad y platos fuertes con 10% de descuento.",
-    segun: {"tipo": "porcentaje", "valor": 10, "dias": [2, 3, 6, 7], "franjas": null},
+    titulo: "☕ Hora ORUM en Coraje",
+    cuerpo: "Café de especialidad, brunch y platos fuertes con 10% de descuento. Mira el horario antes de salir.",
+    segun: {"tipo": "porcentaje", "valor": 10, "dias": [2, 3, 6, 7], "franjas": [{"dias": [2, 3], "desde": "08:00", "hasta": "09:30"}, {"dias": [2, 3], "desde": "18:00", "hasta": "19:00"}, {"dias": [6, 7], "desde": "08:00", "hasta": "09:00"}, {"dias": [6, 7], "desde": "19:00", "hasta": "20:00"}]},
   },
   40: {
     // Dresalgadophoto · 10% de descuento
@@ -329,13 +329,13 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
   71: {
     // Armor Tech · 20 % de descuento
     titulo: "📱 Tu iPhone merece cariño",
-    cuerpo: "Cases, cargadores y soporte técnico Apple con 20% de descuento en Armor Tech.",
+    cuerpo: "Cases, vidrios y más accesorios con 20% de descuento en Armor Tech.",
     segun: {"tipo": "porcentaje", "valor": 20, "dias": null, "franjas": null},
   },
   72: {
     // Armor Tech · Gratis 2 vidrios
     titulo: "🎁 2 vidrios templados gratis",
-    cuerpo: "Pasa por Armor Tech y protege tu pantalla sin pagar los vidrios: son un regalo por ser ORUM.",
+    cuerpo: "Llévate 2 cases premium en Armor Tech y los 2 vidrios para tu pantalla van de regalo.",
     segun: {"tipo": "regalo", "valor": null, "dias": null, "franjas": null},
   },
   74: {
@@ -578,7 +578,7 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
   114: {
     // Leben Estetica · Gratis 5 sesiones de depilación con laser
     titulo: "✨ 5 sesiones de láser gratis",
-    cuerpo: "Leben Estética te regala 5 sesiones de depilación láser por ser ORUM. Pregunta por las condiciones.",
+    cuerpo: "Leben Estética te regala 5 sesiones de depilación láser en paquetes superiores a $699.900.",
     segun: {"tipo": "regalo", "valor": null, "dias": null, "franjas": null},
   },
   115: {
@@ -644,7 +644,7 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
   126: {
     // NewApple · Bono regalo x 30.000
     titulo: "🎁 $30.000 para tu tecnología",
-    cuerpo: "NewApple te regala un bono de $30.000 en servicio técnico y accesorios.",
+    cuerpo: "NewApple te da un bono de $30.000 por compras mayores a $30.000. Úsalo en el producto que quieras.",
     segun: {"tipo": "regalo", "valor": null, "dias": null, "franjas": null},
   },
   127: {
@@ -668,7 +668,7 @@ export const MENSAJES_PROPIOS: Readonly<Record<number, MensajePropio>> = {
   130: {
     // Kitchen Republic · Gratis entrada de la casa
     titulo: "🥗 La entrada va por la casa",
-    cuerpo: "Cocina de autor colombiana en Kitchen Republic, y la entrada de la casa gratis por ser ORUM.",
+    cuerpo: "Pide una botella de licor en Kitchen Republic y la entrada de la casa va gratis.",
     segun: {"tipo": "regalo", "valor": null, "dias": null, "franjas": null},
   },
   131: {
