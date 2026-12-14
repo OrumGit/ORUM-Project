@@ -1568,7 +1568,8 @@ para los dos portales, completa o encima.
 - **Los beneficios van POR DÍAS** (`BeneficiosSocio`, de cliente): «Tus
   *beneficios*» y «¿Qué día vas?» (en el Público, «Beneficios para
   *socios*»); una tarjeta blanca con los siete días desde hoy —el elegido en
-  un aro fino dorado, los que no tienen nada en gris—, que abre SIEMPRE en
+  un aro fino dorado, los que no tienen nada, en gris y
+  TACHADOS desde el 14/12/2026 («no se diferencian los días muy bien»)—, que abre SIEMPRE en
   hoy. Si todos los días son iguales, no hay tira. Cada beneficio CERRADO
   (`<details>`) dice tres cosas: el valor en el serif dorado («20% *de
   descuento*»), en qué (Montserrat, dos renglones como mucho; entero al
@@ -1609,7 +1610,7 @@ para los dos portales, completa o encima.
   lleva `width: 100%`. Sin él, dentro de un flex en columna (el Portal de
   Miembros) la ficha medía 0.
 - Vista previa con datos falsos y el editor de franjas: `/dev/beneficios`
-  (`?caso=iguales|ocho|largo|vacio`, `?fotos=0` a `8`). Sin probar con una
+  (`?caso=iguales|ocho|largo|dias|vacio`, `?fotos=0` a `8`). Sin probar con una
   sesión de socio real.
 
 `Button` `Spinner` · `Field` `Input` `Select` `SelectMenu` `SelectorFecha` `Textarea` `Switch` `Checkbox` `Radio`

@@ -22,7 +22,8 @@ export const metadata = {
  * Por defecto, los datos imitan a Coraje: dos turnos martes y miércoles y
  * otros dos el fin de semana. `?caso=iguales` (todos los días lo mismo: sin
  * tira), `?caso=ocho` (ocho beneficios), `?caso=largo` (textos larguísimos),
- * `?caso=precio` (un precio final y un descuento), `?caso=vacio`. `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
+ * `?caso=precio` (un precio final y un descuento), `?caso=dias` (días
+ * sin beneficio en la tira), `?caso=vacio`. `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
  */
 
 const fila = (
@@ -150,6 +151,13 @@ const CASOS: Record<string, { nombre: string; beneficios: BeneficioSocio[]; hora
         franjas: normalizarFranjas([{ dias: [1, 2, 3, 4, 5], desde: '11:30', hasta: '15:00' }]),
         restricciones: 'Con cita previa.',
       }),
+    ],
+  },
+  dias: {
+    nombre: 'Café de los martes',
+    horario: HORARIO,
+    beneficios: [
+      beneficio({ valor: '10% de descuento', asunto: 'Toda la carta', dias: [2, 3, 6, 7], restricciones: NO_ACUMULABLE }),
     ],
   },
   vacio: { nombre: 'Comercio sin beneficios', horario: HORARIO, beneficios: [] },

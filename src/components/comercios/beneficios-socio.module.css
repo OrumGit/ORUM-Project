@@ -108,7 +108,7 @@
   aspect-ratio: 1;
   font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: lining-nums;
   -webkit-font-smoothing: auto;
@@ -138,17 +138,27 @@
   color: var(--text);
 }
 
-/* Un día sin beneficio: más claro (sigue en AA). */
-.dia[data-vacio] {
-  color: var(--text-3);
-}
-
+/* CON beneficio, en tinta y con peso; SIN beneficio, fino, más claro (sigue en
+   AA) y TACHADO. Solo con el gris no se distinguían (14/12/2026). La raya baja
+   hacia la derecha: al revés se confundía con el trazo del 7. */
+.dia[data-vacio],
 .dia[data-vacio] .diaNombre {
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-3) 86%, var(--surface));
 }
 
 .dia[data-vacio] .diaNumero {
-  opacity: 0.85;
+  font-weight: 400;
+}
+
+.dia[data-vacio] .diaNumero::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 1px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(38deg);
 }
 
 @media (hover: hover) {
