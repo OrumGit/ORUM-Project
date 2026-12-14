@@ -2648,12 +2648,19 @@ instalada, sobre todo en iOS; mensajes personalizados por beneficio; que
 la app pregunte primero y que no se sature»). Notificaciones Web Push a la
 app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
 
-- **Cuántos y cuándo** (aprobado el 09/12/2026): hasta 5 al día, a horas
-  AL AZAR entre las 8:00 a. m. y las 9:00 p. m. de Colombia —mañana
-  (8–12) uno de comida o servicio; tarde (12–6) uno de comida y uno de
-  servicio; noche (6–9) dos de comida—, con 1 h 30 min o más entre uno y
-  otro. «Pocos» = hasta 2 (tarde cualquiera + noche comida). Lógica pura y
-  probada en `lib/avisos/tramos.ts`.
+- **Cuántos y cuándo**: el socio elige **10, 8, 5 o 3 al día**, y por
+  defecto 10 (14/12/2026: «siento que son muy pocos»; antes 5 o «Pocos», 2).
+  Es un máximo: si a una hora no hay beneficio disponible, ese no sale
+  (medido con el catálogo real, 14 días seguidos: con 10 salen de 8 a 10; con
+  8, 5 y 3, todos). A horas AL AZAR entre las 8:00 a. m. y las 9:00 p. m. de
+  Colombia, mañana / tarde / noche: 3/4/3, 2/3/3, 1/2/2 y 0/2/1 (`REPARTO`);
+  la tarde alterna comida y servicio y la noche es solo comida. Separación
+  mínima de 1 h con 10 y 8, y 1 h 30 min con 5 y 3. Lógica pura y probada en
+  `lib/avisos/tramos.ts`. En la base, `cantidad` guarda `normal` = 10,
+  `ocho`, `cinco` y `pocos` = 3 (`leerCantidad`/`guardarCantidad`); 8 y 5
+  necesitan `20261214120000_avisos_cantidad.sql`, SE APLICA A MANO: sin ella
+  10 y 3 funcionan y elegir 8 o 5 dice que todavía no se puede. Los elige en
+  `OpcionesCantidad` (la tarjeta del Inicio y los ajustes).
 - **Qué beneficio**: uno que valga AHORA (o dentro de 45–90 min) con la
   sede atendiendo (`disponibleCerca`: `usoDisponibleAhora` +
   `sedeAbiertaAhora`); nunca el mismo comercio el mismo día ni dos días
@@ -2670,8 +2677,9 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   llueve (85) nunca se anuncian (`PROMOCIONES_SIN_AVISO`). **Una promoción
   nueva no necesita nada**: sale con plantilla; si se quiere un mensaje
   propio, se añade a `MENSAJES_PROPIOS` con su `segun`.
-- **El freno** (`freno.ts`): 10 avisos seguidos sin tocar → pasa a
-  «Pocos»; 24 → se pausa hasta que el socio pulse «Reanudar» en la campana.
+- **El freno** (`freno.ts`): dos días de avisos seguidos sin tocar ninguno
+  (20 con la cantidad de 10, 10 con la de 5…) → baja a 3 al día; una semana
+  más (21) → se pausa hasta que el socio pulse «Reanudar» en los ajustes.
   Tocar un aviso lo anota el service worker (`/api/avisos/tocado`).
 - **SOLO EN EL TELÉFONO** (10/12/2026, tras ver un error al activarlos en
   un PC: «avisos solo en el teléfono; en el ordenador no se ofrecen»). En

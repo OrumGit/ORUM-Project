@@ -9,11 +9,14 @@ import { armarMensaje } from '@/lib/avisos/mensajes'
 import { grupoDeComercio } from '@/lib/avisos/grupos'
 import {
   azarConSemilla,
+  CANTIDAD_POR_DEFECTO,
+  CANTIDADES,
   instanteBogota,
+  leerCantidad,
   NOMBRE_TRAMO,
+  REPARTO,
   repartoDelDia,
   sortearHoras,
-  type CantidadAvisos,
 } from '@/lib/avisos/tramos'
 import { PreguntaAvisos } from '@/components/avisos/pregunta-avisos'
 import { VentanaAvisos, type VistaPreviaAvisos } from '@/components/avisos/ventana-avisos'
@@ -46,7 +49,7 @@ export const dynamic = 'force-dynamic'
   y el aviso elegido en cada una, con el catálogo REAL leído en solo lectura,
   para varios días seguidos (así se ve que no se repite).
 
-    ?cantidad=pocos   ?dias=5   ?semilla=7   ?desde=2026-12-12
+    ?cantidad=3   ?dias=5   ?semilla=7   ?desde=2026-12-12
 */
 
 const TARJETAS = ['pregunta', 'lista', 'denegado', 'error'] as const
@@ -73,7 +76,7 @@ const VENTANAS: Record<string, VistaPreviaAvisos> = {
 function base(p: Partial<Extract<VistaPreviaAvisos, { tipo: 'listo' }>['estado']>) {
   return {
     activos: false,
-    cantidad: 'normal' as const,
+    cantidad: CANTIDAD_POR_DEFECTO,
     enPausa: false,
     suscritoAqui: false,
     rechazos: 0,
@@ -107,7 +110,7 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
   const bandejaVacia = uno('bandeja') === 'vacia'
   const avisosDePrueba = bandejaDeEjemplo(ahora)
   const ventana = VENTANAS[uno('ventana') ?? '']
-  const cantidad: CantidadAvisos = uno('cantidad') === 'pocos' ? 'pocos' : 'normal'
+  const cantidad = leerCantidad(Number(uno('cantidad'))) ?? CANTIDAD_POR_DEFECTO
   const dias = Math.min(Math.max(Number(uno('dias')) || 3, 1), 14)
   const semilla = Number(uno('semilla')) || 1
   const hoy = ahoraEnBogota(new Date()).fecha
@@ -122,7 +125,7 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
     const fecha = sumarDiasISO(desde, d)
     const lista = await leerCandidatos(admin, fecha)
     candidatos = lista.length
-    const horas = sortearHoras(repartoDelDia(cantidad, azar), azar)
+    const horas = sortearHoras(repartoDelDia(cantidad, azar), azar, REPARTO[cantidad].separacion)
     const filas = horas.map((h) => {
       const instante = instanteBogota(fecha, h.minuto)
       const elegido = elegirBeneficio({
@@ -217,11 +220,14 @@ export default async function VistaPreviaAvisos({ searchParams }: { searchParams
 
         <section className={estilos.bloque}>
           <h2 className={estilos.h2}>
-            Lo que recibiría un socio · {cantidad === 'pocos' ? 'Pocos' : 'Hasta 5'} · {candidatos} beneficios hoy
+            Lo que recibiría un socio · Hasta {cantidad} al día · {candidatos} beneficios hoy
           </h2>
           <nav className={estilos.opciones} aria-label="Simulación">
-            <Link href={enlace({ cantidad: 'normal' })}>Hasta 5</Link>
-            <Link href={enlace({ cantidad: 'pocos' })}>Pocos</Link>
+            {CANTIDADES.map((c) => (
+              <Link key={c} href={enlace({ cantidad: String(c) })}>
+                Hasta {c}
+              </Link>
+            ))}
             <Link href={enlace({ semilla: String(semilla + 1) })}>Otro sorteo</Link>
             <Link href={enlace({ dias: '7' })}>7 días</Link>
           </nav>

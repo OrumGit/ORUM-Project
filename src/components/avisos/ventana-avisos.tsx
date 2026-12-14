@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Overlay } from '@/components/ui/overlay'
-import { Radio, Switch } from '@/components/ui/toggle'
+import { Switch } from '@/components/ui/toggle'
 import { Skeleton } from '@/components/ui/feedback'
 import {
   apagarAvisos,
@@ -13,7 +13,8 @@ import {
   reanudarAvisos,
   type EstadoAvisosSocio,
 } from '@/app/miembros/(portal)/avisos-actions'
-import type { CantidadAvisos } from '@/lib/avisos/tramos'
+import { CANTIDAD_POR_DEFECTO, type CantidadAvisos } from '@/lib/avisos/tramos'
+import { OpcionesCantidad } from './opciones-cantidad'
 import {
   activarEnEsteTelefono,
   avisosEnEsteAparato,
@@ -72,7 +73,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
       setMensaje(null)
       if (avisosEnEsteAparato() && permisoActual() === 'default') {
         setVista({ tipo: 'activando' })
-        void activarEnEsteTelefono('normal').then(async (r) => {
+        void activarEnEsteTelefono(CANTIDAD_POR_DEFECTO).then(async (r) => {
           if (!r.ok) setMensaje({ tono: 'error', texto: r.texto })
           else setMensaje({ tono: 'ok', texto: 'Listo, tus avisos quedaron activados.' })
           setVista(await cargar())
@@ -103,7 +104,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
     if (vistaPrevia) return
     // `activarEnEsteTelefono` pide el permiso en su primera línea: sigue
     // dentro del toque. Nada de esperas antes.
-    const cantidad = vista.tipo === 'listo' ? vista.estado.cantidad : 'normal'
+    const cantidad = vista.tipo === 'listo' ? vista.estado.cantidad : CANTIDAD_POR_DEFECTO
     const pendiente = activarEnEsteTelefono(cantidad)
     setOcupado(true)
     setMensaje(null)
@@ -292,21 +293,7 @@ function Contenido({
 
       {encendidos && (
         <>
-          <fieldset className={estilos.opciones}>
-            <legend className={estilos.leyenda}>¿Cuántos al día?</legend>
-            <Radio
-              name={`${id}-cantidad`}
-              label="Hasta 5 al día"
-              checked={estado.cantidad === 'normal'}
-              onChange={() => onCantidad('normal')}
-            />
-            <Radio
-              name={`${id}-cantidad`}
-              label="Pocos (hasta 2 al día)"
-              checked={estado.cantidad === 'pocos'}
-              onChange={() => onCantidad('pocos')}
-            />
-          </fieldset>
+          <OpcionesCantidad name={`${id}-cantidad`} valor={estado.cantidad} onCambio={onCantidad} />
 
           <div className={estilos.botones}>
             <Button variant="secondary" size="sm" pildora onClick={onProbar} disabled={ocupado}>

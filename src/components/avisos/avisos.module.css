@@ -159,3 +159,10 @@
   padding-block: var(--space-3);
   border-block: 1px solid var(--border-subtle);
 }
+
+/* Las cuatro cantidades (10, 8, 5, 3) en UNA fila también a 320 px. */
+@container contenido (max-width: 350px) {
+  .opciones {
+    column-gap: var(--space-1);
+  }
+}

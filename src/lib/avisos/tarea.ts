@@ -6,13 +6,14 @@ import { normalizarFranjas } from '@/lib/comercios/franjas-promocion'
 import { esPromocionVigente } from '@/lib/comercios/promocion-vigente'
 import { ahoraEnBogota } from '@/lib/comercios/horario'
 import { sumarDiasISO } from '@/lib/shared/fecha'
+import { leerEnPaginas } from '@/lib/shared/leer-en-paginas'
 import type { EstadoAvisoEnvio } from '@/lib/supabase/database.types'
 import { elegirBeneficio, type Candidato, type EnvioPrevio } from './elegir'
 import { armarMensaje, esDeFrecuenciaBaja } from './mensajes'
 import { PROMOCIONES_SIN_AVISO } from './mensajes-propios'
 import { cantidadEfectiva, rachaSinTocar, type CantidadEfectiva } from './freno'
 import { admiteSocio, type ConfigAvisos } from './pregunta'
-import { instanteBogota, repartoDelDia, sortearHoras, type CantidadAvisos } from './tramos'
+import { CANTIDAD_POR_DEFECTO, instanteBogota, leerCantidad, REPARTO, repartoDelDia, sortearHoras } from './tramos'
 import { enviarAviso, type CargaAviso, type ResultadoEnvio } from './envio'
 
 /*
@@ -37,11 +38,12 @@ import { enviarAviso, type CargaAviso, type ResultadoEnvio } from './envio'
 
 type Admin = ReturnType<typeof createAdminClient>
 
-const LOTE = 200
+/** Socios por petición: con 10 avisos al día, 50 son 500 filas (la base corta en 1000). */
+const LOTE = 50
 const RETRASO_MAXIMO_MS = 40 * 60_000
 const DIAS_DE_HISTORIA = 31
 
-/** De a 200: una lista de ids larga no cabe en la dirección de la petición. */
+/** De a 50: una lista de ids larga no cabe en la dirección de la petición. */
 function lotes<T>(lista: readonly T[]): T[][] {
   const fuera: T[][] = []
   for (let i = 0; i < lista.length; i += LOTE) fuera.push(lista.slice(i, i + LOTE))
@@ -131,14 +133,19 @@ type Historial = Map<number, { previos: EnvioPrevio[]; enviados: { enviadoAt: st
 async function leerHistorial(admin: Admin, ids: number[], hoy: string): Promise<Historial> {
   const historial: Historial = new Map(ids.map((id) => [id, { previos: [], enviados: [] }]))
   for (const lote of lotes(ids)) {
-    const { data } = await admin
-      .from('avisos_envios')
-      .select('miembro_id, fecha, comercio_id, promocion_id, estado, procesado_at, tocado_at')
-      .in('miembro_id', lote)
-      .gte('fecha', sumarDiasISO(hoy, -DIAS_DE_HISTORIA))
-      .in('estado', ['enviado', 'enviando', 'seco'])
-      .limit(LOTE * 160)
-    for (const e of data ?? []) {
+    // Entero, por páginas: cuatro socios con 10 al día ya pasan de 1000 filas
+    // en un mes, y una lista cortada repetiría beneficios (14/12/2026).
+    const filas = await leerEnPaginas((desde, hasta) =>
+      admin
+        .from('avisos_envios')
+        .select('miembro_id, fecha, comercio_id, promocion_id, estado, procesado_at, tocado_at')
+        .in('miembro_id', lote)
+        .gte('fecha', sumarDiasISO(hoy, -DIAS_DE_HISTORIA))
+        .in('estado', ['enviado', 'enviando', 'seco'])
+        .order('id')
+        .range(desde, hasta),
+    )
+    for (const e of filas) {
       const h = historial.get(e.miembro_id)
       if (!h) continue
       h.previos.push({ comercioId: e.comercio_id, promocionId: e.promocion_id, fecha: e.fecha })
@@ -210,14 +217,19 @@ export async function sortearDia(
   for (const id of ids) {
     const p = pref.get(id)!
     const efectiva: CantidadEfectiva = cantidadEfectiva(
-      p.cantidad as CantidadAvisos,
+      leerCantidad(p.cantidad) ?? CANTIDAD_POR_DEFECTO,
       rachaSinTocar(historial.get(id)?.enviados ?? [], p.reanudados_at),
     )
     if (efectiva === 'pausa') {
       enPausa++
       continue
     }
-    const huecos = sortearHoras(repartoDelDia(efectiva, Math.random), Math.random, minutos + 5)
+    const huecos = sortearHoras(
+      repartoDelDia(efectiva, Math.random),
+      Math.random,
+      REPARTO[efectiva].separacion,
+      minutos + 5,
+    )
     if (huecos.length > 0) socios++
     for (const h of huecos) {
       filas.push({

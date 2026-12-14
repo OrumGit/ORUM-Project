@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   azarConSemilla,
+  CANTIDADES,
+  guardarCantidad,
   instanteBogota,
+  leerCantidad,
+  REPARTO,
   repartoDelDia,
-  SEPARACION_MINIMA,
   sortearHoras,
   tramoDe,
   TRAMOS,
@@ -20,7 +23,7 @@ import {
 } from './elegir'
 import { armarMensaje, mensajeSigueValiendo, recortar, textoCuando, LARGO_CUERPO, LARGO_TITULO } from './mensajes'
 import { MENSAJES_PROPIOS, PROMOCIONES_SIN_AVISO } from './mensajes-propios'
-import { cantidadEfectiva, rachaSinTocar, SIN_TOCAR_PARA_PAUSA, SIN_TOCAR_PARA_POCOS } from './freno'
+import { cantidadEfectiva, rachaSinTocar, sinTocarParaBajar, sinTocarParaPausa } from './freno'
 import {
   admiteSocio,
   contarVisita,
@@ -56,8 +59,8 @@ const cand = (c: Partial<Candidato>): Candidato => ({ ...base, ...c })
 /* ------------------------------------------------------------------ tramos */
 
 describe('repartoDelDia', () => {
-  it('normal: 1 en la mañana, 2 en la tarde (comida y servicio) y 2 de comida en la noche', () => {
-    const r = repartoDelDia('normal', () => 0.1)
+  it('5: 1 en la mañana, 2 en la tarde (comida y servicio) y 2 de comida en la noche', () => {
+    const r = repartoDelDia(5, () => 0.1)
     expect(r.map((h) => h.tramo)).toEqual(['manana', 'tarde', 'tarde', 'noche', 'noche'])
     expect(r[0].tipo).toBe('cualquiera')
     expect(new Set([r[1].tipo, r[2].tipo])).toEqual(new Set(['comida', 'servicio']))
@@ -65,57 +68,73 @@ describe('repartoDelDia', () => {
   })
 
   it('la tarde baraja el orden de comida y servicio', () => {
-    expect(repartoDelDia('normal', () => 0.1)[1].tipo).toBe('comida')
-    expect(repartoDelDia('normal', () => 0.9)[1].tipo).toBe('servicio')
+    expect(repartoDelDia(5, () => 0.1)[1].tipo).toBe('comida')
+    expect(repartoDelDia(5, () => 0.9)[1].tipo).toBe('servicio')
   })
 
-  it('«Pocos»: uno en la tarde y uno de comida en la noche', () => {
-    expect(repartoDelDia('pocos', Math.random)).toEqual([
-      { tramo: 'tarde', tipo: 'cualquiera' },
-      { tramo: 'noche', tipo: 'comida' },
-    ])
+  it('cada opción reparte exactamente lo que promete, y la noche es solo comida', () => {
+    for (const c of CANTIDADES) {
+      const r = repartoDelDia(c, Math.random)
+      expect(r).toHaveLength(c)
+      expect(r.filter((h) => h.tramo === 'noche').every((h) => h.tipo === 'comida')).toBe(true)
+    }
+    expect(repartoDelDia(10, () => 0.1).map((h) => h.tramo[0]).join('')).toBe('mmmttttnnn')
+    expect(repartoDelDia(3, () => 0.1).map((h) => h.tipo)).toEqual(['comida', 'servicio', 'comida'])
+  })
+
+  it('cómo se guarda: los valores de antes siguen valiendo', () => {
+    for (const c of CANTIDADES) expect(leerCantidad(guardarCantidad(c))).toBe(c)
+    expect(leerCantidad('normal')).toBe(10)
+    expect(leerCantidad('pocos')).toBe(3)
+    expect(leerCantidad(8)).toBe(8)
+    for (const malo of ['x', 7, null, undefined]) expect(leerCantidad(malo)).toBeNull()
   })
 })
 
 describe('sortearHoras', () => {
-  it('en mil días al azar: cada aviso en su tramo, entre 8:00 a. m. y 9:00 p. m., y con 1 h 30 min entre uno y otro', () => {
-    for (let semilla = 1; semilla <= 1000; semilla++) {
-      const azar = azarConSemilla(semilla)
-      const horas = sortearHoras(repartoDelDia('normal', azar), azar)
-      expect(horas).toHaveLength(5)
-      horas.forEach((h, i) => {
-        expect(h.minuto).toBeGreaterThanOrEqual(TRAMOS[h.tramo].desde)
-        expect(h.minuto).toBeLessThan(TRAMOS[h.tramo].hasta)
-        expect(h.minuto).toBeLessThan(21 * 60)
-        if (i > 0) expect(h.minuto - horas[i - 1].minuto).toBeGreaterThanOrEqual(SEPARACION_MINIMA)
-      })
+  it('en mil días al azar: cada aviso en su tramo, entre 8:00 a. m. y 9:00 p. m., y con su separación', () => {
+    for (const cantidad of CANTIDADES) {
+      for (let semilla = 1; semilla <= 1000; semilla++) {
+        const azar = azarConSemilla(semilla)
+        const { separacion } = REPARTO[cantidad]
+        const horas = sortearHoras(repartoDelDia(cantidad, azar), azar, separacion)
+        expect(horas).toHaveLength(cantidad)
+        horas.forEach((h, i) => {
+          expect(h.minuto).toBeGreaterThanOrEqual(TRAMOS[h.tramo].desde)
+          expect(h.minuto).toBeLessThan(TRAMOS[h.tramo].hasta)
+          expect(h.minuto).toBeLessThan(21 * 60)
+          if (i > 0) expect(h.minuto - horas[i - 1].minuto).toBeGreaterThanOrEqual(separacion)
+        })
+      }
     }
   })
 
   it('cambian de un día a otro', () => {
-    const uno = sortearHoras(repartoDelDia('normal', azarConSemilla(7)), azarConSemilla(7))
-    const otro = sortearHoras(repartoDelDia('normal', azarConSemilla(8)), azarConSemilla(8))
+    const uno = sortearHoras(repartoDelDia(5, azarConSemilla(7)), azarConSemilla(7), 90)
+    const otro = sortearHoras(repartoDelDia(5, azarConSemilla(8)), azarConSemilla(8), 90)
     expect(uno.map((h) => h.minuto)).not.toEqual(otro.map((h) => h.minuto))
   })
 
   it('aguanta el peor caso: todo lo más tarde posible', () => {
-    const horas = sortearHoras(repartoDelDia('normal', () => 0.99), () => 0.999999)
-    expect(horas).toHaveLength(5)
-    expect(horas[4].minuto).toBeLessThanOrEqual(21 * 60 - 1)
+    for (const cantidad of CANTIDADES) {
+      const horas = sortearHoras(repartoDelDia(cantidad, () => 0.99), () => 0.999999, REPARTO[cantidad].separacion)
+      expect(horas).toHaveLength(cantidad)
+      expect(horas[cantidad - 1].minuto).toBeLessThanOrEqual(21 * 60 - 1)
+    }
   })
 
   it('quien los activa a mediodía empieza en la tarde; lo que ya pasó no se sortea', () => {
-    const horas = sortearHoras(repartoDelDia('normal', () => 0.5), () => 0.5, 13 * 60)
+    const horas = sortearHoras(repartoDelDia(5, () => 0.5), () => 0.5, 90, 13 * 60)
     expect(horas.map((h) => h.tramo)).toEqual(['tarde', 'tarde', 'noche', 'noche'])
     expect(horas[0].minuto).toBeGreaterThanOrEqual(13 * 60)
   })
 
   it('pasadas las 9:00 p. m. no queda ninguno', () => {
-    expect(sortearHoras(repartoDelDia('normal', () => 0.5), () => 0.5, 21 * 60)).toEqual([])
+    expect(sortearHoras(repartoDelDia(5, () => 0.5), () => 0.5, 90, 21 * 60)).toEqual([])
   })
 
   it('guarda el puesto de cada aviso en el día', () => {
-    const horas = sortearHoras(repartoDelDia('normal', () => 0.5), () => 0.5, 13 * 60)
+    const horas = sortearHoras(repartoDelDia(5, () => 0.5), () => 0.5, 90, 13 * 60)
     expect(horas.map((h) => h.orden)).toEqual([1, 2, 3, 4])
   })
 })
@@ -399,12 +418,14 @@ describe('freno automático', () => {
     expect(rachaSinTocar(lista, lista[8].enviadoAt)).toBe(4)
   })
 
-  it('10 sin tocar → «Pocos»; 24 → pausa; tocar uno lo deshace', () => {
-    expect(cantidadEfectiva('normal', SIN_TOCAR_PARA_POCOS - 1)).toBe('normal')
-    expect(cantidadEfectiva('normal', SIN_TOCAR_PARA_POCOS)).toBe('pocos')
-    expect(cantidadEfectiva('pocos', 5)).toBe('pocos')
-    expect(cantidadEfectiva('normal', SIN_TOCAR_PARA_PAUSA)).toBe('pausa')
-    expect(cantidadEfectiva('normal', rachaSinTocar(enviados(30, 29)))).toBe('normal')
+  it('dos días sin tocar → 3 al día; una semana más → pausa; tocar uno lo deshace', () => {
+    expect([sinTocarParaBajar(10), sinTocarParaPausa(10)]).toEqual([20, 41])
+    for (const c of CANTIDADES) {
+      expect(cantidadEfectiva(c, sinTocarParaBajar(c) - 1)).toBe(c)
+      expect(cantidadEfectiva(c, sinTocarParaBajar(c))).toBe(3)
+      expect(cantidadEfectiva(c, sinTocarParaPausa(c))).toBe('pausa')
+    }
+    expect(cantidadEfectiva(10, rachaSinTocar(enviados(60, 59)))).toBe(10)
   })
 })
 

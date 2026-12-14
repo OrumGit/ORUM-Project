@@ -9,7 +9,13 @@ import { admiteSocio, leerConfigAvisos } from '@/lib/avisos/pregunta'
 import { cantidadEfectiva, rachaSinTocar } from '@/lib/avisos/freno'
 import { elegirBeneficio } from '@/lib/avisos/elegir'
 import { armarMensaje, AVISO_DE_PRUEBA_SIN_BENEFICIO } from '@/lib/avisos/mensajes'
-import { tramoDe, type CantidadAvisos } from '@/lib/avisos/tramos'
+import {
+  CANTIDAD_POR_DEFECTO,
+  guardarCantidad,
+  leerCantidad,
+  tramoDe,
+  type CantidadAvisos,
+} from '@/lib/avisos/tramos'
 import { avisosConfigurados, suscripcionValida } from '@/lib/avisos/envio'
 import {
   cargaDelAviso,
@@ -56,9 +62,10 @@ async function socioConAvisos() {
   return { miembro, config, admin: createAdminClient({ tiempoMaximoMs: 10_000 }) }
 }
 
+/** `23514`: la base aún no admite 8 ni 5 (falta 20261214120000_avisos_cantidad.sql). */
 function error(e: { code?: string; message?: string } | null, accion: string): ResultadoAvisos {
   console.error(`[avisos] ${accion}:`, e?.message ?? e)
-  return { ok: false, error: faltanTablasAvisos(e) ? SIN_MIGRACION : FALLO }
+  return { ok: false, error: faltanTablasAvisos(e) || e?.code === '23514' ? SIN_MIGRACION : FALLO }
 }
 
 /* ---------------------------------------------------------------- estado */
@@ -103,12 +110,12 @@ export async function leerEstadoAvisos(endpoint: string | null): Promise<EstadoA
     const lista = (enviados ?? [])
       .filter((e) => e.procesado_at)
       .map((e) => ({ enviadoAt: e.procesado_at!, tocado: e.tocado_at !== null }))
-    enPausa = cantidadEfectiva(pref.cantidad, rachaSinTocar(lista, pref.reanudados_at)) === 'pausa'
+    enPausa = cantidadEfectiva(leerCantidad(pref.cantidad) ?? CANTIDAD_POR_DEFECTO, rachaSinTocar(lista, pref.reanudados_at)) === 'pausa'
   }
 
   return {
     activos: pref?.activos ?? false,
-    cantidad: pref?.cantidad ?? 'normal',
+    cantidad: leerCantidad(pref?.cantidad) ?? CANTIDAD_POR_DEFECTO,
     enPausa,
     suscritoAqui: Boolean(sub),
     rechazos: pref?.rechazos ?? 0,
@@ -137,7 +144,7 @@ export async function activarAvisos(datos: DatosSuscripcion): Promise<ResultadoA
   if (!socio) return { ok: false, error: NO_DISPONIBLE }
   const { admin, miembro, config } = socio
   if (!datos || !suscripcionValida(datos)) return { ok: false, error: 'Tu teléfono no entregó una suscripción válida.' }
-  const cantidad: CantidadAvisos = datos.cantidad === 'pocos' ? 'pocos' : 'normal'
+  const cantidad = leerCantidad(datos.cantidad) ?? CANTIDAD_POR_DEFECTO
   const ahora = new Date().toISOString()
 
   // Por la dirección: si el teléfono era de otro socio (prestado), pasa a este.
@@ -168,7 +175,7 @@ export async function activarAvisos(datos: DatosSuscripcion): Promise<ResultadoA
     {
       miembro_id: miembro.id,
       activos: true,
-      cantidad,
+      cantidad: guardarCantidad(cantidad),
       apagados_at: null,
       // El freno empieza a contar de nuevo solo si estaban apagados.
       ...(previa?.activos ? {} : { reanudados_at: ahora }),
@@ -240,15 +247,16 @@ export async function apagarAvisos(): Promise<ResultadoAvisos> {
   return { ok: true }
 }
 
-/** «Hasta 5 al día» o «Pocos». Se aplica desde el próximo sorteo (mañana). */
+/** Hasta 10, 8, 5 o 3 al día. Se aplica desde el próximo sorteo (mañana). */
 export async function cambiarCantidadAvisos(cantidad: CantidadAvisos): Promise<ResultadoAvisos> {
   const socio = await socioConAvisos()
   if (!socio) return { ok: false, error: NO_DISPONIBLE }
-  if (cantidad !== 'normal' && cantidad !== 'pocos') return { ok: false, error: FALLO }
+  const elegida = leerCantidad(cantidad)
+  if (elegida === null) return { ok: false, error: FALLO }
   const { admin, miembro } = socio
   const { error: e } = await admin
     .from('avisos_preferencias')
-    .update({ cantidad, updated_at: new Date().toISOString() })
+    .update({ cantidad: guardarCantidad(elegida), updated_at: new Date().toISOString() })
     .eq('miembro_id', miembro.id)
   return e ? error(e, 'cambiar la cantidad') : { ok: true }
 }

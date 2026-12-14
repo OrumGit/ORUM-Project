@@ -6,13 +6,16 @@
   «que sean más en la tarde y en la noche». Aprobado con la noche hasta las
   9:00 p. m.
 
-    · Mañana  8:00 a. m. – 12:00 m.   1 aviso: comida o servicio
-    · Tarde  12:00 m. – 6:00 p. m.    2 avisos: uno de comida y uno de servicio
-    · Noche   6:00 – 9:00 p. m.       2 avisos: solo comida
+    · Mañana  8:00 a. m. – 12:00 m.   comida o servicio
+    · Tarde  12:00 m. – 6:00 p. m.    alterna comida y servicio
+    · Noche   6:00 – 9:00 p. m.       solo comida
+
+  Desde el 14/12/2026 el socio elige 10, 8, 5 o 3 al día, y por defecto 10
+  («siento que son muy pocos»). Cuántos van en cada tramo, en `REPARTO`.
 
   Cada día se SORTEA, para cada socio, una hora al minuto dentro de cada
-  tramo, con al menos 1 h 30 min entre un aviso y el siguiente. Con «Pocos»
-  son dos: uno en la tarde (comida o servicio) y uno de comida en la noche.
+  tramo, con una separación mínima: 1 h 30 min con 5 o 3 avisos, y 1 h con 10
+  u 8 (diez avisos a hora y media no caben entre las 8 y las 9).
 
   Todo es hora de Colombia (UTC−5, sin horario de verano). Puro y probado.
 */
@@ -20,8 +23,30 @@
 export type Tramo = 'manana' | 'tarde' | 'noche'
 /** Qué se anuncia en un aviso: comida, un servicio, o lo que haya mejor. */
 export type TipoAviso = 'comida' | 'servicio' | 'cualquiera'
-/** Lo que eligió el socio: hasta 5 al día, o «Pocos» (hasta 2). */
-export type CantidadAvisos = 'normal' | 'pocos'
+/** Cuántos quiere al día, como mucho. En el orden en que se ofrecen. */
+export const CANTIDADES = [10, 8, 5, 3] as const
+export type CantidadAvisos = (typeof CANTIDADES)[number]
+export const CANTIDAD_POR_DEFECTO: CantidadAvisos = 10
+/** La más baja: a la que baja el freno automático. */
+export const CANTIDAD_MINIMA: CantidadAvisos = 3
+
+/**
+ * Cómo se guarda en `avisos_preferencias.cantidad`. `normal` (el valor por
+ * defecto de la columna) y `pocos` ya existían: quien los tenía pasa a 10 y a
+ * 3 sin tocar sus filas. `ocho` y `cinco` los admite la migración
+ * 20261214120000_avisos_cantidad.sql.
+ */
+const GUARDADA = { 10: 'normal', 8: 'ocho', 5: 'cinco', 3: 'pocos' } as const
+export type CantidadGuardada = (typeof GUARDADA)[CantidadAvisos]
+
+export function guardarCantidad(cantidad: CantidadAvisos): CantidadGuardada {
+  return GUARDADA[cantidad]
+}
+
+/** De la base (o de una app abierta con la versión anterior); `null` si no es ninguna. */
+export function leerCantidad(valor: unknown): CantidadAvisos | null {
+  return CANTIDADES.find((c) => c === valor || GUARDADA[c] === valor) ?? null
+}
 
 /** Minutos desde las 00:00. El fin es EXCLUSIVO: la noche acaba antes de las 9:00 p. m. */
 export const TRAMOS: Record<Tramo, { desde: number; hasta: number }> = {
@@ -30,8 +55,18 @@ export const TRAMOS: Record<Tramo, { desde: number; hasta: number }> = {
   noche: { desde: 18 * 60, hasta: 21 * 60 },
 }
 
-/** Lo que más se acerca un aviso al anterior. */
-export const SEPARACION_MINIMA = 90
+type RepartoDia = Record<Tramo, number> & {
+  /** Minutos: lo que más se acerca un aviso al anterior. */
+  separacion: number
+}
+
+/** Cuántos en cada tramo: más en la tarde y la noche (encargo del 09/12/2026). */
+export const REPARTO: Record<CantidadAvisos, RepartoDia> = {
+  10: { manana: 3, tarde: 4, noche: 3, separacion: 60 },
+  8: { manana: 2, tarde: 3, noche: 3, separacion: 60 },
+  5: { manana: 1, tarde: 2, noche: 2, separacion: 90 },
+  3: { manana: 0, tarde: 2, noche: 1, separacion: 90 },
+}
 
 export const NOMBRE_TRAMO: Record<Tramo, string> = {
   manana: 'Mañana',
@@ -41,29 +76,16 @@ export const NOMBRE_TRAMO: Record<Tramo, string> = {
 
 export type Hueco = { tramo: Tramo; tipo: TipoAviso }
 
-/** El reparto del día, en orden. La tarde baraja comida y servicio. */
+/** El reparto del día, en orden. La tarde alterna comida y servicio; cuál va primero, al azar. */
 export function repartoDelDia(cantidad: CantidadAvisos, azar: () => number): Hueco[] {
-  if (cantidad === 'pocos') {
-    return [
-      { tramo: 'tarde', tipo: 'cualquiera' },
-      { tramo: 'noche', tipo: 'comida' },
-    ]
-  }
-  const tarde: Hueco[] =
-    azar() < 0.5
-      ? [
-          { tramo: 'tarde', tipo: 'comida' },
-          { tramo: 'tarde', tipo: 'servicio' },
-        ]
-      : [
-          { tramo: 'tarde', tipo: 'servicio' },
-          { tramo: 'tarde', tipo: 'comida' },
-        ]
+  const { manana, tarde, noche } = REPARTO[cantidad]
+  const alterna: TipoAviso[] = azar() < 0.5 ? ['comida', 'servicio'] : ['servicio', 'comida']
+  const huecos = (n: number, tramo: Tramo, tipo: (i: number) => TipoAviso): Hueco[] =>
+    Array.from({ length: n }, (_, i) => ({ tramo, tipo: tipo(i) }))
   return [
-    { tramo: 'manana', tipo: 'cualquiera' },
-    ...tarde,
-    { tramo: 'noche', tipo: 'comida' },
-    { tramo: 'noche', tipo: 'comida' },
+    ...huecos(manana, 'manana', () => 'cualquiera'),
+    ...huecos(tarde, 'tarde', (i) => alterna[i % 2]),
+    ...huecos(noche, 'noche', () => 'comida'),
   ]
 }
 
@@ -80,12 +102,13 @@ export type AvisoProgramado = Hueco & {
  * en la tarde). Un hueco que ya no cabe se descarta; nunca se apiñan.
  *
  * Cada hora se elige al azar entre lo más temprano posible (fin del anterior
- * + 1 h 30 min, o el inicio del tramo) y lo más tarde que deja sitio a los
+ * + `separacion`, o el inicio del tramo) y lo más tarde que deja sitio a los
  * que faltan en el mismo tramo.
  */
 export function sortearHoras(
   huecos: readonly Hueco[],
   azar: () => number,
+  separacion: number,
   desdeMinuto = 0,
 ): AvisoProgramado[] {
   const fuera: AvisoProgramado[] = []
@@ -94,8 +117,8 @@ export function sortearHoras(
     const tramo = TRAMOS[hueco.tramo]
     // Cuántos del MISMO tramo vienen después: hay que dejarles sitio.
     const quedan = huecos.slice(orden + 1).filter((h) => h.tramo === hueco.tramo).length
-    const minimo = Math.max(tramo.desde, anterior + SEPARACION_MINIMA, desdeMinuto)
-    const maximo = tramo.hasta - 1 - quedan * SEPARACION_MINIMA
+    const minimo = Math.max(tramo.desde, anterior + separacion, desdeMinuto)
+    const maximo = tramo.hasta - 1 - quedan * separacion
     if (minimo > maximo) return
     const minuto = minimo + Math.floor(azar() * (maximo - minimo + 1))
     fuera.push({ ...hueco, minuto: Math.min(minuto, maximo), orden })

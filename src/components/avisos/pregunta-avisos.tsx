@@ -3,11 +3,11 @@
 import { useEffect, useId, useState } from 'react'
 import { BellRing, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Radio } from '@/components/ui/toggle'
 import { decirAhoraNo } from '@/app/miembros/(portal)/avisos-actions'
 import { ahoraEnBogota } from '@/lib/comercios/horario'
 import { contarVisita, debePreguntar, leerVisitas } from '@/lib/avisos/pregunta'
-import type { CantidadAvisos } from '@/lib/avisos/tramos'
+import { CANTIDAD_POR_DEFECTO, type CantidadAvisos } from '@/lib/avisos/tramos'
+import { OpcionesCantidad } from './opciones-cantidad'
 import {
   activarEnEsteTelefono,
   avisosEnEsteAparato,
@@ -51,7 +51,7 @@ export function PreguntaAvisos({
   vistaPrevia?: Fase
 }) {
   const [fase, setFase] = useState<Fase>(vistaPrevia ?? 'oculta')
-  const [cantidad, setCantidad] = useState<CantidadAvisos>('normal')
+  const [cantidad, setCantidad] = useState<CantidadAvisos>(CANTIDAD_POR_DEFECTO)
   const [error, setError] = useState('')
   const id = useId()
 
@@ -137,8 +137,8 @@ export function PreguntaAvisos({
         </h2>
         <p className={estilos.texto}>
           Durante el día te contamos qué descuentos y regalos tienes disponibles en los comercios ORUM, justo
-          cuando puedes usarlos: dónde comer, y servicios para ti. Hasta 5 al día, entre las 8:00 a. m. y las
-          9:00 p. m.
+          cuando puedes usarlos: dónde comer, y servicios para ti. Entre las 8:00 a. m. y las 9:00 p. m., y tú
+          eliges cuántos.
         </p>
 
         {fase === 'denegado' ? (
@@ -154,21 +154,7 @@ export function PreguntaAvisos({
           </>
         ) : (
           <>
-            <fieldset className={estilos.opciones}>
-              <legend className="sr-only">¿Cuántos avisos al día?</legend>
-              <Radio
-                name={`${id}-cantidad`}
-                label="Hasta 5 al día"
-                checked={cantidad === 'normal'}
-                onChange={() => setCantidad('normal')}
-              />
-              <Radio
-                name={`${id}-cantidad`}
-                label="Pocos (hasta 2 al día)"
-                checked={cantidad === 'pocos'}
-                onChange={() => setCantidad('pocos')}
-              />
-            </fieldset>
+            <OpcionesCantidad name={`${id}-cantidad`} valor={cantidad} onCambio={setCantidad} />
 
             {fase === 'error' && (
               <p className={estilos.nota} role="alert">
