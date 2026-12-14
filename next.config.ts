@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import { adaptarCompilacion, huellaCompat } from './src/lib/compat/compilacion'
+import { ANCHOS_PANTALLA, ANCHOS_PIEZA, BUCKETS } from './src/lib/imagenes/miniatura'
 
 /*
   Cabeceras de seguridad.
@@ -54,6 +55,22 @@ const cabecerasSeguridad = [
 ]
 
 const nextConfig: NextConfig = {
+  /*
+    LAS FOTOS DE LOS COMERCIOS, REDUCIDAS (14/12/2026, `lib/imagenes/miniatura.ts`).
+    Solo los buckets públicos de NUESTRO Supabase: abrir esto a cualquier
+    dirección dejaría a un tercero gastar el optimizador. Un año de caché:
+    cada foto nueva llega con otra dirección (`?v=`).
+  */
+  images: {
+    remotePatterns: BUCKETS.map((bucket) => ({
+      protocol: 'https' as const,
+      hostname: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://sin-configurar.supabase.co').hostname,
+      pathname: `/storage/v1/object/public/${bucket}/**`,
+    })),
+    deviceSizes: ANCHOS_PANTALLA,
+    imageSizes: ANCHOS_PIEZA,
+    minimumCacheTTL: 31536000,
+  },
   /*
     NAVEGADORES ANTIGUOS (01/12/2026, reporte de un cliente con un teléfono de
     2017: la fachada salía rota y los botones no respondían). El mínimo está

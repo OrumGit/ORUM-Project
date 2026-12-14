@@ -102,7 +102,8 @@ export function PreguntaAvisos({
   async function ahoraNo() {
     if (vistaPrevia) return
     setFase('oculta')
-    await decirAhoraNo()
+    // Sin red no se anota: la tarjeta volverá a salir otro día.
+    await decirAhoraNo().catch(() => {})
   }
 
   const titulo = `${id}-titulo`

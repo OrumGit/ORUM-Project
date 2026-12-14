@@ -12,6 +12,7 @@ import { largo } from '@/lib/validacion/reglas'
 import { useCerrarCuando, useCerrarOverlay } from '@/components/shell/overlay-ruta'
 import { editarPlan, type PlanState } from '../actions'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type PlanInicial = {
   id: number
@@ -48,7 +49,7 @@ function resumenPlan(plan: PlanInicial): string {
   duración se ven, pero no se tocan aquí; la acción tampoco los escribe.
 */
 export function PlanForm({ plan }: { plan: PlanInicial }) {
-  const [state, formAction, pending] = useActionState(editarPlan, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(editarPlan), estadoInicial)
   const cerrar = useCerrarOverlay()
   useCerrarCuando(state.ok)
   const v = useValidacion(REGLAS)

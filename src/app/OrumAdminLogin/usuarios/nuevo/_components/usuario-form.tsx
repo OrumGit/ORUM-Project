@@ -14,6 +14,7 @@ import { SegmentedControl } from '@/components/ui/segmented'
 import { useCerrarOverlay } from '@/components/shell/overlay-ruta'
 import { crearUsuario, type CrearUsuarioState } from '../../actions'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const estadoInicial: CrearUsuarioState = {}
 
@@ -51,7 +52,7 @@ export function UsuarioForm() {
 
 function FormularioUsuario({ onCrearOtro }: { onCrearOtro: () => void }) {
   const cerrar = useCerrarOverlay()
-  const [state, formAction, pending] = useActionState(crearUsuario, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(crearUsuario), estadoInicial)
   const [tipo, setTipo] = useState<Tipo>('empleado')
   const v = useValidacion(REGLAS)
 

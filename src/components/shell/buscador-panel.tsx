@@ -146,7 +146,11 @@ export function BuscadorPanel({ rol, buscar = buscarMiembrosAction, className }:
     if (!conMiembros) return
     const temporizador = setTimeout(() => {
       iniciarBusqueda(async () => {
-        setMiembros(await buscar(termino))
+        try {
+          setMiembros(await buscar(termino))
+        } catch {
+          // Sin red: se queda lo que había; `AvisoConexion` dice qué pasa.
+        }
       })
     }, DEBOUNCE_MS)
     return () => clearTimeout(temporizador)

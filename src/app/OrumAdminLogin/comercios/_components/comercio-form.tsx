@@ -16,6 +16,7 @@ import { crearComercio, type CrearComercioState } from '../actions'
 import type { CategoriaConSubcategorias } from '@/lib/comercios/categorias-admin'
 import { CamposCategoria } from './campos-categoria'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const estadoInicial: CrearComercioState = {}
 
@@ -54,7 +55,7 @@ function FormularioComercio({
   onCrearOtro: () => void
 }) {
   const cerrar = useCerrarOverlay()
-  const [state, formAction, pending] = useActionState(crearComercio, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(crearComercio), estadoInicial)
   const v = useValidacion(REGLAS)
 
   if (state.ok && state.email) {

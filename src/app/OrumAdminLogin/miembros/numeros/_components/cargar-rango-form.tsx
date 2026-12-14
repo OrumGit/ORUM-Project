@@ -13,6 +13,7 @@ import { esNumeroRegistroValido, expandirRango } from '@/lib/miembros/numeros-re
 import { useCerrarOverlay } from '@/components/shell/overlay-ruta'
 import { cargarRangoNumeros, type CargarRangoState } from '../actions'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const estadoInicial: CargarRangoState = {}
 
@@ -48,7 +49,7 @@ export function CargarRangoForm() {
 
 function Formulario({ onOtro }: { onOtro: () => void }) {
   const cerrar = useCerrarOverlay()
-  const [state, formAction, pending] = useActionState(cargarRangoNumeros, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(cargarRangoNumeros), estadoInicial)
   const v = useValidacion(REGLAS)
 
   if (state.ok) {

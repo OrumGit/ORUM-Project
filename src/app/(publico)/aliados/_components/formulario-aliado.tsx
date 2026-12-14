@@ -22,6 +22,7 @@ import {
 import { enviarSolicitudAliado } from '../actions'
 import { SelectorOpciones } from './selector-opciones'
 import estilos from './formulario-aliado.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const ESTADO_INICIAL: SolicitudAliadoState = {}
 
@@ -51,7 +52,7 @@ type Props = {
 export function FormularioAliado({ superficie, abiertoEn, soporte, onCerrar }: Props) {
   const turnstile = useTurnstile()
   const [state, formAction, pending] = useActionState(
-    enviarSolicitudAliado,
+    protegerAccion(enviarSolicitudAliado),
     ESTADO_INICIAL,
   )
 

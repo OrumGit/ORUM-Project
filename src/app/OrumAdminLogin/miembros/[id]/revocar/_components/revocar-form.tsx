@@ -18,6 +18,7 @@ import {
 } from '@/lib/miembros/revocacion'
 import type { DatosRevocacion } from './datos'
 import styles from '../../ficha.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 /*
   REVOCAR UNA MEMBRESÍA  ·  el formulario (29/10/2026)
@@ -54,7 +55,7 @@ function fechaLarga(iso: string): string {
 }
 
 export function RevocarForm({ datos }: { datos: DatosRevocacion }) {
-  const [estado, accion, enviando] = useActionState(revocarMembresia, INICIAL)
+  const [estado, accion, enviando] = useActionState(protegerAccion(revocarMembresia), INICIAL)
   useCerrarCuando(estado.ok)
   const v = useValidacion(REGLAS)
   const [largo, setLargo] = useState(0)

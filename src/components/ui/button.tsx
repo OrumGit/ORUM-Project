@@ -51,7 +51,11 @@ type ComoBoton = Base &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof Base> & { href?: undefined }
 
 type ComoEnlace = Base &
-  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof Base> & { href: string }
+  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof Base> & {
+    href: string
+    /** Traer la página ENTERA de antemano (`<Link prefetch>`). */
+    prefetch?: boolean
+  }
 
 export type ButtonProps = ComoBoton | ComoEnlace
 

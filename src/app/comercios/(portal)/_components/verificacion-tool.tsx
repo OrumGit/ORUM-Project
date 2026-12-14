@@ -7,6 +7,7 @@ import { buscarMiembro, type BuscarMiembroState } from '../actions'
 import { BuscarMiembroForm } from './buscar-miembro-form'
 import { VentanaVeredicto } from './ventana-veredicto'
 import type { TipoBeneficioCodigo } from '@/lib/supabase/database.types'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type Sucursal = { id: number; nombre: string | null }
 type Promocion = {
@@ -51,7 +52,7 @@ export function VerificacionTool({
   sucursales: Sucursal[]
   promociones: Promocion[]
 }) {
-  const [state, formAction, pending] = useActionState(buscarMiembro, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(buscarMiembro, { lectura: true }), estadoInicial)
   const [descartada, setDescartada] = useState<number | null>(null)
   const [reinicio, setReinicio] = useState(0)
 

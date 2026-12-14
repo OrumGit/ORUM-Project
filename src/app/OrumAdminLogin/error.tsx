@@ -15,10 +15,10 @@ import { ErrorState } from '@/components/ui/feedback'
  */
 export default function AdminError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
 }) {
   useEffect(() => {
     // Deja rastro en la consola del servidor/navegador para poder depurar.
@@ -36,7 +36,7 @@ export default function AdminError({
         detail={error.digest ? `Referencia: ${error.digest}` : undefined}
         actions={
           <>
-            <Button onClick={reset} icon={<RotateCcw size={16} />}>
+            <Button onClick={retry} icon={<RotateCcw size={16} />}>
               Reintentar
             </Button>
             <Button href="/OrumAdminLogin" variant="secondary">

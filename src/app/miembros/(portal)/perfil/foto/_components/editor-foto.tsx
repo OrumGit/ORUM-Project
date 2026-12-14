@@ -26,7 +26,7 @@ import {
   veredictoDeCaras,
 } from '@/lib/imagenes/derechos'
 import { guardarMiFoto, quitarMiFoto } from '@/app/miembros/(portal)/perfil/imagenes-actions'
-import { ESTADO_SUBIDA_INICIAL } from '@/lib/imagenes/estado'
+import { ESTADO_SUBIDA_INICIAL, type EstadoSubida } from '@/lib/imagenes/estado'
 import { LIMITE_AVATARES } from '@/lib/imagenes/validacion'
 import {
   ENCUADRE_INICIAL,
@@ -39,6 +39,7 @@ import {
   type Encuadre,
 } from '@/lib/imagenes/encuadre'
 import estilos from './editor-foto.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 /*
   MI FOTO  ·  el editor del socio (30/09/2026)
@@ -96,8 +97,8 @@ type Props = {
 }
 
 export function EditorFoto({ nombre, fotoUrl, puedeCambiar, proximoCambio, enPagina = false }: Props) {
-  const [estado, accion, enviando] = useActionState(guardarMiFoto, ESTADO_SUBIDA_INICIAL)
-  const [estadoQuitar, quitar, quitando] = useActionState(quitarMiFoto, ESTADO_SUBIDA_INICIAL)
+  const [estado, accion, enviando] = useActionState(protegerAccion(guardarMiFoto), ESTADO_SUBIDA_INICIAL)
+  const [estadoQuitar, quitar, quitando] = useActionState(protegerAccion<EstadoSubida, void>(quitarMiFoto), ESTADO_SUBIDA_INICIAL)
   const [confirmando, setConfirmando] = useState(false)
   const cerrar = useCerrarOverlay()
   useCerrarCuando(estado.ok)

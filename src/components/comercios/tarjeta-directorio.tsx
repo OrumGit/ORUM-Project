@@ -5,6 +5,7 @@ import type { ComercioVitrina } from '@/lib/publico/datos-publicos'
 import { detalleComercio } from '@/lib/publico/directorio'
 import { beneficioLegible } from '@/lib/publico/beneficios-publicos'
 import estilos from './tarjeta-directorio.module.css'
+import { foto } from '@/lib/imagenes/miniatura'
 
 /*
   LA TARJETA DEL DIRECTORIO  ·  la comparten `/explorar` y `/miembros`
@@ -45,7 +46,7 @@ export function TarjetaDirectorio({
         {comercio.portadaUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local
           <img
-            src={comercio.portadaUrl}
+            {...foto(comercio.portadaUrl, 'tarjeta')}
             alt=""
             className={estilos.foto}
             loading="lazy"

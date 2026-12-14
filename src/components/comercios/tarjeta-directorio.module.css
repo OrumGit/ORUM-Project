@@ -62,7 +62,8 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--franja-surface);
+  /* Mientras la foto llega: gris claro, no un recuadro negro. */
+  background: var(--surface-hueco);
 }
 
 .foto,

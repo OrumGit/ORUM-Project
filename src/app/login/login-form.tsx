@@ -9,12 +9,13 @@ import { Input, InputButton } from '@/components/ui/input'
 import { estilosAuth } from '@/components/ui/pantalla-auth'
 import { Turnstile, useTurnstile } from '@/components/ui/turnstile'
 import { iniciarSesion, type LoginState } from './actions'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const estadoInicial: LoginState = {}
 
 export function LoginForm({ mensajeInicial }: { mensajeInicial?: string }) {
   const turnstile = useTurnstile()
-  const [state, formAction, pending] = useActionState(iniciarSesion, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(iniciarSesion, { lectura: true }), estadoInicial)
   const [verPassword, setVerPassword] = useState(false)
 
   const error = state.error ?? mensajeInicial

@@ -28,10 +28,10 @@ import styles from './_components/verificar.module.css'
  */
 export default function ComerciosError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
 }) {
   useEffect(() => {
     // Rastro para depurar. Al cajero nunca se le enseña el stack.
@@ -47,7 +47,7 @@ export default function ComerciosError({
         // revelar nada interno.
         detail={error.digest ? `Referencia: ${error.digest}` : undefined}
         actions={
-          <Button onClick={reset} variant="brand" size="lg" pildora icon={<RotateCcw size={17} />}>
+          <Button onClick={retry} variant="brand" size="lg" pildora icon={<RotateCcw size={17} />}>
             Reintentar
           </Button>
         }

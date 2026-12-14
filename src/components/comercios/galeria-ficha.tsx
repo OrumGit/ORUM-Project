@@ -5,6 +5,7 @@ import { Ampliable } from '@/components/ui/visor-imagenes'
 import { avanceGaleria, fotoAlSoltar } from '@/lib/comercios/galeria'
 import type { FotoFicha } from './ficha-comercio'
 import estilos from './galeria-ficha.module.css'
+import { foto as fotoReducida } from '@/lib/imagenes/miniatura'
 
 /*
   LAS FOTOS DE LA FICHA  ·  13/12/2026
@@ -111,7 +112,14 @@ export function GaleriaFicha({ fotos, inicio }: { fotos: FotoFicha[]; inicio: nu
           <li key={foto.url} className={estilos.foto}>
             <Ampliable indice={inicio + i} etiqueta={`Ampliar foto ${i + 1} de ${total}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local */}
-              <img src={foto.url} alt={foto.alt} className={estilos.imagen} loading="lazy" draggable={false} />
+              <img
+                {...fotoReducida(foto.url, total === 1 ? 'grande' : 'mediana')}
+                alt={foto.alt}
+                className={estilos.imagen}
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+              />
             </Ampliable>
             {/* Solo en el ordenador, donde se ven dos. */}
             {i === 1 && enTira && (

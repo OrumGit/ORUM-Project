@@ -10,12 +10,13 @@ import { Input } from '@/components/ui/input'
 import { estilosAuth } from '@/components/ui/pantalla-auth'
 import { Turnstile, useTurnstile } from '@/components/ui/turnstile'
 import { solicitarRecuperacionComercio, type RecuperarState } from '../actions'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const estadoInicial: RecuperarState = {}
 
 export function RecuperarComercioForm() {
   const turnstile = useTurnstile()
-  const [state, formAction, pending] = useActionState(solicitarRecuperacionComercio, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(solicitarRecuperacionComercio, { lectura: true }), estadoInicial)
 
   if (state.enviado) {
     return (

@@ -13,6 +13,7 @@ import { Stack } from '@/components/ui/layout'
 import { useCerrarCuando, useCerrarOverlay } from '@/components/shell/overlay-ruta'
 import { editarMiembro, type EditarMiembroState } from '../../../actions'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type Opcion = { id: number; nombre: string }
 
@@ -58,7 +59,7 @@ export function EditarMiembroForm({
   miembro: MiembroInicial
   ciudades: Opcion[]
 }) {
-  const [state, formAction, pending] = useActionState(editarMiembro, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(editarMiembro), estadoInicial)
   const cerrar = useCerrarOverlay()
   useCerrarCuando(state.ok)
   const v = useValidacion(REGLAS)

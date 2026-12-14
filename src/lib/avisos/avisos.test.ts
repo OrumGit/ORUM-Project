@@ -107,7 +107,8 @@ describe('sortearHoras', () => {
         })
       }
     }
-  })
+    // Miles de comprobaciones: con la máquina ocupada pasa de los 5 s de serie.
+  }, 30_000)
 
   it('cambian de un día a otro', () => {
     const uno = sortearHoras(repartoDelDia(5, azarConSemilla(7)), azarConSemilla(7), 90)

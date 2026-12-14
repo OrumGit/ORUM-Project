@@ -13,6 +13,7 @@ import { reasignarNumeroMembresia, type ReasignarNumeroState } from '../actions'
 import { esNumeroRegistroValido } from '@/lib/miembros/numeros-registro'
 import type { DatosReasignarNumero } from './datos'
 import styles from '../../ficha.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 /*
   REASIGNAR EL NÚMERO DE MEMBRESÍA  ·  el formulario (19/11/2026)
@@ -33,7 +34,7 @@ const REGLAS = {
 const ETIQUETAS: Record<string, string> = { numero_nuevo: 'Número nuevo' }
 
 export function ReasignarNumeroForm({ datos }: { datos: DatosReasignarNumero }) {
-  const [estado, accion, enviando] = useActionState(reasignarNumeroMembresia, INICIAL)
+  const [estado, accion, enviando] = useActionState(protegerAccion(reasignarNumeroMembresia), INICIAL)
   useCerrarCuando(estado.ok)
   const v = useValidacion(REGLAS)
   const bloqueado = datos.ventas > 0

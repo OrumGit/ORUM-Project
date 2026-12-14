@@ -18,6 +18,7 @@ import {
 } from '@/lib/auth/activacion'
 import { MENSAJE_FILTRADA, revisarContrasena } from '@/lib/auth/contrasena-segura'
 import { guardarContrasenaNueva, revisarAntesDeCanjear } from '../actions'
+import { conRed } from '@/lib/shared/accion-segura'
 
 type Estado = 'listo' | 'invalido' | 'guardando'
 
@@ -138,7 +139,7 @@ export function ActivarForm() {
     if (!canjeado.current) {
       // Antes de gastar el enlace: lo que decide el servidor (filtraciones
       // incluidas). Un rechazo aquí no quema el enlace.
-      const previa = await revisarAntesDeCanjear(nueva)
+      const previa = await conRed(() => revisarAntesDeCanjear(nueva), { lectura: true })
       if (!previa.ok) {
         setEstado('listo')
         setErrores({ password: previa.error })
@@ -154,6 +155,12 @@ export function ActivarForm() {
         token_hash: tokenHash,
         type: tipo as 'invite' | 'recovery',
       })
+      // Se cortó la red: el enlace no se gastó y se puede reintentar.
+      if (errVerify?.name === 'AuthRetryableFetchError') {
+        setEstado('listo')
+        setErrores({ global: 'Se cortó la conexión. Revisa tu internet e inténtalo de nuevo.' })
+        return
+      }
       if (errVerify) {
         const yaUsado = errVerify.code === 'otp_expired'
         setUsadoYa(yaUsado)
@@ -166,9 +173,9 @@ export function ActivarForm() {
 
     // Con la sesión del enlace: el servidor revisa con los datos de la
     // cuenta (nombre, correo, cédula) y guarda.
-    const resultado = await guardarContrasenaNueva(nueva)
+    const resultado = await conRed(() => guardarContrasenaNueva(nueva), { lectura: true })
     if (!resultado.ok) {
-      if (resultado.sinSesion) {
+      if ('sinSesion' in resultado && resultado.sinSesion) {
         /*
           RESPALDO. El enlace se acaba de canjear en ESTE navegador, pero el
           servidor no reconoce la sesión (la cookie no llegó, o Supabase anotó

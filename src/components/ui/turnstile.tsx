@@ -116,6 +116,16 @@ export function Turnstile({ reiniciarAl, tema = 'auto', onEstado }: Props) {
     if (idWidget.current && window.turnstile) window.turnstile.reset(idWidget.current)
   }, [reiniciarAl, fijarEstado])
 
+  // Un corte de red deja el widget muerto (su marco no carga): al volver la
+  // señal se monta otro, salvo que ya tuviera su token (14/12/2026).
+  const listo = estado === 'listo'
+  useEffect(() => {
+    if (listo) return
+    const alVolver = () => setIntento((n) => n + 1)
+    window.addEventListener('online', alVolver)
+    return () => window.removeEventListener('online', alVolver)
+  }, [listo])
+
   useEffect(() => {
     let widgetId: string | null = null
     let cancelado = false

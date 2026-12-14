@@ -4,7 +4,6 @@ import { LogOut } from 'lucide-react'
 import { requireRolMiembro } from '@/lib/miembros/requerir-miembro'
 import { obtenerDatosCarnet } from '@/lib/miembros/datos-carnet'
 import { createClient } from '@/lib/supabase/server'
-import { Button } from '@/components/ui/button'
 import { LogoOrum } from '@/components/ui/marca/marca'
 import { PieSitio } from '@/components/pie/pie-sitio'
 import { AvisoInstalar } from '@/components/pwa/instalar-movil'
@@ -20,6 +19,7 @@ import { PortalNav } from './_components/portal-nav'
 import { BotonMenuPortal, MenuPortal } from './_components/menu-portal'
 import { BotonConfiguracion, VentanaConfiguracion, VentanaContrasena } from './_components/configuracion'
 import styles from './portal.module.css'
+import { BotonEnviar } from '@/components/ui/boton-enviar'
 
 export const metadata = { title: 'Portal de Miembros · ORUM' }
 
@@ -91,8 +91,8 @@ export default async function MiembrosLayout({
           {avisos && <BotonNotificaciones className={styles.boton} />}
           <BotonConfiguracion className={[styles.boton, styles.soloEscritorio].join(' ')} />
 
-          <form action={cerrarSesionMiembro} className={styles.soloEscritorio}>
-            <Button
+          <form data-directo action={cerrarSesionMiembro} className={styles.soloEscritorio}>
+            <BotonEnviar
               type="submit"
               variant="secondary"
               size="sm"
@@ -104,7 +104,7 @@ export default async function MiembrosLayout({
               {/* En el teléfono queda solo el icono: el nombre accesible
                   lo sigue diciendo `aria-label`. */}
               <span className={styles.textoBoton}>Cerrar sesión</span>
-            </Button>
+            </BotonEnviar>
           </form>
 
           <BotonMenuPortal className={[styles.boton, styles.soloMovil].join(' ')} />

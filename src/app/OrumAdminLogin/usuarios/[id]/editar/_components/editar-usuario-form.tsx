@@ -12,6 +12,7 @@ import { cedula, correo, nombrePersona, obligatorio, telefono } from '@/lib/vali
 import { useCerrarCuando, useCerrarOverlay } from '@/components/shell/overlay-ruta'
 import { editarUsuario, type EditarUsuarioState } from '../../../actions'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const estadoInicial: EditarUsuarioState = {}
 
@@ -43,7 +44,7 @@ type Props = {
 }
 
 export function EditarForm({ perfilId, email, empleado }: Props) {
-  const [state, formAction, pending] = useActionState(editarUsuario, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(editarUsuario), estadoInicial)
   const cerrar = useCerrarOverlay()
   useCerrarCuando(state.ok)
   const v = useValidacion(REGLAS)

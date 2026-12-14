@@ -15,6 +15,7 @@ import {
 } from '@/lib/imagenes/validacion'
 import { ESTADO_SUBIDA_INICIAL, type EstadoSubida } from '@/lib/imagenes/estado'
 import styles from './subida-imagen.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 /*
   EL CONTROL DE SUBIDA  ·  una sola pieza para los cuatro sitios
@@ -98,7 +99,7 @@ export function SubidaImagen({
   declaracion,
   verificarCara = false,
 }: Props) {
-  const [state, formAction, pending] = useActionState(accion, ESTADO_SUBIDA_INICIAL)
+  const [state, formAction, pending] = useActionState(protegerAccion(accion), ESTADO_SUBIDA_INICIAL)
 
   /* Vista previa local del archivo recién elegido. Estado de UI puro, no
      estado externo: `useSyncExternalStore` no aplica aquí. */

@@ -29,6 +29,8 @@ import {
   quitarPublicidad,
 } from '../actions'
 import styles from './gestor-portada.module.css'
+import { conRed } from '@/lib/shared/accion-segura'
+import { foto } from '@/lib/imagenes/miniatura'
 
 /*
   EL GESTOR DE PUBLICIDAD  ·  las imágenes del carrusel de la portada
@@ -182,7 +184,7 @@ export function GestorPublicidad({ piezas }: { piezas: PiezaPublicidad[] }) {
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await guardarPublicidad(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => guardarPublicidad(ESTADO_SUBIDA_INICIAL, datos))
       if (resultado.ok) setEnEdicion(null)
       else setError(resultado.error ?? 'No se pudo guardar el video. Inténtalo de nuevo.')
     })
@@ -205,7 +207,7 @@ export function GestorPublicidad({ piezas }: { piezas: PiezaPublicidad[] }) {
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await guardarPublicidad(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => guardarPublicidad(ESTADO_SUBIDA_INICIAL, datos))
       if (resultado.ok) {
         soltar()
         setObjetivo(null)
@@ -222,7 +224,7 @@ export function GestorPublicidad({ piezas }: { piezas: PiezaPublicidad[] }) {
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await accion(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => accion(ESTADO_SUBIDA_INICIAL, datos))
       if (!resultado.ok) setError(resultado.error ?? aviso)
     })
   }
@@ -235,7 +237,7 @@ export function GestorPublicidad({ piezas }: { piezas: PiezaPublicidad[] }) {
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await quitarPublicidad(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => quitarPublicidad(ESTADO_SUBIDA_INICIAL, datos))
       setPorQuitar(null)
       if (!resultado.ok) setError(resultado.error ?? 'No se pudo quitar la imagen.')
     })
@@ -351,7 +353,7 @@ export function GestorPublicidad({ piezas }: { piezas: PiezaPublicidad[] }) {
                       alternativo es la descripción que escribió el admin. */}
                   {/* eslint-disable-next-line @next/next/no-img-element -- URL de Storage, no un asset local */}
                   <img
-                    src={pieza.url}
+                    {...foto(pieza.url, 'mediana')}
                     alt={pieza.descripcion}
                     // Un video se ve con el encuadre de su vista previa, como en la portada.
                     className={pieza.video ? [styles.foto, CLASE_PREVIA].join(' ') : styles.foto}

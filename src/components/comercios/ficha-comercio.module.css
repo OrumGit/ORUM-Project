@@ -89,6 +89,10 @@
   aspect-ratio: 16 / 9;
 }
 
+.portadaFoto {
+  background: var(--surface-hueco);
+}
+
 .portadaFoto,
 .portadaVacia {
   position: absolute;

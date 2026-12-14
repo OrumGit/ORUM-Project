@@ -20,16 +20,16 @@ import styles from './error.module.css'
  *    da el relleno: sin `.marco` el mensaje saldría pegado al borde de la
  *    ventana.
  *
- * Las dos salidas son reales: `reset()` reintenta el render sin recargar ni
- * perder la sesión, y el enlace devuelve al catálogo, que es el sitio donde el
+ * Las dos salidas son reales: `retry()` vuelve a PEDIR la pantalla al servidor
+ * (`reset()` solo repintaba el mismo fallo, 14/12/2026), y el enlace devuelve al catálogo, que es el sitio donde el
  * socio siempre puede seguir haciendo algo.
  */
 export default function MiembrosError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
 }) {
   useEffect(() => {
     // Rastro para depurar. Al socio nunca se le enseña el stack.
@@ -48,7 +48,7 @@ export default function MiembrosError({
             detail={error.digest ? `Referencia: ${error.digest}` : undefined}
             actions={
               <>
-                <Button onClick={reset} icon={<RotateCcw size={16} />}>
+                <Button onClick={retry} icon={<RotateCcw size={16} />}>
                   Reintentar
                 </Button>
                 <Button href="/miembros" variant="secondary" icon={<Store size={16} />}>

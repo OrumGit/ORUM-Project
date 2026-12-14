@@ -1,0 +1,79 @@
+/* Abajo y centrada: por encima de la barra del panel y del botón de WhatsApp. */
+.pildora {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  top: auto;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  left: 0;
+  width: fit-content;
+  max-width: calc(100% - var(--space-4) * 2);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  border: 1px solid var(--border-superficie);
+  border-radius: var(--radius-full);
+  background: var(--blanco);
+  box-shadow: var(--shadow-overlay), var(--edge);
+  color: var(--text);
+  font-size: var(--t-footnote-size);
+  font-weight: 600;
+  line-height: 1.35;
+  pointer-events: none;
+
+  animation: entrar var(--dur-slow) var(--ease-out);
+}
+
+@media (min-width: 768px) {
+  .pildora {
+    bottom: var(--space-6);
+  }
+}
+
+.icono {
+  display: grid;
+  flex: none;
+  color: var(--gold-700);
+}
+
+.pildora[data-estado='sin-conexion'] .icono {
+  color: var(--danger);
+}
+
+.pildora[data-estado='volvio'] .icono {
+  color: var(--success);
+}
+
+.pildora[data-insiste] {
+  animation: insistir var(--dur-slow) var(--ease-out);
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes insistir {
+  25% {
+    transform: translateX(-6px);
+  }
+  55% {
+    transform: translateX(5px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pildora,
+  .pildora[data-insiste] {
+    animation: none;
+  }
+}

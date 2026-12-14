@@ -5,6 +5,8 @@ import { Check, Undo2 } from 'lucide-react'
 import { Spinner } from './spinner'
 import { toque } from '@/lib/shared/haptica'
 import styles from './accion-estado.module.css'
+import { conRed } from '@/lib/shared/accion-segura'
+import { useToast } from './toast'
 
 /**
  * Activar / desactivar algo, con respuesta inmediata.
@@ -42,6 +44,7 @@ export function AccionEstado({
 }) {
   const formRef = useRef<HTMLFormElement>(null)
   const [pendiente, iniciar] = useTransition()
+  const { toast } = useToast()
 
   // El estado que se PINTA. Se adelanta al servidor y vuelve solo si falla.
   const [optimista, aplicarOptimista] = useOptimistic(
@@ -58,7 +61,9 @@ export function AccionEstado({
       action={(formData) => {
         iniciar(async () => {
           aplicarOptimista(siguiente)
-          await accion(formData)
+          // Si falla, el estado pintado vuelve solo y se dice por qué.
+          const r = await conRed(async () => void (await accion(formData)))
+          if (r) toast({ title: 'No se cambió', description: r.error, tone: 'danger' })
         })
       }}
     >

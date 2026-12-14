@@ -96,7 +96,10 @@ export function ProveedorFavoritos({
       })
 
       startTransition(async () => {
-        const resultado = await alternarFavorito(comercioId, deseado)
+        const resultado = await alternarFavorito(comercioId, deseado).catch(() => ({
+          ok: false as const,
+          mensaje: 'Sin conexión: no se guardó. Inténtalo de nuevo.',
+        }))
 
         setPendientes((p) => {
           const restantes = new Set(p)

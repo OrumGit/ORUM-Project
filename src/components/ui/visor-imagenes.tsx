@@ -12,6 +12,7 @@ import {
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Modal } from './modal'
 import estilos from './visor-imagenes.module.css'
+import { foto } from '@/lib/imagenes/miniatura'
 
 /*
   VISOR DE IMÁGENES  ·  tocar una foto la amplía (30/09/2026)
@@ -114,7 +115,8 @@ export function VisorImagenes({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local */}
                 <img
-                  src={actual.url}
+                  key={actual.url}
+                  {...foto(actual.url, 'completa')}
                   alt={actual.alt}
                   className={estilos.imagen}
                   draggable={false}

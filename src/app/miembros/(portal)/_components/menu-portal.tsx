@@ -12,6 +12,7 @@ import { cerrarSesionMiembro } from '../../login/actions'
 import { useAbrirCarnet } from './boton-carnet'
 import { FilasConfiguracion } from './configuracion'
 import estilos from './menu-portal.module.css'
+import { BotonEnviar } from '@/components/ui/boton-enviar'
 
 /*
   EL MENÚ DEL TELÉFONO DEL PORTAL DE MIEMBROS  ·  10/12/2026
@@ -188,8 +189,8 @@ export function MenuPortal({
           <FilasConfiguracion conAvisos={conAvisos} alElegir={cerrar} />
         </section>
 
-        <form action={cerrarSesionMiembro} className={menu.acciones}>
-          <Button
+        <form data-directo action={cerrarSesionMiembro} className={menu.acciones}>
+          <BotonEnviar
             type="submit"
             variant="secondary"
             size="lg"
@@ -198,7 +199,7 @@ export function MenuPortal({
             icon={<LogOut size={17} aria-hidden="true" />}
           >
             Cerrar sesión
-          </Button>
+          </BotonEnviar>
         </form>
       </div>
     </Sheet>

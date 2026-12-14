@@ -15,6 +15,7 @@ import {
 import { fechaCorta } from '@/lib/shared/calendario'
 import type { DatosCortesia } from './datos'
 import styles from '../../ficha.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 /*
   AÑADIR DÍAS DE CORTESÍA  ·  el formulario (13/11/2026)
@@ -29,7 +30,7 @@ import styles from '../../ficha.module.css'
 const INICIAL: CortesiaState = {}
 
 export function CortesiaForm({ datos }: { datos: DatosCortesia }) {
-  const [estado, accion, enviando] = useActionState(anadirCortesia, INICIAL)
+  const [estado, accion, enviando] = useActionState(protegerAccion(anadirCortesia), INICIAL)
   useCerrarCuando(estado.ok)
   const v = useValidacion(REGLAS_CORTESIA)
 

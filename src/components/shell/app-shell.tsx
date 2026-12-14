@@ -28,6 +28,7 @@ import {
   type NavItem,
 } from './nav-config'
 import styles from './app-shell.module.css'
+import { BotonEnviar } from '@/components/ui/boton-enviar'
 
 /*
   EL PANEL DE ADMINISTRACIÓN  ·  rediseño del 15/10/2026
@@ -249,10 +250,10 @@ export function AppShell({ user, cerrarSesion, buscar, rutaSimulada, children }:
             />
           </nav>
 
-          <form action={cerrarSesion} className={styles.masSalir}>
-            <Button type="submit" variant="secondary" pildora fullWidth icon={<LogOut size={16} />}>
+          <form data-directo action={cerrarSesion} className={styles.masSalir}>
+            <BotonEnviar type="submit" variant="secondary" pildora fullWidth icon={<LogOut size={16} />}>
               Cerrar sesión
-            </Button>
+            </BotonEnviar>
           </form>
         </Sheet>
 

@@ -111,6 +111,8 @@ export function HeroPublico() {
           </Button>
           <Button
             href="/explorar"
+            // Lo más pulsado de la portada: llega entero antes del toque.
+            prefetch
             variant="secondary"
             size="lg"
             pildora

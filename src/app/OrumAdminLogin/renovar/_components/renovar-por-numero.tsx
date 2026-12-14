@@ -18,6 +18,7 @@ import {
   type RenovarPorNumeroState,
 } from '@/app/OrumAdminLogin/miembros/actions'
 import styles from '../renovar.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 /*
   RENOVAR POR NÚMERO  ·  04/12/2026
@@ -99,11 +100,11 @@ function Flujo({
   reiniciar: (numero: string) => void
 }) {
   const [consulta, consultar, buscando] = useActionState<ConsultaRenovacionState, FormData>(
-    consultarParaRenovar,
+    protegerAccion(consultarParaRenovar, { lectura: true }),
     inicial?.consulta ?? {},
   )
   const [renovacion, renovar, renovando] = useActionState<RenovarPorNumeroState, FormData>(
-    renovarPorNumero,
+    protegerAccion(renovarPorNumero),
     inicial?.renovacion ?? {},
   )
 

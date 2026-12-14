@@ -3,12 +3,12 @@ import { requireRolMiembro } from '@/lib/miembros/requerir-miembro'
 import { createClient } from '@/lib/supabase/server'
 import { derivarEstadoMembresia, type MotivoInactiva } from '@/lib/miembros/membresias'
 import { hoyISO } from '@/lib/shared/fecha'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Stack } from '@/components/ui/layout'
 import { WhatsAppButton } from '@/components/ui/whatsapp-button'
 import { cerrarSesionMiembro } from '../../login/actions'
 import styles from './inactiva.module.css'
+import { BotonEnviar } from '@/components/ui/boton-enviar'
 
 export const metadata = { title: 'Membresía en pausa · ORUM' }
 
@@ -200,10 +200,10 @@ export default async function MembresiaInactivaPage() {
               El formulario envuelve al botón para que la server action se
               dispare aunque no haya JavaScript.
             */}
-            <form action={cerrarSesionMiembro}>
-              <Button type="submit" variant={soporte ? 'ghost' : 'primary'} fullWidth>
+            <form data-directo action={cerrarSesionMiembro}>
+              <BotonEnviar type="submit" variant={soporte ? 'ghost' : 'primary'} fullWidth>
                 Cerrar sesión
-              </Button>
+              </BotonEnviar>
             </form>
           </Stack>
         </Stack>

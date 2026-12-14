@@ -21,7 +21,6 @@ export default function robots(): MetadataRoute.Robots {
         // `robots.txt` es público, y listarla aquí sería anunciarla.
         '/activar-cuenta',
         '/dev',
-        '/offline',
         '/api',
       ],
     },

@@ -9,6 +9,7 @@ import { Input, InputButton } from '@/components/ui/input'
 import { revisarContrasena } from '@/lib/auth/contrasena-segura'
 import type { PasswordState } from '@/lib/auth/cambiar-contrasena'
 import styles from './formulario-cambiar-contrasena.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const estadoInicial: PasswordState = {}
 
@@ -25,7 +26,7 @@ export function FormularioCambiarContrasena({
   accion: (prev: PasswordState, datos: FormData) => Promise<PasswordState>
   alGuardar: () => void
 }) {
-  const [state, formAction, pending] = useActionState(accion, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(accion), estadoInicial)
 
   const [actual, setActual] = useState('')
   const [password, setPassword] = useState('')

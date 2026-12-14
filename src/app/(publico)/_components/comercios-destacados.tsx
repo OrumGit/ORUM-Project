@@ -9,6 +9,7 @@ import { AdornoEstrella } from '@/components/ui/marca/marca'
 import { Revelar } from './revelar'
 import { REVELAR, revelarEscalonado } from '@/lib/shared/revelado'
 import estilos from './comercios-destacados.module.css'
+import { foto } from '@/lib/imagenes/miniatura'
 
 /*
   COMERCIOS DESTACADOS  ·  la franja negra de la guía de marca
@@ -73,7 +74,7 @@ export function ComerciosDestacados({ comercios }: { comercios: ComercioVitrina[
                   // eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local
                   <img
                     className={estilos.foto}
-                    src={c.portadaUrl}
+                    {...foto(c.portadaUrl, 'mediana')}
                     alt=""
                     loading="lazy"
                     decoding="async"

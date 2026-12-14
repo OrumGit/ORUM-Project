@@ -6,6 +6,7 @@ import type { AnuncioResumen } from '@/lib/anuncios/tipos'
 import type { EncuadrePrevia } from '@/lib/videos/video'
 import { VideoNovedad } from './video-novedad'
 import styles from './lista-novedades.module.css'
+import { foto } from '@/lib/imagenes/miniatura'
 
 /*
   LAS NOVEDADES  ·  rediseño del 21/10/2026
@@ -109,7 +110,7 @@ function Imagen({
     <div className={styles.imagen} aria-hidden="true">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element -- URL externa de Storage, no un asset local
-        <img src={url} alt="" loading="lazy" decoding="async" />
+        <img {...foto(url, 'grande')} alt="" loading="lazy" decoding="async" />
       ) : (
         <span className={styles.lamina}>
           <EstrellaOrum className={styles.laminaEstrella} />

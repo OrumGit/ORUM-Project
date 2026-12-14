@@ -5,7 +5,6 @@ import { LogOut } from 'lucide-react'
 import { obtenerMiComercio, obtenerMiGaleria } from '@/lib/comercios/comercio-sesion'
 import { obtenerWhatsappSoporte } from '@/lib/publico/datos-publicos'
 import { ENTRADA, retardoEntrada } from '@/lib/shared/revelado'
-import { Button } from '@/components/ui/button'
 import { ComercioLogo } from '@/components/ui/comercio-logo'
 import fotoMarca from '@/components/ui/marca/foto-hero.webp'
 import { EstrellaOrum, LogoOrum } from '@/components/ui/marca/marca'
@@ -17,6 +16,7 @@ import cromo from '@/app/miembros/(portal)/portal.module.css'
 import { cerrarSesionComercio } from '../login/actions'
 import { BotonNegocio, ProveedorNegocio, VentanaNegocio } from './_components/mi-negocio'
 import styles from './portal.module.css'
+import { BotonEnviar } from '@/components/ui/boton-enviar'
 
 export const metadata = { title: 'Portal de Comercios · ORUM' }
 
@@ -80,8 +80,8 @@ export default async function ComerciosLayout({ children }: { children: ReactNod
           {/* «Mi negocio»: abre encima la ventana del logotipo y las fotos. */}
           {comercio && <BotonNegocio claseTexto={cromo.textoCerrar} />}
 
-          <form action={cerrarSesionComercio}>
-            <Button
+          <form data-directo action={cerrarSesionComercio}>
+            <BotonEnviar
               type="submit"
               variant="secondary"
               size="sm"
@@ -92,7 +92,7 @@ export default async function ComerciosLayout({ children }: { children: ReactNod
               {/* En un teléfono estrecho queda solo el icono: el nombre
                   accesible lo sigue diciendo `aria-label`. */}
               <span className={cromo.textoCerrar}>Cerrar sesión</span>
-            </Button>
+            </BotonEnviar>
           </form>
         </div>
       </header>

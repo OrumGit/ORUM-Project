@@ -13,13 +13,14 @@ import { retirarFotoMiembro } from '@/app/OrumAdminLogin/miembros/imagenes-actio
 import { ESTADO_SUBIDA_INICIAL } from '@/lib/imagenes/estado'
 import { ETIQUETA_MOTIVO, MOTIVOS_RETIRADA } from '@/lib/imagenes/derechos'
 import styles from '../../../ficha.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 const REGLAS = { motivo: [obligatorio('Elige el motivo por el que se retira la foto.')] }
 const ETIQUETAS: Record<string, string> = { motivo: 'Motivo' }
 
 /* Sin `Card`: la superficie la pone quien lo usa (el overlay o la página). */
 export function RetirarFotoForm({ miembroId, nombre }: { miembroId: number; nombre: string }) {
-  const [estado, accion, enviando] = useActionState(retirarFotoMiembro, ESTADO_SUBIDA_INICIAL)
+  const [estado, accion, enviando] = useActionState(protegerAccion(retirarFotoMiembro), ESTADO_SUBIDA_INICIAL)
   useCerrarCuando(estado.ok)
   const v = useValidacion(REGLAS)
 

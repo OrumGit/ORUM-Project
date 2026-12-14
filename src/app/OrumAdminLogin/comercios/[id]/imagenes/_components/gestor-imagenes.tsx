@@ -25,6 +25,8 @@ import {
   usarFotoComoPortada,
 } from '@/app/OrumAdminLogin/comercios/imagenes-actions'
 import styles from './gestor-imagenes.module.css'
+import { conRed } from '@/lib/shared/accion-segura'
+import { foto } from '@/lib/imagenes/miniatura'
 
 /*
   GESTOR DE IMÁGENES DE UN COMERCIO  ·  en el panel (rehecho el 13/10/2026)
@@ -207,7 +209,7 @@ export function GestorImagenes({
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await accion(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => accion(ESTADO_SUBIDA_INICIAL, datos))
       if (resultado.ok) {
         soltar()
         setObjetivo(null)
@@ -225,7 +227,7 @@ export function GestorImagenes({
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await moverFotoGaleria(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => moverFotoGaleria(ESTADO_SUBIDA_INICIAL, datos))
       if (!resultado.ok) setError(resultado.error ?? 'No se pudo mover la foto.')
     })
   }
@@ -237,7 +239,7 @@ export function GestorImagenes({
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await usarFotoComoPortada(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => usarFotoComoPortada(ESTADO_SUBIDA_INICIAL, datos))
       if (!resultado.ok) setError(resultado.error ?? 'No se pudo cambiar la portada.')
     })
   }
@@ -261,7 +263,7 @@ export function GestorImagenes({
 
     setError(null)
     enTransicion(async () => {
-      const resultado = await accion(ESTADO_SUBIDA_INICIAL, datos)
+      const resultado = await conRed(() => accion(ESTADO_SUBIDA_INICIAL, datos))
       setPorQuitar(null)
       if (!resultado.ok) setError(resultado.error ?? 'No se pudo quitar la imagen.')
     })
@@ -569,7 +571,7 @@ function Teja({
             debajo y los nombres de los botones. `<img>` y no `next/image`:
             la URL es de Storage o externa. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local */}
-        <img src={url} alt="" className={styles.foto} loading="lazy" decoding="async" />
+        <img {...foto(url, 'mediana')} alt="" className={styles.foto} loading="lazy" decoding="async" />
         {insignia && <span className={styles.insignia}>{insignia}</span>}
         {puesto !== undefined && (
           <span className={styles.insignia} aria-hidden="true">

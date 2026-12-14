@@ -12,6 +12,7 @@ import { AcuseVenta } from './acuse-venta'
 import { ConfirmarVentaForm } from './confirmar-venta-form'
 import type { MetodoRegistroVenta, TipoBeneficioCodigo } from '@/lib/supabase/database.types'
 import styles from './verificar.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type Sucursal = { id: number; nombre: string | null }
 type Promocion = {
@@ -27,6 +28,12 @@ type Promocion = {
 }
 
 const estadoInicial: RegistrarVentaState = {}
+
+/* Una venta a medias puede haber quedado: las «últimas visitas» lo dicen. */
+const registrarConRed = protegerAccion(registrarVenta, {
+  comprobar:
+    'No pudimos confirmar si la venta quedó registrada. No la registres otra vez todavía: cierra esta ventana y vuelve a buscar al socio. Si la visita de ahora sale en sus últimas visitas, ya quedó.',
+})
 
 /*
   EL FOCO INICIAL DE LA VENTANA, EN LA X.
@@ -206,7 +213,7 @@ function Contenido({
 }) {
   /* El estado de la VENTA vive aquí y no en el formulario: al registrarse, la
      ventana entera cambia al acuse, y el formulario ya no está para contarlo. */
-  const [venta, registrar, registrando] = useActionState(registrarVenta, estadoInicial)
+  const [venta, registrar, registrando] = useActionState(registrarConRed, estadoInicial)
 
   /* La vibración sí es un efecto de verdad: toca una API del sistema. Solo en
      el flanco, al pasar a `ok`. */

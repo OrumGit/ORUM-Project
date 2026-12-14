@@ -26,6 +26,7 @@ import { useCerrarCuando, useCerrarOverlay } from '@/components/shell/overlay-ru
 import { crearAnuncio, editarAnuncio, type AnuncioState } from '../actions'
 import formStyles from '@/styles/formulario.module.css'
 import styles from './novedad-form.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 export type AnuncioInicial = {
   id: number
@@ -132,7 +133,7 @@ type VideoEnEdicion = { archivo: File; n: number; encuadre: EncuadrePrevia | nul
 export function AnuncioForm({ anuncio }: { anuncio?: AnuncioInicial }) {
   const editando = Boolean(anuncio)
   const [state, formAction, pending] = useActionState(
-    editando ? editarAnuncio : crearAnuncio,
+    protegerAccion(editando ? editarAnuncio : crearAnuncio),
     estadoInicial,
   )
   const cerrar = useCerrarOverlay()

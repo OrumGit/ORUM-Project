@@ -9,6 +9,7 @@ import { telefonoLegible, telefonoParaMarcar } from '@/lib/shared/telefono'
 import { GaleriaFicha } from './galeria-ficha'
 import { HorarioSede } from './horario-sede'
 import estilos from './ficha-comercio.module.css'
+import { foto } from '@/lib/imagenes/miniatura'
 
 /*
   LA FICHA DE UN COMERCIO  ·  una sola, para el público y para el socio
@@ -116,7 +117,7 @@ export function FichaComercio({
                 className={estilos.portadaBoton}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local */}
-                <img src={portadaUrl} alt="" className={estilos.portadaFoto} fetchPriority="high" />
+                <img {...foto(portadaUrl, 'grande')} alt="" className={estilos.portadaFoto} fetchPriority="high" />
               </Ampliable>
             ) : (
               <span className={estilos.portadaVacia} aria-hidden="true" />

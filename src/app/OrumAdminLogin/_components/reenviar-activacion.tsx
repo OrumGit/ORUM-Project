@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { MenuItem } from '@/components/ui/menu'
 import { useToast } from '@/components/ui/toast'
 import { reenviarActivacion } from '../reenviar-activacion-actions'
+import { conRed } from '@/lib/shared/accion-segura'
 
 /**
  * «Reenviar correo de activación» para una cuenta que aún no se ha activado.
@@ -34,14 +35,14 @@ export function ReenviarActivacion({
     // el enlace del primero). El servidor también lo frena: `reenvioReciente`.
     if (pendiente) return
     iniciar(async () => {
-      const r = await reenviarActivacion(perfilId)
+      const r = await conRed(() => reenviarActivacion(perfilId))
       if (r.ok) {
         toast({
           title: 'Correo reenviado',
           description: `Enviamos un enlace nuevo a ${r.correo}. Vale ${r.horas} horas, y el enlace de un correo anterior deja de servir: que use el más reciente.`,
           tone: 'success',
         })
-      } else if (r.reciente) {
+      } else if ('reciente' in r && r.reciente) {
         toast({ title: 'Ya se envió hace un momento', description: r.error, tone: 'info' })
       } else {
         toast({ title: 'No se pudo reenviar', description: r.error, tone: 'danger' })

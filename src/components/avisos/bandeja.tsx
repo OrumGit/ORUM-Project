@@ -21,6 +21,7 @@ import { pedirVentanaAvisos } from './push-cliente'
 import { useAvisosActivosAqui, useEnTelefono } from './estado-aqui'
 import { ponerSinVer, quitarAvisosDelTelefono, useAvisosSinVer } from './bandeja-estado'
 import estilos from './bandeja.module.css'
+import { conRed } from '@/lib/shared/accion-segura'
 
 /*
   LA CAMPANA: LAS NOTIFICACIONES DEL SOCIO  ·  10/12/2026
@@ -132,7 +133,7 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
         }
         setSaliendo(new Map())
         setVista({ tipo: 'lista', avisos: r.avisos, sePuedeLimpiar: r.sePuedeLimpiar, ahora: Date.now() })
-        if (contarSinVer(r.avisos) > 0) void marcarBandejaVista()
+        if (contarSinVer(r.avisos) > 0) void marcarBandejaVista().catch(() => {})
         ponerSinVer(0)
         void quitarAvisosDelTelefono()
       })
@@ -196,7 +197,7 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
     }
 
     if (vistaPrevia) return
-    const r = await limpiarAvisos(cuales)
+    const r = await conRed(() => limpiarAvisos(cuales), { lectura: true })
     if (!r.ok) {
       setSaliendo(new Map())
       setVista((v) => (v.tipo === 'lista' ? { ...v, avisos: copia } : v))

@@ -2772,7 +2772,7 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   `avisos_envios`; RLS sin políticas, solo `service_role`); comprobación en
   `supabase/verificacion/avisos_beneficios_verificacion.sql`. Sin ella, el
   portal no enseña nada y la tarea responde «Falta la migración».
-- **El service worker** (`public/sw.js`, `orum-v3`) pinta el aviso
+- **El service worker** (`public/sw.js`, hoy `orum-v4`) pinta el aviso
   (`push`, y avisa a la app abierta para el número de la campana) y al tocarlo abre la ficha del comercio en la app
   (`notificationclick`). Sigue siendo ES2017 a mano.
 - Vista previa sin enviar nada, con el catálogo real en solo lectura:
@@ -3209,6 +3209,45 @@ gráfica y los rankings habrían salido cortos sin avisar. Las reglas:
   lleve a SU tabla. Las listas del panel siguen en 25.
 - **No se pide una tabla entera para poner nombres**: Métricas pedía TODOS
   los miembros para nombrar 20 filas; ahora solo los de la página que se ve.
+
+### Rápido, y sin quedarse mudo con mala señal
+
+Encargo del 14/12/2026: «que no se vea trabado si no hay conexión o está
+lenta; respuesta rápida de cada clic; que las imágenes carguen rápido». Medido
+en un teléfono lento (1,6 Mbps, CPU ×4): `/explorar` pasó de 39 s y 6,6 MB de
+fotos a 4,4 s y 0,5 MB.
+
+- **Una foto pública se pinta con `foto(url, uso)`**
+  (`lib/imagenes/miniatura.ts`, puro y probado): `<img {...foto(url,
+  'tarjeta')} />` pide la misma foto reducida y en WebP por `/_next/image`.
+  Solo los buckets públicos de comercios y novedades; la foto de un socio y
+  los logotipos de otra web pasan sin tocar, y un EDITOR recibe siempre la
+  original. Si el optimizador falla, `instrumentation-client.ts` pone la
+  original. Los anchos salen de ese archivo (los lee `next.config.ts`).
+- **Toda server action llamada desde el navegador va protegida**
+  (`lib/shared/accion-segura.ts`): `useActionState(protegerAccion(accion),
+  inicial)` en un formulario, `await conRed(() => accion(…))` a mano. Sin red
+  antes caía la pantalla entera y se perdía lo escrito; ahora el error va en
+  el formulario y los campos se conservan (se anula el vaciado de React).
+  **Nunca se reintenta sola**: si la red se corta a medias, el servidor pudo
+  guardarlo. La venta dice cómo comprobarlo (las últimas visitas del socio).
+  Por eso NO se usa `experimental.useOffline` de Next, que repite las acciones.
+- **`AvisoConexion`** (layout raíz, los cuatro portales): píldora «Sin
+  conexión a internet» mientras dure, «Conexión lenta. Seguimos cargando…» a
+  los 5 s de algo que pidió la persona, y «Ya hay conexión». Sin conexión, un
+  enlace a otra página no navega (se perdería la que sí hay) y la píldora se
+  sacude. Estado en `lib/shared/conexion.ts`.
+- **La barra dorada de navegación está en todo el sitio** (`RouteProgress`, en
+  el layout raíz): sale a los 120 ms. Un `<form action>` de un solo botón usa
+  `BotonEnviar` (gira) y lleva `data-directo` (no se envía sin conexión).
+- **Las fronteras de error usan `retry`, no `reset`**: `reset` solo repinta el
+  mismo fallo, sin volver a pedir nada al servidor.
+- **El service worker (v4)** pone `public/sin-conexion.html` cuando una página
+  no llega o tarda más de 25 s: un archivo que se basta solo y recarga la
+  dirección pedida al volver la señal (sustituye a `/offline`). Guarda las
+  fotos reducidas (250). Sigue sin guardar HTML con datos.
+
+Sin probar en un teléfono real ni con sesiones reales.
 
 ### La sesión no se cierra sola
 

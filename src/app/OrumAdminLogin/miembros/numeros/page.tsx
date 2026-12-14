@@ -167,7 +167,7 @@ export default async function NumerosRegistroPage({
             }
             actions={(n) =>
               n.asignadoA ? null : (
-                <form action={eliminarNumeroRegistro}>
+                <form data-directo action={eliminarNumeroRegistro}>
                   <input type="hidden" name="numero" value={n.numero} />
                   <DropdownMenu
                     trigger={

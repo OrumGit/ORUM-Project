@@ -28,6 +28,7 @@ import { DuracionCortesia, ETIQUETAS_CORTESIA, REGLAS_CORTESIA } from './duracio
 import { NumeroCarnet } from './numero-carnet'
 import { esNumeroRegistroValido } from '@/lib/miembros/numeros-registro'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type Opcion = { id: number; nombre: string }
 type PlanOpcion = { id: number; nombre: string; precio: number }
@@ -112,7 +113,7 @@ function FormularioMiembro({
   onRegistrarOtro: () => void
 }) {
   const cerrar = useCerrarOverlay()
-  const [state, formAction, pending] = useActionState(registrarMiembro, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(registrarMiembro), estadoInicial)
   const [precio, setPrecio] = useState(planes[0] ? String(planes[0].precio) : '')
   const [esCortesia, setEsCortesia] = useState(false)
   const v = useValidacion(REGLAS)

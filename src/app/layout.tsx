@@ -1,8 +1,11 @@
+import { Suspense } from 'react'
 import type { Metadata, Viewport } from 'next'
 import { Montserrat, Playfair_Display } from 'next/font/google'
 import { ThemeScript } from '@/components/theme/theme-script'
 import { ThemeProvider } from '@/components/theme/theme-provider'
 import { RegistrarSW } from '@/components/pwa/registrar-sw'
+import { RouteProgress } from '@/components/shell/route-progress'
+import { AvisoConexion } from '@/components/conexion/aviso-conexion'
 import { URL_SITIO } from '@/lib/publico/sitio'
 import './globals.css'
 import '@/styles/compat.css'
@@ -140,7 +143,12 @@ export default function RootLayout({
         <ThemeScript />
       </head>
       <body suppressHydrationWarning>
+        {/* `useSearchParams` obliga a un límite de Suspense. */}
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
         <ThemeProvider>{children}</ThemeProvider>
+        <AvisoConexion />
         <RegistrarSW />
       </body>
     </html>

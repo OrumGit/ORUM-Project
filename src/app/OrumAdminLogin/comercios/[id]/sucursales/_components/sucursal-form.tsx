@@ -20,6 +20,7 @@ import {
   type SucursalState,
 } from '../../../sucursales-actions'
 import styles from '@/styles/formulario.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type Opcion = { id: number; nombre: string }
 
@@ -69,7 +70,7 @@ export function SucursalForm({
 }) {
   const editando = Boolean(sucursal)
   const [state, formAction, pending] = useActionState(
-    editando ? editarSucursal : crearSucursal,
+    protegerAccion(editando ? editarSucursal : crearSucursal),
     estadoInicial,
   )
   const cerrar = useCerrarOverlay()

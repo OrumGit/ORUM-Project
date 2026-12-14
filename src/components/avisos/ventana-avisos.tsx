@@ -28,6 +28,7 @@ import {
 } from './push-cliente'
 import { refrescarAvisosAqui } from './estado-aqui'
 import estilos from './avisos.module.css'
+import { conRed } from '@/lib/shared/accion-segura'
 
 /*
   «AVISOS DE BENEFICIOS»  ·  los ajustes (09/12/2026)
@@ -118,7 +119,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
     if (vistaPrevia) return
     setOcupado(true)
     setMensaje(null)
-    const r = await apagarAvisos()
+    const r = await conRed(() => apagarAvisos(), { lectura: true })
     if (r.ok) await cancelarSuscripcion()
     else setMensaje({ tono: 'error', texto: r.error })
     await recargar()
@@ -128,7 +129,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
   async function cambiarCantidad(cantidad: CantidadAvisos) {
     if (vistaPrevia || vista.tipo !== 'listo') return
     setVista({ ...vista, estado: { ...vista.estado, cantidad } })
-    const r = await cambiarCantidadAvisos(cantidad)
+    const r = await conRed(() => cambiarCantidadAvisos(cantidad), { lectura: true })
     setMensaje(
       r.ok
         ? { tono: 'ok', texto: 'Hecho. El cambio se aplica desde mañana.' }
@@ -139,7 +140,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
   async function reanudar() {
     if (vistaPrevia) return
     setOcupado(true)
-    const r = await reanudarAvisos()
+    const r = await conRed(() => reanudarAvisos(), { lectura: true })
     setMensaje(r.ok ? { tono: 'ok', texto: 'Listo, volverán a llegar.' } : { tono: 'error', texto: r.error })
     await recargar()
     setOcupado(false)
@@ -149,7 +150,7 @@ export function VentanaAvisos({ vistaPrevia }: { vistaPrevia?: VistaPreviaAvisos
     if (vistaPrevia) return
     setOcupado(true)
     setMensaje(null)
-    const r = await enviarAvisoDePrueba()
+    const r = await conRed(() => enviarAvisoDePrueba(), { lectura: true })
     setMensaje(
       r.ok
         ? { tono: 'ok', texto: 'Enviado. Debería llegarte en unos segundos.' }

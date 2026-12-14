@@ -43,6 +43,7 @@ import { EstrellasLectura } from '@/components/ui/estrellas-lectura'
 import { necesitaActivacion } from '@/lib/auth/activacion'
 import { leerCuentasSinContrasena } from '@/lib/auth/cuentas-sin-contrasena'
 import styles from './ficha.module.css'
+import { BotonEnviar } from '@/components/ui/boton-enviar'
 
 export const metadata = { title: 'Ficha de comercio · ORUM' }
 
@@ -377,12 +378,12 @@ export default async function FichaComercioPage({
                     Si lo retiras, deja de salir en el directorio y en la portada, pero no se borra nada.
                   </span>
                 </div>
-                <form action={cambiarEstadoComercio}>
+                <form data-directo action={cambiarEstadoComercio}>
                   <input type="hidden" name="id" value={comercio.id} />
                   <input type="hidden" name="activar" value={comercio.activo ? 'false' : 'true'} />
-                  <Button type="submit" size="sm" variant={comercio.activo ? 'danger' : 'primary'}>
+                  <BotonEnviar type="submit" size="sm" variant={comercio.activo ? 'danger' : 'primary'}>
                     {comercio.activo ? 'Retirar del club' : 'Activar como aliado'}
-                  </Button>
+                  </BotonEnviar>
                 </form>
               </div>
 
@@ -408,18 +409,18 @@ export default async function FichaComercioPage({
                     <span className={styles.estadoNota}>Aún no ha activado su cuenta.</span>
                   )}
                 </div>
-                <form action={cambiarEstadoAccesoComercio}>
+                <form data-directo action={cambiarEstadoAccesoComercio}>
                   <input type="hidden" name="id" value={comercio.id} />
                   <input type="hidden" name="perfil_id" value={comercio.perfil_id ?? ''} />
                   <input type="hidden" name="activar" value={perfilActivo ? 'false' : 'true'} />
-                  <Button
+                  <BotonEnviar
                     type="submit"
                     size="sm"
                     variant={perfilActivo ? 'danger' : 'primary'}
                     disabled={!comercio.perfil_id}
                   >
                     {perfilActivo ? 'Desactivar acceso' : 'Activar acceso'}
-                  </Button>
+                  </BotonEnviar>
                 </form>
                 {/* Mientras no active su cuenta, se le puede mandar el correo otra vez. */}
                 {pendienteDeActivar && perfilActivo && comercio.perfil_id && (

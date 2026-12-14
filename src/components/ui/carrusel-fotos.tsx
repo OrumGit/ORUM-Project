@@ -8,6 +8,7 @@ import { PROPORCION_DESTINO } from '@/lib/videos/video'
 import { useMediaQuery } from '@/components/use-media-query'
 import type { FotoPublica } from '@/lib/publico/datos-publicos'
 import estilos from './carrusel-fotos.module.css'
+import { foto as fotoReducida } from '@/lib/imagenes/miniatura'
 
 /*
   EL CARRUSEL DE «QUÉ ES ORUM»  ·  fotos reales que se relevan solas
@@ -330,7 +331,7 @@ export function CarruselFotos({ fotos, etiqueta, className }: Props) {
                   videos.current[i] = v
                 }}
                 src={foto.video}
-                poster={foto.url}
+                poster={fotoReducida(foto.url, 'grande').src}
                 className={[estilos.foto, CLASE_PREVIA].join(' ')}
                 style={estiloPrevia(foto.encuadre, PROPORCION_DESTINO.portada)}
                 data-controles={reducirMovimiento || undefined}
@@ -349,7 +350,7 @@ export function CarruselFotos({ fotos, etiqueta, className }: Props) {
               // eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local
               <img
                 key={foto.url}
-                src={foto.url}
+                {...fotoReducida(foto.url, 'grande')}
                 alt={foto.alt}
                 className={estilos.foto}
                 aria-hidden={i !== actual}

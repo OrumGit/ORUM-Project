@@ -1,12 +1,10 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { getPerfilActual, requireRol } from '@/lib/auth/auth'
 import { COOKIE_EQUIPO, esMarcaValida } from '@/lib/auth/marca-equipo'
 import { cerrarSesion, recordarEsteDispositivo } from '@/app/login/actions'
 import { RecordarDispositivo } from '@/components/shell/recordar-dispositivo'
 import { AppShell } from '@/components/shell/app-shell'
-import { RouteProgress } from '@/components/shell/route-progress'
 import { rutaManifiestoPanel } from '@/lib/auth/app-panel'
 
 /*
@@ -66,13 +64,6 @@ export default async function AdminLayout({
 
   return (
     <>
-      {/*
-        `useSearchParams` obliga a un límite de Suspense. La barra no pinta
-        nada hasta que hay navegación, así que el fallback es vacío.
-      */}
-      <Suspense fallback={null}>
-        <RouteProgress />
-      </Suspense>
       {recordado ? null : <RecordarDispositivo recordar={recordarEsteDispositivo} />}
 
       <AppShell

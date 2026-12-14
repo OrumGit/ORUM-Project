@@ -14,6 +14,7 @@ import { useCerrarCuando } from '@/components/shell/overlay-ruta'
 import { renovarMembresia, type RenovarState } from '../../actions'
 import { DuracionCortesia, ETIQUETAS_CORTESIA, REGLAS_CORTESIA } from '../../_components/duracion-cortesia'
 import styles from '../ficha.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type PlanOpcion = { id: number; nombre: string; precio: number }
 
@@ -48,7 +49,7 @@ export function RenovarForm({
   /** Día en que empezaría (hoy, o tras la membresía vigente): para decir cuándo vence una cortesía. */
   inicio?: string
 }) {
-  const [state, formAction, pending] = useActionState(renovarMembresia, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(renovarMembresia), estadoInicial)
   const [precio, setPrecio] = useState(planes[0] ? String(planes[0].precio) : '')
   const [esCortesia, setEsCortesia] = useState(false)
 

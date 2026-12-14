@@ -21,6 +21,7 @@ import { PageHeader } from '@/components/ui/layout'
 import { DropdownMenu, MenuItem } from '@/components/ui/menu'
 import { cambiarEstadoAnuncio } from './actions'
 import lista from '@/styles/lista-panel.module.css'
+import { foto } from '@/lib/imagenes/miniatura'
 
 export const metadata = { title: 'Novedades · ORUM' }
 
@@ -61,7 +62,7 @@ const COLUMNAS: ReadonlyArray<Column<Anuncio>> = [
         <span className={lista.miniatura} aria-hidden="true">
           {a.imagen_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- URL de Storage
-            <img src={a.imagen_url} alt="" loading="lazy" decoding="async" />
+            <img {...foto(a.imagen_url, 'mediana')} alt="" loading="lazy" decoding="async" />
           ) : (
             <Megaphone size={16} />
           )}

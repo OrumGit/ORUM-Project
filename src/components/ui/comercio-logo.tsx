@@ -1,3 +1,4 @@
+import { foto } from '@/lib/imagenes/miniatura'
 import styles from './comercio-logo.module.css'
 
 export type ComercioLogoVariante = 'tarjeta' | 'hero' | 'portada'
@@ -128,7 +129,7 @@ export function ComercioLogo({
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local
         <img
-          src={logoUrl}
+          {...foto(logoUrl, variante === 'tarjeta' ? 'logo' : 'logoGrande')}
           /* D9: vacío a propósito. Ver el bloque de arriba — un `alt` con texto
              puede arrastrar el glifo de rotura de Chrome, y eso es lo único
              que no se acepta. */

@@ -17,6 +17,7 @@ import type { FilaCategoriaComercio } from '@/lib/comercios/categorias-comercio'
 import { CamposCategoria } from '../../../_components/campos-categoria'
 import formStyles from '@/styles/formulario.module.css'
 import styles from './editar-comercio-form.module.css'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type ComercioInicial = {
   id: number
@@ -70,7 +71,7 @@ function Formulario({
   enPagina = false,
   onDescartar,
 }: Props & { onDescartar: () => void }) {
-  const [state, formAction, pending] = useActionState(editarComercio, estadoInicial)
+  const [state, formAction, pending] = useActionState(protegerAccion(editarComercio), estadoInicial)
   const cerrar = useCerrarOverlay()
   useCerrarCuando(enPagina ? false : state.ok)
   const v = useValidacion(REGLAS)

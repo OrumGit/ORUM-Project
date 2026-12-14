@@ -29,6 +29,7 @@ import {
 import styles from '@/styles/formulario.module.css'
 import { CampoMontoFijo } from './campo-monto-fijo'
 import { EditorFranjas } from './editor-franjas'
+import { protegerAccion } from '@/lib/shared/accion-segura'
 
 type TipoOpcion = { id: number; codigo: string; nombre: string }
 
@@ -119,7 +120,7 @@ export function PromocionForm({
 }) {
   const editando = Boolean(promocion)
   const [state, formAction, pending] = useActionState(
-    editando ? editarPromocion : crearPromocion,
+    protegerAccion(editando ? editarPromocion : crearPromocion),
     estadoInicial,
   )
   const cerrar = useCerrarOverlay()
