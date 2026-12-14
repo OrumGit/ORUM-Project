@@ -15,8 +15,11 @@ import {
   partirValor,
   tituloDia,
   todosLosDiasIguales,
+  tonoDeHoy,
+  tonoDeOtroDia,
   vuelta,
   type EstadoBeneficio,
+  type TonoBeneficio,
 } from '@/lib/comercios/semana-beneficios'
 import { useInstanteAlMinuto } from './use-minuto'
 import estilos from './beneficios-socio.module.css'
@@ -61,11 +64,14 @@ function Beneficio({
   beneficio,
   estado,
   texto,
+  tono,
 }: {
   beneficio: BeneficioSocio
   estado: EstadoBeneficio | null
   /** Lo que dice la línea de abajo; `null` mientras no se sepa la hora. */
   texto: string | null
+  /** De qué color va esa línea. */
+  tono: TonoBeneficio | undefined
 }) {
   const { cifra, resto } = partirValor(beneficio.valor)
   const condiciones = listaCondiciones(beneficio.restricciones)
@@ -101,7 +107,7 @@ function Beneficio({
               {beneficio.asunto}
             </span>
           )}
-          <span className={estilos.estado} data-tipo={estado?.tipo}>
+          <span className={estilos.estado} data-tono={tono}>
             {texto && (
               <>
                 <span className={estilos.punto} aria-hidden="true" />
@@ -204,6 +210,8 @@ export function BeneficiosSocio({
     if (!e) return null
     return aviso && mismaVuelta ? e.texto.split(' a la')[0] : e.texto
   }
+  const tono = (b: BeneficioSocio, e: EstadoBeneficio | null): TonoBeneficio | undefined =>
+    indice > 0 ? tonoDeOtroDia(horasDelDia(b, dia.fecha)) : e ? tonoDeHoy(e) : undefined
 
   return (
     <section className={estilos.seccion} aria-labelledby={idTitulo}>
@@ -279,7 +287,13 @@ export function BeneficiosSocio({
             {dia.beneficios.length > 0 && (
               <ul className={estilos.lista}>
                 {dia.beneficios.map((b, i) => (
-                  <Beneficio key={b.id} beneficio={b} estado={estados[i]} texto={texto(b, estados[i])} />
+                  <Beneficio
+                    key={b.id}
+                    beneficio={b}
+                    estado={estados[i]}
+                    texto={texto(b, estados[i])}
+                    tono={tono(b, estados[i])}
+                  />
                 ))}
               </ul>
             )}

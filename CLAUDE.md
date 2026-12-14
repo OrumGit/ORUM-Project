@@ -1581,7 +1581,12 @@ para los dos portales, completa o encima.
 - **Fuera de hora no es una mala noticia**: nunca «no disponible» ni rojo.
   «Disponible ahora», «Hoy desde las 5:00 p. m.», «Mañana a las 8:00 a. m.»;
   si ya terminaron todos, «Vuelven mañana a las 5:00 p. m.»; un día sin
-  nada, cuándo vuelve y un botón a ese día. Punto lleno/hueco Y texto.
+  nada, cuándo vuelve y un botón a ese día. **Cada mensaje tiene su color,
+  siempre el mismo** (14/12/2026; `TonoBeneficio`, probado; antes, un punto
+  hueco gris en todo lo que no fuera «ahora»): verde, se puede usar ya o todo
+  ese día; naranja, ojo con la hora (empieza más tarde, acaba en una hora o
+  menos, o ese día son solo unas horas); azul, vuelve otro día; gris, ya pasó
+  y no vuelve esta semana. El texto lo dice todo sin el color.
 - **Qué vale cada día lo decide `lib/comercios/semana-beneficios.ts`** (puro
   y probado; sustituye a `disponibilidad-ficha.ts`): cruza vigencia, días y
   franjas de la promoción con el horario de las sedes. Una sede sin horario

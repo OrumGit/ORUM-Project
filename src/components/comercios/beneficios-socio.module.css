@@ -350,24 +350,56 @@
   color: var(--text-2);
 }
 
-/* Lleno solo cuando se puede usar ya: la forma y el texto lo dicen, el color
-   acompaña. */
-.punto {
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  margin: 7px var(--space-2) 0 0;
-  border: 1px solid var(--text-3);
-  border-radius: var(--radius-full);
-}
-
-.estado[data-tipo='ahora'] {
+/* Cada mensaje con su color, y siempre el mismo (`TonoBeneficio`): verde, se
+   puede usar; naranja, ojo con la hora; azul, vuelve otro día; gris, ya pasó.
+   El texto lo dice todo sin el color. */
+.estado[data-tono='disponible'] {
   color: var(--success);
 }
 
-.estado[data-tipo='ahora'] .punto {
-  border-color: var(--success);
-  background: var(--success);
+.estado[data-tono='horas'] {
+  color: var(--warning);
+}
+
+.estado[data-tono='vuelve'] {
+  color: var(--info);
+}
+
+.punto {
+  position: relative;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 7px var(--space-2) 0 0;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+/* Un latido corto al aparecer, tres veces y se queda quieto. */
+.punto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .estado[data-tono='disponible'] .punto::after {
+    animation: latir 1400ms var(--ease-out) 3;
+  }
+}
+
+@keyframes latir {
+  from {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
 }
 
 /* «Ver más» y «Ver menos»: el mismo enlace, siempre el último renglón. */

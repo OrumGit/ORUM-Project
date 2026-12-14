@@ -10,6 +10,8 @@ import {
   listaCondiciones,
   partirValor,
   tituloDia,
+  tonoDeHoy,
+  tonoDeOtroDia,
   todosLosDiasIguales,
   tramosDeUso,
   vuelta,
@@ -156,6 +158,29 @@ describe('estadoHoy', () => {
   it('sin horario cargado no inventa un «cerrado»', () => {
     expect(estadoHoy(b(1), [[]], sabado('03:00')).texto).toBe('Disponible ahora')
     expect(estadoHoy(b(1), [], sabado('03:00')).texto).toBe('Disponible ahora')
+  })
+})
+
+describe('el color del estado', () => {
+  const tarde = b(1, { franjas: [franja(TODOS, '17:00', '20:00')] })
+  const tono = (x: BeneficioConDias, horarios: Parameters<typeof estadoHoy>[1], hora: string) =>
+    tonoDeHoy(estadoHoy(x, horarios, sabado(hora)))
+
+  it('verde si se puede usar ya; naranja en la última hora', () => {
+    expect(tono(b(1), [], '10:00')).toBe('disponible')
+    expect(tono(tarde, [], '18:59')).toBe('disponible')
+    expect(tono(tarde, [], '19:00')).toBe('horas')
+    // Todo el día: lo que se acaba es el horario del local, no el beneficio.
+    expect(tono(b(1), [oficina], '17:30')).toBe('disponible')
+  })
+  it('naranja si empieza más tarde, azul si vuelve otro día, gris si no vuelve', () => {
+    expect(tono(tarde, [], '10:00')).toBe('horas')
+    expect(tono(tarde, [], '21:00')).toBe('vuelve')
+    expect(tono(b(1, { fin: SABADO }), [oficina], '20:00')).toBe('terminado')
+  })
+  it('otro día: todo el día o solo unas horas', () => {
+    expect(tonoDeOtroDia(horasDelDia(b(1), SABADO))).toBe('disponible')
+    expect(tonoDeOtroDia(horasDelDia(tarde, SABADO))).toBe('horas')
   })
 })
 

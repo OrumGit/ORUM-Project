@@ -189,7 +189,34 @@ export type EstadoBeneficio = {
   localCerrado: boolean
   /** Solo en `otro_dia`: en cuántos días vuelve y a qué minuto. */
   vuelve: { dias: number; desde: number } | null
+  /** Vale ya, pero su franja acaba en una hora o menos. */
+  porAcabar?: boolean
 }
+
+/**
+ * EL COLOR DE LA LÍNEA DE ESTADO (14/12/2026: «ponle colores que representen
+ * lo que está queriendo decir el mensaje»). Siempre acompaña al texto:
+ *   · `disponible` (verde): se puede usar ya, o todo ese día;
+ *   · `horas` (naranja): hay que fijarse en la hora — empieza más tarde,
+ *     está por acabar o ese día vale solo unas horas;
+ *   · `vuelve` (azul): por hoy ya pasó, vuelve otro día;
+ *   · `terminado` (gris): ya pasó y no vuelve esta semana.
+ * Fuera de hora no es una mala noticia: nunca rojo.
+ */
+export type TonoBeneficio = 'disponible' | 'horas' | 'vuelve' | 'terminado'
+
+/** El de HOY. */
+export function tonoDeHoy(e: EstadoBeneficio): TonoBeneficio {
+  if (e.tipo === 'ahora') return e.porAcabar ? 'horas' : 'disponible'
+  if (e.tipo === 'hoy') return 'horas'
+  return e.vuelve ? 'vuelve' : 'terminado'
+}
+
+/** El de otro día, según sus horas (`horasDelDia`). */
+export const tonoDeOtroDia = (horas: string): TonoBeneficio => (horas === 'Todo el día' ? 'disponible' : 'horas')
+
+/** Con esto o menos para acabar, la línea pasa a naranja. */
+const POR_ACABAR = 60
 
 /** Qué decir HOY de un beneficio que hoy tiene día. */
 export function estadoHoy(
@@ -206,11 +233,13 @@ export function estadoHoy(
     /* La hora de acabar solo si la pone una franja: en un beneficio de todo
        el día lo que se acaba es el horario del local, que ya sale arriba. */
     const conFranja = horasDelDia(b, fecha) !== 'Todo el día'
+    const conHora = conFranja && actual.hasta < DIA
     return {
       tipo: 'ahora',
-      texto: conFranja && actual.hasta < DIA ? `Disponible hasta ${aLas(actual.hasta).replace(/^a /, '')}` : 'Disponible ahora',
+      texto: conHora ? `Disponible hasta ${aLas(actual.hasta).replace(/^a /, '')}` : 'Disponible ahora',
       localCerrado: false,
       vuelve: null,
+      porAcabar: conHora && actual.hasta - minutos <= POR_ACABAR,
     }
   }
 
