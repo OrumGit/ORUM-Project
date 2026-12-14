@@ -815,6 +815,8 @@ ejecutables (todas salen de *Designing Fluid Interfaces*, WWDC 2018):
 1. **Responder en `pointerdown`, no en `click`.** En cuanto aparece latencia, la
    sensación de manipulación directa se cae por un precipicio. En CSS puro el
    equivalente exacto es **`:active`**, que el navegador enciende al APRETAR.
+   El recuadro azul del navegador al tocar está quitado UNA vez, en `html`
+   (`globals.css` §2, 14/12/2026): no hace falta repetirlo en cada módulo.
 2. **Resortes, no duraciones.** Por defecto **críticamente amortiguado**
    (`bounce: 0`, respuesta 0,3–0,4 s). El rebote se gana — ver abajo.
 3. **Interrumpible siempre.** Una animación en curso se puede agarrar y

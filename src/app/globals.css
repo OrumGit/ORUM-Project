@@ -700,6 +700,10 @@
 html {
   height: 100%;
   -webkit-text-size-adjust: 100%;
+  /* Sin el recuadro azul (gris en iPhone) que el navegador del teléfono pinta
+     un instante sobre lo que se toca (14/12/2026). Se hereda: vale para todo el
+     sitio. La respuesta al toque es la nuestra, §4b. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /*
