@@ -122,6 +122,20 @@
   color-scheme: light;
 }
 
+/* Al empezar a buscar sube hasta quedar bajo la cabecera fija (14/12/2026). */
+.anclaBuscador {
+  scroll-margin-top: calc(var(--cabecera-alto, 0px) + var(--space-3));
+}
+
+/* El aviso y los destacados, sin caja propia. Se esconden al buscar. */
+.avisos {
+  display: contents;
+}
+
+.avisos[hidden] {
+  display: none;
+}
+
 /* El foco del campo se dibuja en el contenedor: el anillo rodea la píldora
    entera, que es lo que el visitante percibe como «el buscador». */
 .buscador:focus-within {
@@ -230,6 +244,24 @@
 .herramientas:not(:last-child) {
   padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Buscando en el teléfono, las categorías se retiran: con el teclado abierto
+   no quedaría sitio para ver un solo comercio. */
+@container contenido (max-width: 767px) {
+  .panel[data-buscando] {
+    margin-top: var(--space-4);
+    padding-block: var(--space-4);
+  }
+
+  .panel[data-buscando] > .herramientas {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .panel[data-buscando] > .herramientas ~ * {
+    display: none;
+  }
 }
 
 .recuento {

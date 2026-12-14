@@ -1266,6 +1266,15 @@ avisa justo al cambiar el minuto y al VOLVER a la app (`visibilitychange`,
 horario, `leerHorariosDeSucursales`; clave `publico-catalogo-v5`) y el
 Portal Público también las recibe vacías.
 
+**El directorio busca MIENTRAS SE ESCRIBE** (14/12/2026: «que no sea
+necesario que le dé a la lupa»; `BuscadorDirectorio`, los dos portales).
+Filtra 120 ms después de cada tecla; la lupa y «Buscar» del teclado siguen:
+aplican ya y cierran el teclado. Con texto se esconden el aviso y los
+destacados y, en el teléfono, las categorías si no hay ninguna puesta; y al
+empezar, el buscador sube bajo la cabecera: sin eso los resultados quedaban
+detrás del teclado. ⚠️ La URL se escribe en cada cambio y Next la devuelve
+TARDE: `vista.propias` ignora esos ecos. Sin eso se borraban letras.
+
 **La píldora del directorio es UNA** (12/11/2026: «que el apartado de
 filtros esté todo alineado, con el mismo estilo y efectos»). Los filtros
 (`.disparador`), las categorías del teléfono (`.pista .opcion`) y las

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import Image from 'next/image'
 import { usePathname, useSearchParams } from 'next/navigation'
@@ -29,6 +29,7 @@ import {
 import { prefiereMovimientoReducido } from '@/lib/shared/motion'
 import { ENTRADA, REVELAR, retardoEntrada, revelarEscalonado } from '@/lib/shared/revelado'
 import escaparate from '@/app/(publico)/escaparate.module.css'
+import { BuscadorDirectorio } from './buscador-directorio'
 import { CategoriasDirectorio } from './categorias-directorio'
 import { SubcategoriasDirectorio } from './subcategorias-directorio'
 import { BotonFavorito, useFavoritos } from './favoritos'
@@ -124,13 +125,25 @@ export function DirectorioInteractivo({
     que el enrutador de Next sincronizara `useSearchParams` tras el
     `replaceState` (~35 ms); ahora el toque pinta en el acto y la URL se
     escribe a la vez. Si la URL cambia por otro camino (atrás, un enlace), se
-    adopta: `url` recuerda la última que se vio, para distinguir un cambio
-    de fuera del eco del propio toque.
+    adopta. `url` es la última que ENTREGÓ Next y `propias`, las escritas aquí
+    cuyo eco no ha llegado: un eco atrasado no pisa lo que se pidió después
+    (14/12/2026; escribiendo en el buscador, borraba letras).
   */
   const enSuRuta = usePathname() === base
   const cadenaActual = useSearchParams().toString()
-  const [vista, setVista] = useState({ cadena: cadenaActual, url: cadenaActual })
-  if (enSuRuta && cadenaActual !== vista.url) setVista({ cadena: cadenaActual, url: cadenaActual })
+  const [vista, setVista] = useState({
+    cadena: cadenaActual,
+    url: cadenaActual,
+    propias: [] as string[],
+  })
+  if (enSuRuta && cadenaActual !== vista.url) {
+    const eco = vista.propias.lastIndexOf(cadenaActual)
+    setVista({
+      cadena: eco < 0 ? cadenaActual : vista.cadena,
+      url: cadenaActual,
+      propias: eco < 0 ? [] : vista.propias.slice(eco + 1),
+    })
+  }
   const filtros = leerFiltrosDirectorio(crudosDe(new URLSearchParams(vista.cadena)))
   /** El cambio pedido que aún no se ha aplicado (ver `cambiar`). */
   const pedida = useRef<string | null>(null)
@@ -205,7 +218,11 @@ export function DirectorioInteractivo({
     const cadena = new URL(href, window.location.href).searchParams.toString()
     pedida.current = cadena
     const aplicar = () => {
-      flushSync(() => setVista({ cadena, url: cadena }))
+      // Si la URL ya es esa, Next no avisará: no hay eco que esperar.
+      const habraEco = new URLSearchParams(window.location.search).toString() !== cadena
+      flushSync(() =>
+        setVista((v) => ({ ...v, cadena, propias: habraEco ? [...v.propias, cadena] : v.propias })),
+      )
       window.history.replaceState(null, '', href)
       if (pedida.current === cadena) pedida.current = null
     }
@@ -246,10 +263,22 @@ export function DirectorioInteractivo({
     cambiar((f) => ({ soloFavoritos: !f.soloFavoritos }))
   }
 
-  function alBuscar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const q = String(new FormData(e.currentTarget).get('q') ?? '')
-    cambiar(() => ({ q: q.trim() }))
+  /*
+    Al empezar a buscar, los resultados tienen que VERSE: en el teléfono
+    quedaban debajo de los destacados y del teclado. Con búsqueda se retiran
+    el aviso y los destacados (y, en el teléfono, las categorías si no hay
+    ninguna puesta), y el buscador sube bajo la cabecera.
+  */
+  const banner = useRef<HTMLDivElement>(null)
+  function alBuscar(q: string) {
+    const empieza = q !== '' && !filtros.q
+    cambiar(() => ({ q }))
+    if (empieza) {
+      banner.current?.scrollIntoView({
+        block: 'start',
+        behavior: prefiereMovimientoReducido() ? 'auto' : 'smooth',
+      })
+    }
   }
 
   return (
@@ -285,64 +314,40 @@ export function DirectorioInteractivo({
             {bajada}
           </p>
 
-          {/*
-            La búsqueda filtra al enviar, sin navegar. Sin JavaScript es un
-            GET a esta misma ruta, y por eso los demás filtros viajan en
-            campos ocultos: buscar no puede borrar la categoría o la ciudad
-            ya elegidas.
-          */}
-          <form
-            className={[estilos.buscador, ENTRADA].join(' ')}
-            style={retardoEntrada(3)}
-            method="get"
-            action={base}
-            role="search"
-            onSubmit={alBuscar}
-          >
-            <label htmlFor="busqueda-directorio" className="sr-only">
-              Buscar comercios
-            </label>
-            <input
-              /* `key`: si la búsqueda cambia desde fuera (un enlace, «Ver
-                 todos»), el campo se vuelve a pintar con el valor nuevo. */
-              key={filtros.q}
-              id="busqueda-directorio"
-              className={estilos.campo}
-              type="search"
-              name="q"
-              defaultValue={filtros.q}
-              placeholder="Buscar por nombre, categoría o zona"
-              autoComplete="off"
-              enterKeyHint="search"
-            />
-            {filtros.categoriaIds.length > 0 && (
-              <input type="hidden" name="categoria_id" value={filtros.categoriaIds.join(',')} />
-            )}
-            {filtros.subcategoriaIds.length > 0 && (
-              <input type="hidden" name="subcategoria_id" value={filtros.subcategoriaIds.join(',')} />
-            )}
-            {filtros.ciudadId !== null && (
-              <input type="hidden" name="ciudad_id" value={filtros.ciudadId} />
-            )}
-            {filtros.orden !== 'az' && <input type="hidden" name="orden" value={filtros.orden} />}
-            {soloFavoritos && <input type="hidden" name="favoritos" value="1" />}
-            {filtros.beneficios.length > 0 && (
-              <input type="hidden" name="beneficio" value={filtros.beneficios.join(',')} />
-            )}
-            {filtros.ahora && <input type="hidden" name="ahora" value="1" />}
-            <button type="submit" className={estilos.botonBuscar} aria-label="Buscar">
-              <Search size={18} aria-hidden="true" />
-            </button>
-          </form>
+          <div ref={banner} className={estilos.anclaBuscador}>
+            <BuscadorDirectorio base={base} q={filtros.q} alBuscar={alBuscar}>
+              {filtros.categoriaIds.length > 0 && (
+                <input type="hidden" name="categoria_id" value={filtros.categoriaIds.join(',')} />
+              )}
+              {filtros.subcategoriaIds.length > 0 && (
+                <input type="hidden" name="subcategoria_id" value={filtros.subcategoriaIds.join(',')} />
+              )}
+              {filtros.ciudadId !== null && (
+                <input type="hidden" name="ciudad_id" value={filtros.ciudadId} />
+              )}
+              {filtros.orden !== 'az' && <input type="hidden" name="orden" value={filtros.orden} />}
+              {soloFavoritos && <input type="hidden" name="favoritos" value="1" />}
+              {filtros.beneficios.length > 0 && (
+                <input type="hidden" name="beneficio" value={filtros.beneficios.join(',')} />
+              )}
+              {filtros.ahora && <input type="hidden" name="ahora" value="1" />}
+            </BuscadorDirectorio>
+          </div>
         </div>
       </section>
 
-      {aviso}
+      {/* Escondido, no desmontado: al borrar la búsqueda vuelve como estaba. */}
+      {aviso && (
+        <div className={estilos.avisos} hidden={filtros.q !== ''}>
+          {aviso}
+        </div>
+      )}
 
       {/* ── FAVORITOS + CATEGORÍAS + CIUDAD + ORDEN ─────────────────────── */}
       <section
         id="comercios"
         className={[estilos.panel, REVELAR].join(' ')}
+        data-buscando={(filtros.q !== '' && filtros.categoriaIds.length === 0) || undefined}
         aria-label="Filtros del directorio"
       >
         <div className={estilos.herramientas}>
