@@ -282,7 +282,7 @@ const PRUEBAS_POR_HORA = 3
 export async function enviarAvisoDePrueba(): Promise<ResultadoAvisos> {
   const socio = await socioConAvisos()
   if (!socio) return { ok: false, error: NO_DISPONIBLE }
-  const { admin, miembro, config } = socio
+  const { admin, miembro } = socio
   if (!avisosConfigurados()) return { ok: false, error: SIN_MIGRACION }
 
   const hace1h = new Date(Date.now() - 60 * 60_000).toISOString()
@@ -341,8 +341,8 @@ export async function enviarAvisoDePrueba(): Promise<ResultadoAvisos> {
     .select('clave')
     .single()
   if (e1 || !fila) return error(e1, 'anotar la prueba')
-  if (config.enSeco) return { ok: true }
-
+  // Sale de verdad también con `AVISOS_EN_SECO`: eso frena la tarea diaria, y
+  // aquí decía «enviado» sin haber mandado nada (14/12/2026).
   const carga = elegido
     ? cargaDelAviso(elegido, texto, fila.clave)
     : { ...texto, url: '/miembros', clave: fila.clave }

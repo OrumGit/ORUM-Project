@@ -2749,7 +2749,8 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   (cookie `orum_aviso`, solo la clave de la suscripción).
 - **El interruptor general son variables de Vercel**: `AVISOS_MODO`
   (`apagado` por defecto · `piloto` · `todos`), `AVISOS_PILOTO` (números de
-  carnet) y `AVISOS_EN_SECO=1` (calcula y anota, no envía). Más las llaves
+  carnet) y `AVISOS_EN_SECO=1` (la tarea calcula y anota, no envía; el de
+  prueba SÍ sale, desde el 14/12/2026). Más las llaves
   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
   Todas en `.env.example`. Apagado, el portal no enseña nada.
 - **Base**: `supabase/migrations/20261209120000_avisos_beneficios.sql`, SE
