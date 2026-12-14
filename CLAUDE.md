@@ -2735,7 +2735,9 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   suben (FLIP, solo `transform`); «Limpiar todo» en cascada; vacía, «Estás
   al día» con la campana que se balancea una vez. El número se pide al
   montar, al volver a la app y cuando el service worker avisa de que llegó
-  uno (`postMessage` `orum-aviso`; `bandeja-estado.ts`). Lógica pura y
+  uno (`postMessage` `orum-aviso`; `bandeja-estado.ts`): entonces suma EN EL
+  ACTO y confirma a los 4 s, porque el aviso se anota justo después de salir
+  (14/12/2026; preguntar enseguida daba el número viejo). Lógica pura y
   probada en `lib/avisos/bandeja.ts`; acciones en `avisos-actions.ts`
   (`leerBandeja`, `contarAvisosSinVer`, `marcarBandejaVista`,
   `limpiarAvisos`, filtradas por el socio de la sesión). Columnas en

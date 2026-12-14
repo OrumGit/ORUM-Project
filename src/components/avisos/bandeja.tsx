@@ -82,6 +82,8 @@ export function BotonNotificaciones({ className }: { className?: string }) {
 
 /* --- La ventana ------------------------------------------------------------ */
 
+const SIN_CONEXION = 'No pudimos cargar tus notificaciones. Revisa tu internet o cierra y vuelve a abrir ORUM.'
+
 type Vista =
   | { tipo: 'cargando' }
   | { tipo: 'error'; texto: string }
@@ -122,7 +124,8 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
       }
       // Lo que ya había se ve al instante; se refresca debajo.
       setVista((v) => (v.tipo === 'lista' ? v : { tipo: 'cargando' }))
-      void leerBandeja().then((r) => {
+      const leida = leerBandeja().catch(() => ({ ok: false as const, error: SIN_CONEXION }))
+      void leida.then((r) => {
         if (!r.ok) {
           setVista((v) => (v.tipo === 'lista' ? v : { tipo: 'error', texto: r.error }))
           return

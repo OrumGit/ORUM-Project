@@ -8,9 +8,9 @@ import { contarAvisosSinVer } from '@/app/miembros/(portal)/avisos-actions'
   ---------------------------------------------------------------------------
   Un almacén para todo el portal: la campana de la cabecera, la hamburguesa
   del teléfono y la fila del menú leen el mismo número. Se pide al servidor
-  al montarse la primera pieza, al volver a la app (`visibilitychange`) y
-  cuando el service worker avisa de que llegó un aviso (`orum-aviso`). Abrir
-  la bandeja lo pone en 0.
+  al montarse la primera pieza y al volver a la app (`visibilitychange`).
+  Cuando el service worker avisa de que llegó uno (`orum-aviso`) suma en el
+  acto y lo confirma después. Abrir la bandeja lo pone en 0.
 
   `null` = aún no se sabe (no se pinta nada: ni un 0 que luego salta).
 */
@@ -71,8 +71,18 @@ export async function quitarAvisosDelTelefono(): Promise<void> {
   }
 }
 
-/** El aviso se anota como enviado justo DESPUÉS de salir: se mira otra vez. */
-const SEGUNDA_MIRADA_MS = 4000
+/**
+ * Cuánto se espera para confirmar el número con el servidor: el aviso se
+ * anota como enviado justo DESPUÉS de salir, y preguntar enseguida daba el
+ * número viejo (la campana no subía hasta recargar, 14/12/2026).
+ */
+const CONFIRMAR_MS = 4000
+
+/** Llegó uno: la campana suma YA; el servidor lo confirma un poco después. */
+function llegoUnAviso() {
+  if (sinVer !== null) ponerSinVer(sinVer + 1)
+  setTimeout(() => void refrescarSinVer(), CONFIRMAR_MS)
+}
 
 function escuchar() {
   if (escuchando) return
@@ -81,10 +91,7 @@ function escuchar() {
     if (document.visibilityState === 'visible') void refrescarSinVer()
   })
   navigator.serviceWorker?.addEventListener('message', (e: MessageEvent) => {
-    if ((e.data as { tipo?: string } | null)?.tipo === EVENTO_SW) {
-      void refrescarSinVer()
-      setTimeout(() => void refrescarSinVer(), SEGUNDA_MIRADA_MS)
-    }
+    if ((e.data as { tipo?: string } | null)?.tipo === EVENTO_SW) llegoUnAviso()
   })
 }
 
