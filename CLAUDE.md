@@ -2723,7 +2723,11 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   `VentanaBandeja` (`components/avisos/bandeja.tsx`): los avisos que de
   verdad se le mandaron (`enviado` y `prueba`) de los últimos 14 días,
   hasta 30, agrupados en Hoy · Ayer · Antes, cada uno con su hora; tocar uno
-  lleva a la ficha del comercio. Abrirla los da por vistos (`visto_at`),
+  lleva a la ficha del comercio. Abrirla (o «Limpiar todo») retira también
+  los avisos de la barra del teléfono (`quitarAvisosDelTelefono`,
+  14/12/2026): en Android el número del icono de la app son esos. Nunca
+  porque el servidor diga «0»: borraría uno recién llegado. Y los da por
+  vistos (`visto_at`),
   pero DENTRO siguen diciendo «Nuevo» (punto + palabra + peso) hasta
   cerrarla. «Limpiar» uno (la X) o «Limpiar todo» los esconde
   (`oculto_at`); NO se borran: el freno y el «no repetir» los necesitan.

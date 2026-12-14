@@ -53,6 +53,27 @@ export function refrescarSinVer(): Promise<void> {
   return pidiendo
 }
 
+/**
+ * Retira de la barra del teléfono los avisos de ORUM que siguen ahí. En
+ * Android el número del icono de la app ES cuántos quedan en esa barra: sin
+ * esto, ver o limpiar la campana lo dejaba puesto (14/12/2026).
+ *
+ * Solo al abrir o limpiar la campana, nunca porque el servidor diga «0»: un
+ * aviso recién llegado puede no estar anotado todavía y se borraría sin verse.
+ */
+export async function quitarAvisosDelTelefono(): Promise<void> {
+  try {
+    const registro = await navigator.serviceWorker?.getRegistration('/')
+    const puestos = (await registro?.getNotifications()) ?? []
+    for (const n of puestos) if (n.tag.startsWith('orum-')) n.close()
+  } catch {
+    // Un navegador sin esto: el aviso se quita a mano, como siempre.
+  }
+}
+
+/** El aviso se anota como enviado justo DESPUÉS de salir: se mira otra vez. */
+const SEGUNDA_MIRADA_MS = 4000
+
 function escuchar() {
   if (escuchando) return
   escuchando = true
@@ -60,7 +81,10 @@ function escuchar() {
     if (document.visibilityState === 'visible') void refrescarSinVer()
   })
   navigator.serviceWorker?.addEventListener('message', (e: MessageEvent) => {
-    if ((e.data as { tipo?: string } | null)?.tipo === EVENTO_SW) void refrescarSinVer()
+    if ((e.data as { tipo?: string } | null)?.tipo === EVENTO_SW) {
+      void refrescarSinVer()
+      setTimeout(() => void refrescarSinVer(), SEGUNDA_MIRADA_MS)
+    }
   })
 }
 

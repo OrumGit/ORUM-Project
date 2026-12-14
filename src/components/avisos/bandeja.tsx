@@ -19,7 +19,7 @@ import {
 import { EASE_OUT } from '@/lib/shared/motion'
 import { pedirVentanaAvisos } from './push-cliente'
 import { useAvisosActivosAqui, useEnTelefono } from './estado-aqui'
-import { ponerSinVer, useAvisosSinVer } from './bandeja-estado'
+import { ponerSinVer, quitarAvisosDelTelefono, useAvisosSinVer } from './bandeja-estado'
 import estilos from './bandeja.module.css'
 
 /*
@@ -32,7 +32,8 @@ import estilos from './bandeja.module.css'
 
   - El número de la campana son los avisos sin ver (`bandeja-estado.ts`).
     Abrir la bandeja los da por vistos, pero DENTRO siguen diciendo «Nuevo»
-    hasta cerrarla: si no, el socio nunca sabría cuáles eran.
+    hasta cerrarla: si no, el socio nunca sabría cuáles eran. Y los retira
+    de la barra del teléfono: de ahí sale el número del icono de la app.
   - Agrupados por día (Hoy · Ayer · Antes), cada uno con su hora. Tocar uno
     lleva a la ficha del comercio.
   - «Limpiar» uno (la X) o todos. No se borran: dejan de verse aquí.
@@ -115,7 +116,10 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
     const abrir = () => {
       setAbierta(true)
       setMensaje(null)
-      if (vistaPrevia) return ponerSinVer(0)
+      if (vistaPrevia) {
+        void quitarAvisosDelTelefono()
+        return ponerSinVer(0)
+      }
       // Lo que ya había se ve al instante; se refresca debajo.
       setVista((v) => (v.tipo === 'lista' ? v : { tipo: 'cargando' }))
       void leerBandeja().then((r) => {
@@ -127,6 +131,7 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
         setVista({ tipo: 'lista', avisos: r.avisos, sePuedeLimpiar: r.sePuedeLimpiar, ahora: Date.now() })
         if (contarSinVer(r.avisos) > 0) void marcarBandejaVista()
         ponerSinVer(0)
+        void quitarAvisosDelTelefono()
       })
     }
     window.addEventListener(EVENTO_ABRIR_BANDEJA, abrir)
@@ -193,6 +198,12 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
       setSaliendo(new Map())
       setVista((v) => (v.tipo === 'lista' ? { ...v, avisos: copia } : v))
       setMensaje(r.error)
+      return
+    }
+    // También el que haya llegado con la bandeja abierta.
+    if (cuales === 'todos') {
+      ponerSinVer(0)
+      void quitarAvisosDelTelefono()
     }
   }
 
