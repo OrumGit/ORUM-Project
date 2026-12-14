@@ -393,15 +393,29 @@ export function ordenarCategorias<T extends { nombre: string }>(categorias: read
   )
 }
 
-/** ¿Casa el comercio con la búsqueda libre? Nombre, categoría, subcategoría o ciudad. */
-function casaBusqueda(comercio: ComercioFiltrable, busqueda: string): boolean {
-  if (!busqueda) return true
+/** Las que no dicen nada: «pizza en Tuluá» busca «pizza» y «tuluá». */
+const ENLACES = new Set(['a', 'al', 'con', 'de', 'del', 'e', 'el', 'en', 'la', 'las', 'los', 'para', 'por', 'un', 'una', 'y'])
+
+/** Las palabras que hay que encontrar. Si solo hay de enlace («la»), valen todas. */
+function palabrasDe(q: string): string[] {
+  const todas = normalizarNombre(q).split(/[\s,]+/).filter(Boolean)
+  const utiles = todas.filter((p) => !ENLACES.has(p))
+  return utiles.length > 0 ? utiles : todas
+}
+
+/**
+ * ¿Casa el comercio con la búsqueda libre? Nombre, categoría, subcategoría o
+ * ciudad. Cada palabra por su lado (14/12/2026) y todas tienen que estar,
+ * aunque en campos distintos: «pizza tuluá».
+ */
+function casaBusqueda(comercio: ComercioFiltrable, palabras: readonly string[]): boolean {
+  if (palabras.length === 0) return true
   const campos = [
     comercio.nombre,
     ...comercio.categorias.flatMap((c) => [c.categoriaNombre, c.subcategoriaNombre ?? '']),
     ...comercio.ciudades,
-  ]
-  return campos.some((campo) => normalizarNombre(campo).includes(busqueda))
+  ].map(normalizarNombre)
+  return palabras.every((palabra) => campos.some((campo) => campo.includes(palabra)))
 }
 
 /**
@@ -424,7 +438,7 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
    */
   instante: Date | null = null,
 ): T[] {
-  const busqueda = normalizarNombre(filtros.q)
+  const palabras = palabrasDe(filtros.q)
 
   // Las subcategorías elegidas, agrupadas por la categoría que afinan.
   const afinadas = new Map<number, Set<number>>()
@@ -472,7 +486,7 @@ export function filtrarDirectorio<T extends ComercioFiltrable>(
       casaCategoria(c) &&
       (filtros.ciudadId === null || c.ciudadIds.includes(filtros.ciudadId)) &&
       casaBeneficio(c) &&
-      casaBusqueda(c, busqueda),
+      casaBusqueda(c, palabras),
   )
 
   const signo = filtros.orden === 'za' ? -1 : 1

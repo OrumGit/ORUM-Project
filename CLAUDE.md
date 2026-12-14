@@ -1274,6 +1274,8 @@ destacados y, en el teléfono, las categorías si no hay ninguna puesta; y al
 empezar, el buscador sube bajo la cabecera: sin eso los resultados quedaban
 detrás del teclado. ⚠️ La URL se escribe en cada cambio y Next la devuelve
 TARDE: `vista.propias` ignora esos ecos. Sin eso se borraban letras.
+**Cada palabra se busca por separado** y tienen que estar todas, aunque en
+campos distintos («pizza en Tuluá»; las de enlace no cuentan; `palabrasDe`).
 
 **La píldora del directorio es UNA** (12/11/2026: «que el apartado de
 filtros esté todo alineado, con el mismo estilo y efectos»). Los filtros

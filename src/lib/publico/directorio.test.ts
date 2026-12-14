@@ -210,6 +210,21 @@ describe('filtrarDirectorio', () => {
     expect(nombres(filtrarDirectorio(lista, { ...SIN_FILTROS, q: 'cafe 2' }))).toEqual(['Café 2'])
   })
 
+  it('cada palabra se busca por separado, y tienen que estar todas', () => {
+    const buscar = (q: string) => nombres(filtrarDirectorio(lista, { ...SIN_FILTROS, q }))
+    expect(buscar('cafe bogota')).toEqual(['Café 2'])
+    expect(buscar('bogotá  CAFÉ')).toEqual(['Café 2'])
+    // A medio escribir también: es lo que pasa en cada tecla.
+    expect(buscar('zapa bog')).toEqual(['Zapatería Luna'])
+    expect(buscar('spa medellin')).toEqual([])
+  })
+
+  it('las palabras de enlace no cuentan, salvo que sean lo único escrito', () => {
+    const buscar = (q: string) => nombres(filtrarDirectorio(lista, { ...SIN_FILTROS, q }))
+    expect(buscar('café en Medellín')).toEqual(['Café 2', 'Café 10'])
+    expect(buscar('una')).toEqual(['Zapatería Luna'])
+  })
+
   it('no muta la lista de entrada', () => {
     const copia = [...lista]
     filtrarDirectorio(lista, { ...SIN_FILTROS, orden: 'za' })
