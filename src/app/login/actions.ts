@@ -6,6 +6,7 @@ import { RUTA_PANEL } from '@/lib/auth/ruta-panel'
 import { COOKIE_EQUIPO, OPCIONES_COOKIE_EQUIPO, marcaDeEquipo } from '@/lib/auth/marca-equipo'
 import { createClient } from '@/lib/supabase/server'
 import { getPerfilActual } from '@/lib/auth/auth'
+import { SOLO_ESTE_EQUIPO } from '@/lib/auth/cierre-sesion'
 import { cupoDeLogin, ERROR_LIMITE_LOGIN, reiniciarLogin } from '@/lib/auth/limitador'
 import { ERROR_TURNSTILE, verificarTurnstileDeFormulario } from '@/lib/auth/turnstile-request'
 
@@ -50,14 +51,14 @@ export async function iniciarSesion(
   const perfil = await getPerfilActual()
 
   if (!perfil || !perfil.activo) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
     return {
       error: 'Tu cuenta está inactiva o no tiene un perfil válido. Contacta al administrador.',
     }
   }
 
   if (perfil.rolCodigo !== 'super_admin' && perfil.rolCodigo !== 'empleado') {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
     return { error: 'Esta cuenta no tiene acceso al portal administrativo.' }
   }
 
@@ -95,6 +96,6 @@ export async function recordarEsteDispositivo() {
 export async function cerrarSesion() {
   await recordarEsteDispositivo()
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
   redirect(RUTA_PANEL)
 }

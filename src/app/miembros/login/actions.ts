@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPerfilActual } from '@/lib/auth/auth'
+import { SOLO_ESTE_EQUIPO } from '@/lib/auth/cierre-sesion'
 import { ERROR_TURNSTILE, verificarTurnstileDeFormulario } from '@/lib/auth/turnstile-request'
 import { cupoDeLogin, ERROR_LIMITE_LOGIN, reiniciarLogin } from '@/lib/auth/limitador'
 import { resolverCorreoPorNumeroMembresia } from '@/lib/miembros/auth-miembro'
@@ -52,12 +53,12 @@ export async function iniciarSesionMiembro(
 
   const perfil = await getPerfilActual()
   if (!perfil || !perfil.activo) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
     return { error: 'Tu cuenta está inactiva. Contacta a soporte.' }
   }
 
   if (perfil.rolCodigo !== 'miembro') {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
     return { error: 'Este acceso es exclusivo para miembros.' }
   }
 
@@ -68,7 +69,7 @@ export async function iniciarSesionMiembro(
 export async function cerrarSesionMiembro() {
   await olvidarAvisosDeEsteTelefono()
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
   redirect('/miembros/login')
 }
 

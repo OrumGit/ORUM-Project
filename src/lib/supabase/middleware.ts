@@ -30,6 +30,8 @@ export async function updateSession(
   const marca = request.cookies.get(COOKIE_SESION_FALLIDA)?.value
   /** Lo que se escribe en la respuesta además de la sesión (la marca). */
   let marcaNueva: string | null | undefined
+  /** Primer fallo al renovar: se vuelve a pedir la misma página, una vez. */
+  let reintentar = false
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -49,6 +51,7 @@ export async function updateSession(
           const decision = decidirBorrado({ cookies: cookiesToSet, teniaSesion, marca, ahora: Date.now() })
           if (decision.tipo === 'retener') {
             marcaNueva = decision.marca
+            reintentar = decision.primera && request.method === 'GET'
             return
           }
           if (decision.tipo === 'borrar') marcaNueva = null
@@ -72,6 +75,10 @@ export async function updateSession(
   // revocada o un usuario bloqueado no pasa por esto.
   const { data } = await supabase.auth.getClaims()
 
+  // Otra petición acaba de renovar la sesión: el navegador vuelve con las
+  // cookies nuevas en vez de ver la pantalla de entrar (`sesion-proxy.ts`).
+  if (reintentar && !data?.claims) supabaseResponse = NextResponse.redirect(request.nextUrl, 307)
+
   // La marca del primer fallo: se pone al retener, y se quita al borrar o
   // cuando la sesión vuelve a funcionar.
   if (marcaNueva === undefined && marca && data?.claims) marcaNueva = null
@@ -87,7 +94,7 @@ export async function updateSession(
       })
   }
 
-  if (typeof reescribirA === 'function') {
+  if (typeof reescribirA === 'function' && !reintentar) {
     const destino = reescribirA(Boolean(data?.claims))
     if (destino) {
       // La misma respuesta, reescrita, con las cookies que ya llevaba.

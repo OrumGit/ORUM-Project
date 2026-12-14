@@ -44,12 +44,13 @@ describe('decidirBorrado', () => {
     expect(decidirBorrado({ cookies: borrar, teniaSesion: true, marca: undefined, ahora })).toEqual({
       tipo: 'retener',
       marca: String(ahora),
+      primera: true,
     })
   })
 
   it('dentro del margen (una carrera de renovaciones) sigue reteniendo, con la marca de antes', () => {
     const marca = String(ahora - 5_000)
-    expect(decidirBorrado({ cookies: borrar, teniaSesion: true, marca, ahora })).toEqual({ tipo: 'retener', marca })
+    expect(decidirBorrado({ cookies: borrar, teniaSesion: true, marca, ahora })).toEqual({ tipo: 'retener', marca, primera: false })
   })
 
   it('pasado el margen la sesión murió de verdad: se borra', () => {
@@ -61,10 +62,12 @@ describe('decidirBorrado', () => {
     expect(decidirBorrado({ cookies: borrar, teniaSesion: true, marca: 'x', ahora })).toEqual({
       tipo: 'retener',
       marca: String(ahora),
+      primera: true,
     })
     expect(decidirBorrado({ cookies: borrar, teniaSesion: true, marca: String(ahora + 60_000), ahora })).toEqual({
       tipo: 'retener',
       marca: String(ahora),
+      primera: true,
     })
   })
 })

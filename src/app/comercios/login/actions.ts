@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPerfilActual } from '@/lib/auth/auth'
+import { SOLO_ESTE_EQUIPO } from '@/lib/auth/cierre-sesion'
 import { cupoDeLogin, ERROR_LIMITE_LOGIN, reiniciarLogin } from '@/lib/auth/limitador'
 import { ERROR_TURNSTILE, verificarTurnstileDeFormulario } from '@/lib/auth/turnstile-request'
 
@@ -38,12 +39,12 @@ export async function iniciarSesionComercio(
 
   const perfil = await getPerfilActual()
   if (!perfil || !perfil.activo) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
     return { error: 'Tu cuenta está inactiva. Contacta al administrador.' }
   }
 
   if (perfil.rolCodigo !== 'comercio') {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
     return { error: 'Este acceso es exclusivo para comercios.' }
   }
 
@@ -53,6 +54,6 @@ export async function iniciarSesionComercio(
 /** Cierra la sesión actual y vuelve al login de comercios. */
 export async function cerrarSesionComercio() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  await supabase.auth.signOut(SOLO_ESTE_EQUIPO)
   redirect('/comercios/login')
 }

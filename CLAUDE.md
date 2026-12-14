@@ -3216,6 +3216,17 @@ salgo o pasa un tiempo se cierra la sesión». Dos causas, y sus reglas:
   retiene y deja la marca `orum_sesion_fallida` con la hora; solo se borra si
   sigue fallando pasados 15 s (`MARGEN_MS`): entonces la sesión murió de
   verdad. «Cerrar sesión» no pasa por aquí (es una acción del servidor).
+- **Y esa primera vez se vuelve a pedir la página** (14/12/2026: «se está
+  cerrando la sesión en la aplicación de miembros»). Retenerla no bastaba: la
+  petición seguía sin sesión por dentro y el portal enseñaba la pantalla de
+  entrar. El `proxy` redirige un GET a su MISMA dirección (307), una sola vez
+  (`decision.primera`): el teléfono vuelve con las llaves que la otra petición
+  acaba de guardar.
+- **«Cerrar sesión» cierra SOLO ese equipo** (14/12/2026). `signOut()` sin
+  argumentos es GLOBAL en Supabase: salir en el ordenador sacaba al socio de
+  la app del teléfono, hasta una hora después (y una caja a las demás cajas
+  del comercio). Todo `signOut` lleva `SOLO_ESTE_EQUIPO`
+  (`lib/auth/cierre-sesion.ts`).
 - **No poder comprobar la sesión no es «no hay sesión»** (`leerPerfilActual`,
   `lib/auth/auth.ts`). Un tropiezo de red o de Auth (5xx, 429, `fetch` que no
   llegó) se reintenta una vez; si sigue, `requireRolMiembro`,

@@ -17,6 +17,13 @@
   fallando pasado `MARGEN_MS` (ya no es una carrera: la sesión murió de
   verdad, la revocaron o venció) se borra. El cierre de sesión que pide el
   socio no pasa por aquí: lo hace una acción del servidor.
+
+  Y LA PRIMERA VEZ SE VUELVE A PEDIR LA PÁGINA (14/12/2026): retener la
+  sesión no bastaba. La petición seguía sin sesión por dentro y el portal
+  enseñaba la pantalla de entrar, que para el socio es lo mismo que haberla
+  perdido. Ahora esa primera vez se redirige a la MISMA dirección, y el
+  teléfono vuelve con las llaves que la otra petición acaba de guardar. Una
+  sola vez: con la marca puesta ya no se redirige.
 */
 
 export const COOKIE_SESION_FALLIDA = 'orum_sesion_fallida'
@@ -42,7 +49,7 @@ export function soloBorraLaSesion(cookies: readonly CookieAEscribir[]): boolean 
 
 export type DecisionBorrado =
   | { tipo: 'escribir' } // no es un borrado de sesión: se escribe tal cual
-  | { tipo: 'retener'; marca: string } // se guarda la sesión y se deja la marca
+  | { tipo: 'retener'; marca: string; primera: boolean } // se guarda la sesión y se deja la marca
   | { tipo: 'borrar' } // la sesión murió de verdad: se borra (y la marca)
 
 /**
@@ -60,5 +67,5 @@ export function decidirBorrado(entrada: {
   const desde = Number(entrada.marca)
   const hayMarca = Number.isFinite(desde) && desde > 0 && desde <= entrada.ahora
   if (hayMarca && entrada.ahora - desde >= MARGEN_MS) return { tipo: 'borrar' }
-  return { tipo: 'retener', marca: hayMarca ? String(desde) : String(entrada.ahora) }
+  return { tipo: 'retener', marca: hayMarca ? String(desde) : String(entrada.ahora), primera: !hayMarca }
 }
