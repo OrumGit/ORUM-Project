@@ -23,7 +23,7 @@ export const metadata = {
  * otros dos el fin de semana. `?caso=iguales` (todos los días lo mismo: sin
  * tira), `?caso=ocho` (ocho beneficios), `?caso=largo` (textos larguísimos),
  * `?caso=precio` (un precio final y un descuento), `?caso=dias` (días
- * sin beneficio en la tira), `?caso=vacio`. `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
+ * sin beneficio en la tira), `?caso=vacio`, `?caso=simple` (uno sin «Ver más»). `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
  * `?portal=publico`: la del Portal Público, con todos a la vez y sin tira.
  */
 
@@ -162,6 +162,15 @@ const CASOS: Record<string, { nombre: string; beneficios: BeneficioSocio[]; hora
     ],
   },
   vacio: { nombre: 'Comercio sin beneficios', horario: HORARIO, beneficios: [] },
+  // Sin descripción ni condiciones: en el Portal Público no lleva «Ver más».
+  simple: {
+    nombre: 'Comercio sencillo',
+    horario: HORARIO,
+    beneficios: [
+      beneficio({ valor: '15% de descuento', asunto: 'En toda la tienda, incluidos los productos de temporada y los de la vitrina principal del local', dias: [1, 2, 3, 4, 5] }),
+      beneficio({ valor: '2x1', asunto: 'Cócteles', restricciones: NO_ACUMULABLE, franjas: DIARIA }),
+    ],
+  },
 }
 
 export default async function VistaPreviaBeneficios({
