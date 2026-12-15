@@ -439,6 +439,24 @@ export async function marcarBandejaVista(): Promise<void> {
 }
 
 /**
+ * Abrió un aviso DESDE LA CAMPANA (15/12/2026): cuenta como tocado, igual
+ * que tocar la notificación del teléfono. Sin esto, quien lee sus avisos en
+ * la campana parecía no hacerles caso y el freno le bajaba la cantidad.
+ */
+export async function anotarAvisoAbierto(id: number): Promise<void> {
+  if (!Number.isSafeInteger(id) || id <= 0) return
+  const socio = await socioConAvisos()
+  if (!socio) return
+  const { error: e } = await socio.admin
+    .from('avisos_envios')
+    .update({ tocado_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('miembro_id', socio.miembro.id)
+    .is('tocado_at', null)
+  if (e) console.error('[avisos] anotar abierto:', e.message)
+}
+
+/**
  * «Limpiar»: uno, varios o todos (`'todos'`). No se borran: el freno y el
  * «no repetir» los siguen necesitando; solo dejan de verse en la campana.
  */

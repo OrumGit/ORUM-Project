@@ -2697,7 +2697,8 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
 - **El freno** (`freno.ts`): dos días de avisos seguidos sin tocar ninguno
   (20 con la cantidad de 10, 10 con la de 5…) → baja a 3 al día; una semana
   más (21) → se pausa hasta que el socio pulse «Reanudar» en los ajustes.
-  Tocar un aviso lo anota el service worker (`/api/avisos/tocado`).
+  Tocar un aviso lo anota el service worker (`/api/avisos/tocado`), y
+  abrirlo desde la campana también cuenta (`anotarAvisoAbierto`, 15/12/2026).
 - **SOLO EN EL TELÉFONO** (10/12/2026, tras ver un error al activarlos en
   un PC: «avisos solo en el teléfono; en el ordenador no se ofrecen»). En
   un ordenador no sale la tarjeta, Configuración no lista «Ajustes de

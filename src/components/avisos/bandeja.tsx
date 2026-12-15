@@ -6,7 +6,12 @@ import { Bell, BellRing, Eraser, Gift, Settings, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Overlay } from '@/components/ui/overlay'
 import { Skeleton } from '@/components/ui/feedback'
-import { leerBandeja, limpiarAvisos, marcarBandejaVista } from '@/app/miembros/(portal)/avisos-actions'
+import {
+  anotarAvisoAbierto,
+  leerBandeja,
+  limpiarAvisos,
+  marcarBandejaVista,
+} from '@/app/miembros/(portal)/avisos-actions'
 import {
   agruparPorDia,
   contarSinVer,
@@ -323,7 +328,11 @@ export function VentanaBandeja({ vistaPrevia }: { vistaPrevia?: VistaPreviaBande
                     saliendo={saliendo.get(a.id)}
                     sePuedeLimpiar={vista.sePuedeLimpiar}
                     registrar={registrar(`a-${a.id}`)}
-                    onAbrir={() => setAbierta(false)}
+                    onAbrir={() => {
+                      // Cuenta como tocado, como la notificación del teléfono.
+                      void anotarAvisoAbierto(a.id).catch(() => {})
+                      setAbierta(false)
+                    }}
                     onQuitar={() => void limpiar([a.id])}
                     onSalio={() => alTerminarSalida(a.id)}
                   />
