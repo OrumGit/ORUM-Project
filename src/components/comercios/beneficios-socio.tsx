@@ -65,8 +65,11 @@ function Beneficio({
   estado,
   texto,
   tono,
+  conCuando = false,
 }: {
   beneficio: BeneficioSocio
+  /** Sin días (`todos`): en vez de «Disponible ahora», cuándo vale, siempre a la vista. */
+  conCuando?: boolean
   estado: EstadoBeneficio | null
   /** Lo que dice la línea de abajo; `null` mientras no se sepa la hora. */
   texto: string | null
@@ -76,6 +79,7 @@ function Beneficio({
   const { cifra, resto } = partirValor(beneficio.valor)
   const condiciones = listaCondiciones(beneficio.restricciones)
   const detalles = useRef<HTMLDetailsElement>(null)
+  const lineas = lineasCuando(beneficio.cuando)
 
   /* El botón desaparece al cerrar: el foco vuelve al beneficio, y la pantalla
      también si su principio había quedado arriba. */
@@ -88,33 +92,60 @@ function Beneficio({
     resumen?.scrollIntoView({ block: 'nearest' })
   }
 
+  /* Lo que se ve siempre: el valor, en qué y cuándo (o si vale ahora). */
+  const cabeza = (
+    <>
+      <span className={estilos.valor}>
+        {cifra}
+        {resto && (
+          <>
+            {' '}
+            <em className={estilos.valorResto}>{resto}</em>
+          </>
+        )}
+      </span>
+      {beneficio.asunto && (
+        <span className={estilos.asunto}>
+          <span className="sr-only">: </span>
+          {beneficio.asunto}
+        </span>
+      )}
+      {conCuando ? (
+        <span className={`${estilos.cuando} ${estilos.cuandoResumen}`}>
+          <CalendarDays size={16} aria-hidden="true" className={estilos.cuandoIcono} />
+          <span className={estilos.cuandoLineas}>
+            {lineas.map((l) => (
+              <span key={l}>{sinCortarHoras(l)}</span>
+            ))}
+          </span>
+        </span>
+      ) : (
+        <span className={estilos.estado} data-tono={tono}>
+          {texto && (
+            <>
+              <span className={estilos.punto} aria-hidden="true" />
+              <span>{sinCortarHoras(texto)}</span>
+            </>
+          )}
+        </span>
+      )}
+    </>
+  )
+
+  /* Sin nada más que contar, no hay «Ver más» que abra un hueco. */
+  if (conCuando && !beneficio.descripcion && condiciones.length === 0) {
+    return (
+      <li className={estilos.beneficio}>
+        <div className={`${estilos.resumen} ${estilos.quieto}`}>{cabeza}</div>
+      </li>
+    )
+  }
+
   return (
     <li className={estilos.beneficio}>
       <details ref={detalles} className={estilos.detalles}>
         <summary className={estilos.resumen}>
-          <span className={estilos.valor}>
-            {cifra}
-            {resto && (
-              <>
-                {' '}
-                <em className={estilos.valorResto}>{resto}</em>
-              </>
-            )}
-          </span>
-          {beneficio.asunto && (
-            <span className={estilos.asunto}>
-              <span className="sr-only">: </span>
-              {beneficio.asunto}
-            </span>
-          )}
-          <span className={estilos.estado} data-tono={tono}>
-            {texto && (
-              <>
-                <span className={estilos.punto} aria-hidden="true" />
-                <span>{sinCortarHoras(texto)}</span>
-              </>
-            )}
-          </span>
+          {cabeza}
           {/* SIEMPRE en su renglón, al final y alineado con los textos: al lado
               del estado, unas veces cabía y otras caía suelto. Abierto se
               esconde y «Ver menos» queda al final de todo. El estado
@@ -128,16 +159,18 @@ function Beneficio({
         <div className={estilos.contenido}>
           {beneficio.descripcion && <p className={estilos.descripcion}>{beneficio.descripcion}</p>}
 
-          <div className={estilos.cuando}>
-            <CalendarDays size={16} aria-hidden="true" className={estilos.cuandoIcono} />
-            <div className={estilos.cuandoLineas}>
-              {lineasCuando(beneficio.cuando).map((l) => (
-                <p key={l}>{sinCortarHoras(l)}</p>
-              ))}
-              {estado?.localCerrado && <p className={estilos.terminado}>El local está cerrado ahora.</p>}
-              {estado?.tipo === 'otro_dia' && <p className={estilos.terminado}>Por hoy ya terminó.</p>}
+          {!conCuando && (
+            <div className={estilos.cuando}>
+              <CalendarDays size={16} aria-hidden="true" className={estilos.cuandoIcono} />
+              <div className={estilos.cuandoLineas}>
+                {lineas.map((l) => (
+                  <p key={l}>{sinCortarHoras(l)}</p>
+                ))}
+                {estado?.localCerrado && <p className={estilos.terminado}>El local está cerrado ahora.</p>}
+                {estado?.tipo === 'otro_dia' && <p className={estilos.terminado}>Por hoy ya terminó.</p>}
+              </div>
             </div>
-          </div>
+          )}
 
           {condiciones.length > 0 && (
             <div className={estilos.condiciones}>
@@ -168,6 +201,7 @@ export function BeneficiosSocio({
   fecha: fechaServidor,
   vacio,
   pie,
+  todos = false,
 }: {
   /** «Tus beneficios»: la última palabra va en cursiva dorada. */
   titulo: string
@@ -180,6 +214,13 @@ export function BeneficiosSocio({
   vacio: string
   /** Debajo de la tarjeta («Hazte socio para usarlo», en el Portal Público). */
   pie?: ReactNode
+  /**
+   * TODOS a la vez, sin la tira de días ni «Disponible ahora» (15/12/2026,
+   * Portal Público: «que se muestren todos los beneficios sin importar el día;
+   * para los posibles compradores de la membresía»). Cada uno dice qué días y
+   * horas vale.
+   */
+  todos?: boolean
 }) {
   const idTitulo = useId()
   const instante = useInstanteAlMinuto()
@@ -189,7 +230,7 @@ export function BeneficiosSocio({
   const hoy = instante ? ahoraEnBogota(instante).fecha : fechaServidor
   const semana = armarSemana(beneficios, horarios, hoy)
   const hayAlguno = semana.some((d) => d.beneficios.length > 0)
-  const conTira = hayAlguno && !todosLosDiasIguales(semana)
+  const conTira = !todos && hayAlguno && !todosLosDiasIguales(semana)
   const indice = conTira ? elegido : 0
   const dia = semana[indice]
 
@@ -204,6 +245,33 @@ export function BeneficiosSocio({
   const sinBeneficio = dia.beneficios.length === 0 ? vuelta(semana, indice) : null
 
   const corte = titulo.lastIndexOf(' ') + 1
+
+  if (todos) {
+    return (
+      <section className={estilos.seccion} aria-labelledby={idTitulo}>
+        <div>
+          <h2 id={idTitulo} className={estilos.titulo}>
+            {titulo.slice(0, corte)}
+            <em>{titulo.slice(corte)}</em>
+          </h2>
+        </div>
+        {beneficios.length === 0 ? (
+          <p className={estilos.vacio}>{vacio}</p>
+        ) : (
+          <div className={estilos.tarjeta}>
+            <div className={estilos.panel}>
+              <ul className={estilos.lista}>
+                {beneficios.map((b) => (
+                  <Beneficio key={b.id} beneficio={b} conCuando estado={null} texto={null} tono={undefined} />
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        <>{pie}</>
+      </section>
+    )
+  }
 
   const texto = (b: BeneficioSocio, e: EstadoBeneficio | null): string | null => {
     if (indice > 0) return horasDelDia(b, dia.fecha)

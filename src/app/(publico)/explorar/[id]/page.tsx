@@ -177,11 +177,13 @@ export default async function FichaPublicaPage({
           beneficiosALaVista() ? (
             /*
               LOS BENEFICIOS, A LA VISTA (27/11/2026): los mismos que ve el
-              socio, por días y con sus condiciones. «Hazte socio» dice lo que
-              falta para usarlos. `fecha` es solo la primera pintura: este HTML
-              se guarda 5 minutos y el «hoy» lo pone el navegador.
+              socio, con sus condiciones. «Hazte socio» dice lo que falta para
+              usarlos. Desde el 15/12/2026, TODOS a la vez y sin la tira de
+              días (`todos`): quien mira aquí aún no es socio y quiere saber
+              qué trae la membresía, no qué vale hoy.
             */
             <BeneficiosSocio
+              todos
               titulo={ficha.detalleBeneficios.length === 1 ? 'Beneficio para socios' : 'Beneficios para socios'}
               beneficios={ficha.detalleBeneficios}
               horarios={ficha.sedes.map((s) => s.horario)}

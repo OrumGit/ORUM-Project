@@ -24,6 +24,7 @@ export const metadata = {
  * tira), `?caso=ocho` (ocho beneficios), `?caso=largo` (textos larguísimos),
  * `?caso=precio` (un precio final y un descuento), `?caso=dias` (días
  * sin beneficio en la tira), `?caso=vacio`. `?fotos=0` a `8` cambia cuántas fotos tiene la galería.
+ * `?portal=publico`: la del Portal Público, con todos a la vez y sin tira.
  */
 
 const fila = (
@@ -166,11 +167,12 @@ const CASOS: Record<string, { nombre: string; beneficios: BeneficioSocio[]; hora
 export default async function VistaPreviaBeneficios({
   searchParams,
 }: {
-  searchParams: Promise<{ caso?: string; fotos?: string }>
+  searchParams: Promise<{ caso?: string; fotos?: string; portal?: string }>
 }) {
   if (process.env.NODE_ENV === 'production') notFound()
 
-  const { caso = '', fotos = '7' } = await searchParams
+  const { caso = '', fotos = '7', portal: cual = '' } = await searchParams
+  const publico = cual === 'publico'
   const { nombre, beneficios, horario } = CASOS[caso] ?? {
     nombre: 'Coraje',
     beneficios: BENEFICIOS,
@@ -206,7 +208,8 @@ export default async function VistaPreviaBeneficios({
             }))}
             beneficio={
               <BeneficiosSocio
-                titulo="Tus beneficios"
+                todos={publico}
+                titulo={publico ? 'Beneficios para socios' : 'Tus beneficios'}
                 beneficios={beneficios}
                 horarios={[horario]}
                 fecha={hoyISO()}

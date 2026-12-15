@@ -561,3 +561,27 @@
     transition: none;
   }
 }
+
+/* SIN DÍAS (`todos`, Portal Público, 15/12/2026): en el sitio de «Disponible
+   ahora», cuándo vale, siempre a la vista. Un renglón por grupo de días. */
+.cuandoResumen {
+  margin-top: var(--space-2);
+}
+
+.cuandoResumen .cuandoLineas > span {
+  display: block;
+}
+
+/* Un beneficio sin nada más que contar no abre: el título va entero. */
+.quieto {
+  cursor: auto;
+}
+
+.quieto:active {
+  opacity: 1;
+}
+
+.quieto .asunto {
+  display: block;
+  overflow: visible;
+}

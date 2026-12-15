@@ -1583,7 +1583,13 @@ para los dos portales, completa o encima.
   *socios*»); una tarjeta blanca con los siete días desde hoy —el elegido en
   un aro fino dorado, los que no tienen nada, en gris y
   TACHADOS desde el 14/12/2026 («no se diferencian los días muy bien»)—, que abre SIEMPRE en
-  hoy. Si todos los días son iguales, no hay tira. Cada beneficio CERRADO
+  hoy. Si todos los días son iguales, no hay tira.
+  ⚠️ **En el Portal Público NO hay tira** (15/12/2026: «que se muestren
+  todos los beneficios sin importar el día; para los posibles compradores de
+  la membresía»): `BeneficiosSocio todos` los enseña TODOS a la vez y, en el
+  sitio de «Disponible ahora», qué días y horas vale cada uno (el reloj del
+  local no cuenta); «Ver más» solo si hay descripción o condiciones. La del
+  socio sigue por días. Vista previa: `/dev/beneficios?portal=publico`. Cada beneficio CERRADO
   (`<details>`) dice tres cosas: el valor en el serif dorado («20% *de
   descuento*»), en qué (Montserrat, dos renglones como mucho; entero al
   abrir) y si se puede usar; «Ver más» enseña la descripción, los días con
