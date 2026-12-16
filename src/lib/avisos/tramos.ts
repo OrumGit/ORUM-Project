@@ -10,11 +10,13 @@
     · Tarde  12:00 m. – 6:00 p. m.    alterna comida y servicio
     · Noche   6:00 – 9:00 p. m.       solo comida
 
-  Desde el 14/12/2026 el socio elige 10, 8, 5 o 3 al día, y por defecto 10
-  («siento que son muy pocos»). Cuántos van en cada tramo, en `REPARTO`.
+  Desde el 14/12/2026 el socio elige cuántos al día («siento que son muy
+  pocos»: 10, 8, 5 o 3), y desde el 16/12/2026 también 2, que es el valor por
+  defecto («por defecto 2 para que no sean tantos envíos; si la persona
+  quiere, en configuración»). Cuántos van en cada tramo, en `REPARTO`.
 
   Cada día se SORTEA, para cada socio, una hora al minuto dentro de cada
-  tramo, con una separación mínima: 1 h 30 min con 5 o 3 avisos, y 1 h con 10
+  tramo, con una separación mínima: 1 h 30 min con 5, 3 o 2 avisos, y 1 h con 10
   u 8 (diez avisos a hora y media no caben entre las 8 y las 9).
 
   Todo es hora de Colombia (UTC−5, sin horario de verano). Puro y probado.
@@ -23,20 +25,22 @@
 export type Tramo = 'manana' | 'tarde' | 'noche'
 /** Qué se anuncia en un aviso: comida, un servicio, o lo que haya mejor. */
 export type TipoAviso = 'comida' | 'servicio' | 'cualquiera'
-/** Cuántos quiere al día, como mucho. En el orden en que se ofrecen. */
-export const CANTIDADES = [10, 8, 5, 3] as const
+/** Cuántos quiere al día, como mucho. En el orden en que se ofrecen: el de por defecto, primero. */
+export const CANTIDADES = [2, 3, 5, 8, 10] as const
 export type CantidadAvisos = (typeof CANTIDADES)[number]
-export const CANTIDAD_POR_DEFECTO: CantidadAvisos = 10
+export const CANTIDAD_POR_DEFECTO: CantidadAvisos = 2
 /** La más baja: a la que baja el freno automático. */
-export const CANTIDAD_MINIMA: CantidadAvisos = 3
+export const CANTIDAD_MINIMA: CantidadAvisos = 2
 
 /**
- * Cómo se guarda en `avisos_preferencias.cantidad`. `normal` (el valor por
- * defecto de la columna) y `pocos` ya existían: quien los tenía pasa a 10 y a
- * 3 sin tocar sus filas. `ocho` y `cinco` los admite la migración
- * 20261214120000_avisos_cantidad.sql.
+ * Cómo se guarda en `avisos_preferencias.cantidad`. `normal` es el valor por
+ * defecto de la columna, así que vale LO QUE VALGA EL DEFECTO: desde el
+ * 16/12/2026, 2 (antes 10, y antes 5). Así el defecto nuevo funciona sin tocar
+ * la base. `pocos` = 3. `ocho` y `cinco` los admite la migración
+ * 20261214120000_avisos_cantidad.sql, y `diez`, la 20261216120000_avisos_dos.sql:
+ * sin ella, elegir 10 dice que todavía no se puede.
  */
-const GUARDADA = { 10: 'normal', 8: 'ocho', 5: 'cinco', 3: 'pocos' } as const
+const GUARDADA = { 10: 'diez', 8: 'ocho', 5: 'cinco', 3: 'pocos', 2: 'normal' } as const
 export type CantidadGuardada = (typeof GUARDADA)[CantidadAvisos]
 
 export function guardarCantidad(cantidad: CantidadAvisos): CantidadGuardada {
@@ -66,6 +70,7 @@ export const REPARTO: Record<CantidadAvisos, RepartoDia> = {
   8: { manana: 2, tarde: 3, noche: 3, separacion: 60 },
   5: { manana: 1, tarde: 2, noche: 2, separacion: 90 },
   3: { manana: 0, tarde: 2, noche: 1, separacion: 90 },
+  2: { manana: 0, tarde: 1, noche: 1, separacion: 90 },
 }
 
 export const NOMBRE_TRAMO: Record<Tramo, string> = {

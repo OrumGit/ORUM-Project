@@ -62,7 +62,7 @@ async function socioConAvisos() {
   return { miembro, config, admin: createAdminClient({ tiempoMaximoMs: 10_000 }) }
 }
 
-/** `23514`: la base aún no admite 8 ni 5 (falta 20261214120000_avisos_cantidad.sql). */
+/** `23514`: la base aún no admite esa cantidad (8 y 5: 20261214120000; 10: 20261216120000). */
 function error(e: { code?: string; message?: string } | null, accion: string): ResultadoAvisos {
   console.error(`[avisos] ${accion}:`, e?.message ?? e)
   return { ok: false, error: faltanTablasAvisos(e) || e?.code === '23514' ? SIN_MIGRACION : FALLO }
@@ -171,18 +171,25 @@ export async function activarAvisos(datos: DatosSuscripcion): Promise<ResultadoA
     .select('activos')
     .eq('miembro_id', miembro.id)
     .maybeSingle()
-  const { error: e2 } = await admin.from('avisos_preferencias').upsert(
-    {
-      miembro_id: miembro.id,
-      activos: true,
-      cantidad: guardarCantidad(cantidad),
-      apagados_at: null,
-      // El freno empieza a contar de nuevo solo si estaban apagados.
-      ...(previa?.activos ? {} : { reanudados_at: ahora }),
-      updated_at: ahora,
-    },
-    { onConflict: 'miembro_id' },
-  )
+  const guardarPreferencia = (c: CantidadAvisos) =>
+    admin.from('avisos_preferencias').upsert(
+      {
+        miembro_id: miembro.id,
+        activos: true,
+        cantidad: guardarCantidad(c),
+        apagados_at: null,
+        // El freno empieza a contar de nuevo solo si estaban apagados.
+        ...(previa?.activos ? {} : { reanudados_at: ahora }),
+        updated_at: ahora,
+      },
+      { onConflict: 'miembro_id' },
+    )
+  let { error: e2 } = await guardarPreferencia(cantidad)
+  // Una cantidad que la base aún no admite no deja a nadie sin avisos:
+  // se activan con la de por defecto, que siempre cabe.
+  if (e2?.code === '23514' && cantidad !== CANTIDAD_POR_DEFECTO) {
+    ;({ error: e2 } = await guardarPreferencia(CANTIDAD_POR_DEFECTO))
+  }
   if (e2) return error(e2, 'guardar la preferencia')
 
   const almacen = await cookies()
@@ -247,7 +254,7 @@ export async function apagarAvisos(): Promise<ResultadoAvisos> {
   return { ok: true }
 }
 
-/** Hasta 10, 8, 5 o 3 al día. Se aplica desde el próximo sorteo (mañana). */
+/** Hasta 2, 3, 5, 8 o 10 al día. Se aplica desde el próximo sorteo (mañana). */
 export async function cambiarCantidadAvisos(cantidad: CantidadAvisos): Promise<ResultadoAvisos> {
   const socio = await socioConAvisos()
   if (!socio) return { ok: false, error: NO_DISPONIBLE }

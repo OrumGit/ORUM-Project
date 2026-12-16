@@ -3,7 +3,8 @@ import { CANTIDADES, type CantidadAvisos } from '@/lib/avisos/tramos'
 import estilos from './avisos.module.css'
 
 /*
-  «¿CUÁNTOS AL DÍA?»  ·  10, 8, 5 o 3 (14/12/2026)
+  «¿CUÁNTOS AL DÍA?»  ·  2, 3, 5, 8 o 10 (14/12/2026; el 2, por defecto y
+  primero, desde el 16/12)
   La misma elección en la tarjeta del Inicio y en «Ajustes de avisos». Es un
   máximo: si a una hora no hay ningún beneficio disponible, ese aviso no sale.
 */

@@ -2665,19 +2665,23 @@ instalada, sobre todo en iOS; mensajes personalizados por beneficio; que
 la app pregunte primero y que no se sature»). Notificaciones Web Push a la
 app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
 
-- **Cuántos y cuándo**: el socio elige **10, 8, 5 o 3 al día**, y por
-  defecto 10 (14/12/2026: «siento que son muy pocos»; antes 5 o «Pocos», 2).
-  Es un máximo: si a una hora no hay beneficio disponible, ese no sale
-  (medido con el catálogo real, 14 días seguidos: con 10 salen de 8 a 10; con
-  8, 5 y 3, todos). A horas AL AZAR entre las 8:00 a. m. y las 9:00 p. m. de
-  Colombia, mañana / tarde / noche: 3/4/3, 2/3/3, 1/2/2 y 0/2/1 (`REPARTO`);
-  la tarde alterna comida y servicio y la noche es solo comida. Separación
-  mínima de 1 h con 10 y 8, y 1 h 30 min con 5 y 3. Lógica pura y probada en
-  `lib/avisos/tramos.ts`. En la base, `cantidad` guarda `normal` = 10,
-  `ocho`, `cinco` y `pocos` = 3 (`leerCantidad`/`guardarCantidad`); 8 y 5
-  necesitan `20261214120000_avisos_cantidad.sql`, SE APLICA A MANO: sin ella
-  10 y 3 funcionan y elegir 8 o 5 dice que todavía no se puede. Los elige en
-  `OpcionesCantidad` (la tarjeta del Inicio y los ajustes).
+- **Cuántos y cuándo**: el socio elige **2, 3, 5, 8 o 10 al día**, y por
+  defecto **2** (16/12/2026: «por defecto 2 para que no sean tantos envíos;
+  si la persona quiere, en configuración»; del 14/12 al 16/12 eran 10, y
+  antes 5). Es un máximo: si a una hora no hay beneficio disponible, ese no
+  sale (medido con el catálogo real, 14 días seguidos: con 10 salen de 8 a
+  10; con 8, 5 y 3, todos). A horas AL AZAR entre las 8:00 a. m. y las 9:00
+  p. m. de Colombia, mañana / tarde / noche: 3/4/3, 2/3/3, 1/2/2, 0/2/1 y
+  0/1/1 (`REPARTO`); la tarde alterna comida y servicio y la noche es solo
+  comida. Separación mínima de 1 h con 10 y 8, y 1 h 30 min con 5, 3 y 2.
+  Lógica pura y probada en `lib/avisos/tramos.ts`. En la base, `cantidad`
+  guarda `normal` = EL DEFECTO (hoy 2: así el defecto nuevo no necesita
+  migración y las filas que no eligieron nada lo siguen), `diez`, `ocho`,
+  `cinco` y `pocos` = 3 (`leerCantidad`/`guardarCantidad`); 8 y 5 necesitan
+  `20261214120000_avisos_cantidad.sql` y 10, `20261216120000_avisos_dos.sql`,
+  SE APLICAN A MANO: sin ellas, elegir esa cantidad dice que todavía no se
+  puede, y ACTIVAR con ella activa con 2. Los elige en `OpcionesCantidad`
+  (la tarjeta del Inicio y los ajustes).
 - **Qué beneficio**: uno que valga AHORA (o dentro de 45–90 min) con la
   sede atendiendo (`disponibleCerca`: `usoDisponibleAhora` +
   `sedeAbiertaAhora`); nunca el mismo comercio el mismo día ni dos días
@@ -2695,8 +2699,8 @@ app instalada del Portal de Miembros, con `web-push` y llaves VAPID.
   nueva no necesita nada**: sale con plantilla; si se quiere un mensaje
   propio, se añade a `MENSAJES_PROPIOS` con su `segun`.
 - **El freno** (`freno.ts`): dos días de avisos seguidos sin tocar ninguno
-  (20 con la cantidad de 10, 10 con la de 5…) → baja a 3 al día; una semana
-  más (21) → se pausa hasta que el socio pulse «Reanudar» en los ajustes.
+  (20 con la cantidad de 10, 4 con la de 2…) → baja a 2 al día; una semana
+  más (14) → se pausa hasta que el socio pulse «Reanudar» en los ajustes.
   Tocar un aviso lo anota el service worker (`/api/avisos/tocado`), y
   abrirlo desde la campana también cuenta (`anotarAvisoAbierto`, 15/12/2026).
 - **SOLO EN EL TELÉFONO** (10/12/2026, tras ver un error al activarlos en

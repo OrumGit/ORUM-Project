@@ -160,9 +160,8 @@
   border-block: 1px solid var(--border-subtle);
 }
 
-/* Las cuatro cantidades (10, 8, 5, 3) en UNA fila también a 320 px. */
-@container contenido (max-width: 350px) {
-  .opciones {
-    column-gap: var(--space-1);
-  }
-}
+/*
+  Las cinco cantidades (2, 3, 5, 8, 10). Donde no caben en una fila (la
+  tarjeta del Inicio a 320 px) parten en dos con el MISMO aire entre opciones:
+  apretarlas dejaba el círculo de una pegado al número de la anterior.
+*/

@@ -790,7 +790,7 @@ export type Database = {
         Row: {
           miembro_id: number
           activos: boolean
-          cantidad: 'normal' | 'ocho' | 'cinco' | 'pocos'
+          cantidad: 'normal' | 'diez' | 'ocho' | 'cinco' | 'pocos'
           rechazos: number
           ultimo_rechazo_at: Timestamp | null
           apagados_at: Timestamp | null
@@ -801,7 +801,7 @@ export type Database = {
         Insert: {
           miembro_id: number
           activos?: boolean
-          cantidad?: 'normal' | 'ocho' | 'cinco' | 'pocos'
+          cantidad?: 'normal' | 'diez' | 'ocho' | 'cinco' | 'pocos'
           rechazos?: number
           ultimo_rechazo_at?: Timestamp | null
           apagados_at?: Timestamp | null

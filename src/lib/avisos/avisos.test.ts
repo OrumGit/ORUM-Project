@@ -84,8 +84,10 @@ describe('repartoDelDia', () => {
 
   it('cómo se guarda: los valores de antes siguen valiendo', () => {
     for (const c of CANTIDADES) expect(leerCantidad(guardarCantidad(c))).toBe(c)
-    expect(leerCantidad('normal')).toBe(10)
+    expect(leerCantidad('normal')).toBe(2)
+    expect(leerCantidad('diez')).toBe(10)
     expect(leerCantidad('pocos')).toBe(3)
+    expect(leerCantidad(2)).toBe(2)
     expect(leerCantidad(8)).toBe(8)
     for (const malo of ['x', 7, null, undefined]) expect(leerCantidad(malo)).toBeNull()
   })
@@ -419,11 +421,12 @@ describe('freno automático', () => {
     expect(rachaSinTocar(lista, lista[8].enviadoAt)).toBe(4)
   })
 
-  it('dos días sin tocar → 3 al día; una semana más → pausa; tocar uno lo deshace', () => {
-    expect([sinTocarParaBajar(10), sinTocarParaPausa(10)]).toEqual([20, 41])
+  it('dos días sin tocar → 2 al día; una semana más → pausa; tocar uno lo deshace', () => {
+    expect([sinTocarParaBajar(10), sinTocarParaPausa(10)]).toEqual([20, 34])
+    expect([sinTocarParaBajar(2), sinTocarParaPausa(2)]).toEqual([4, 18])
     for (const c of CANTIDADES) {
       expect(cantidadEfectiva(c, sinTocarParaBajar(c) - 1)).toBe(c)
-      expect(cantidadEfectiva(c, sinTocarParaBajar(c))).toBe(3)
+      expect(cantidadEfectiva(c, sinTocarParaBajar(c))).toBe(2)
       expect(cantidadEfectiva(c, sinTocarParaPausa(c))).toBe('pausa')
     }
     expect(cantidadEfectiva(10, rachaSinTocar(enviados(60, 59)))).toBe(10)

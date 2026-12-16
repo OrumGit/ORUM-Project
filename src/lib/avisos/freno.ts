@@ -3,8 +3,9 @@
   ---------------------------------------------------------------------------
   «Mejor callar que molestar»: un socio que apaga los avisos ya no se puede
   recuperar. Si no toca ninguno en dos días (20 avisos con 10 al día, 10 con
-  5…), baja solo a 3 al día. Si sigue sin tocar ninguno una semana más (21
-  avisos), se pausan hasta que él los reanude.
+  5…), baja solo al mínimo (2 al día desde el 16/12/2026; antes 3). Si sigue
+  sin tocar ninguno una semana más (14 avisos), se pausan hasta que él los
+  reanude.
 
   Se calcula SIEMPRE desde el historial, sin guardar el estado: tocar un
   aviso lo deshace solo. Solo cuentan los avisos enviados después de la
