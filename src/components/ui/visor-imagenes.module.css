@@ -102,11 +102,47 @@
   height: auto;
   object-fit: contain;
   user-select: none;
+  transition: opacity var(--dur-base) var(--ease-out);
 }
 
 .marcoLogo .imagen {
   width: min(60vw, 360px);
   max-height: min(60dvh, 360px);
+}
+
+/* Mientras la foto llega: el marco guarda un sitio de foto (4:3) con el
+   indicador en medio, para que la X y las flechas no se pisen. La imagen
+   sigue en el árbol (es la que se está descargando), sin ocupar sitio. */
+.cargando {
+  position: relative;
+  width: min(80vw, 640px);
+  aspect-ratio: 4 / 3;
+  max-height: calc(100dvh - var(--space-12));
+  background: color-mix(in srgb, var(--n-50) 6%, transparent);
+  box-shadow: none;
+}
+
+.cargando.marcoLogo {
+  width: min(60vw, 360px);
+  aspect-ratio: 1;
+  background: var(--blanco);
+}
+
+.cargando .imagen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.indicador {
+  display: grid;
+  place-items: center;
+  color: var(--franja-fg-2);
+}
+
+.cargando.marcoLogo .indicador {
+  color: var(--tinta-2);
 }
 
 .contador {

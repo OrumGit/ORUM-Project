@@ -1624,7 +1624,10 @@ para los dos portales, completa o encima.
   la siguiente, la del centro a su tamaño y las demás un poco más atrás
   (`animation-timeline: view`; sin soporte, o con movimiento reducido, todas
   iguales), una línea dorada de avance y «1 de 7». También con el ratón;
-  arrastrar no abre la foto, tocarla sí (el visor de siempre). Una foto va a
+  arrastrar no abre la foto, tocarla sí (el visor de siempre). El visor
+  (`VisorImagenes`), mientras una foto CARGA, guarda su sitio (4:3, o
+  cuadrado para el logotipo) con un indicador: sin él la imagen medía 0 y la
+  X caía encima de la flecha «siguiente» (16/12/2026, captura del cliente). Una foto va a
   lo ancho y dos, lado a lado. En dos columnas, dos miniaturas y «+N».
   Cuentas puras en `lib/comercios/galeria.ts`.
 - **No vuelvas** a la lista con todo abierto, al subrayado dorado, al icono

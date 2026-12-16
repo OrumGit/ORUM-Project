@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Modal } from './modal'
+import { Spinner } from './spinner'
 import estilos from './visor-imagenes.module.css'
 import { foto } from '@/lib/imagenes/miniatura'
 
@@ -31,6 +32,11 @@ import { foto } from '@/lib/imagenes/miniatura'
 
   El visor es un `Modal desnudo`: negro, la imagen entera (`contain`, nunca
   recortada), la X, y con varias imágenes flechas, ←/→ y deslizar.
+
+  Mientras una foto CARGA (16/12/2026, reportado con captura: la X caía
+  encima de la flecha «siguiente»), el marco guarda su sitio con un hueco y
+  un indicador. Sin él, la imagen medía 0 hasta llegar, el visor medía lo que
+  el «4 de 4», y la X (arriba) y las flechas (a media altura) se pisaban.
 */
 
 export type ImagenVisor = {
@@ -50,10 +56,14 @@ export function VisorImagenes({
   children: ReactNode
 }) {
   const [indice, setIndice] = useState<number | null>(null)
+  /** La última URL que terminó de llegar (o falló): la de ahora, si coincide. */
+  const [lista, setLista] = useState<string | null>(null)
   const inicioGesto = useRef<{ x: number; y: number } | null>(null)
 
   const total = imagenes.length
   const actual = indice === null ? null : imagenes[indice]
+  const cargando = actual !== null && lista !== actual.url
+  const llego = (url: string) => setLista(url)
   const cerrar = () => setIndice(null)
   const mover = (paso: number) =>
     setIndice((i) => (i === null ? i : (i + paso + total) % total))
@@ -109,10 +119,20 @@ export function VisorImagenes({
             {/* `key`: cada imagen entra con su fundido al cambiar. */}
             <figure key={indice} className={estilos.figura}>
               <span
-                className={[estilos.marco, actual.tipo === 'logo' && estilos.marcoLogo]
+                className={[
+                  estilos.marco,
+                  actual.tipo === 'logo' && estilos.marcoLogo,
+                  cargando && estilos.cargando,
+                ]
                   .filter(Boolean)
                   .join(' ')}
+                aria-busy={cargando || undefined}
               >
+                {cargando && (
+                  <span className={estilos.indicador}>
+                    <Spinner size="lg" label="Cargando la imagen" />
+                  </span>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element -- URL externa arbitraria, no un asset local */}
                 <img
                   key={actual.url}
@@ -121,6 +141,12 @@ export function VisorImagenes({
                   className={estilos.imagen}
                   draggable={false}
                   decoding="async"
+                  // Una foto ya guardada puede haber llegado antes de que React escuche `load`.
+                  ref={(el) => {
+                    if (el?.complete && el.naturalWidth > 0 && lista !== actual.url) llego(actual.url)
+                  }}
+                  onLoad={() => llego(actual.url)}
+                  onError={() => llego(actual.url)}
                 />
               </span>
               {total > 1 && (
